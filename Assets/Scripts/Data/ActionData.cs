@@ -1,0 +1,96 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace DepressionDefense
+{
+    public enum ActionCategory
+    {
+        Career, // 취업 준비: 성장도↑ 우울도↑
+        Rest,   // 휴식/여가: 우울도↓ 의욕도↑
+        Life,   // 생활: 포만도, 재력, 체력 관리
+    }
+
+    public static class ActionCategoryExtensions
+    {
+        public static string DisplayName(this ActionCategory c)
+        {
+            switch (c)
+            {
+                case ActionCategory.Career: return "취업 준비";
+                case ActionCategory.Rest: return "휴식";
+                case ActionCategory.Life: return "생활";
+                default: return c.ToString();
+            }
+        }
+
+        /// <summary>임시 그래픽용 카테고리 색상.</summary>
+        public static Color PlaceholderColor(this ActionCategory c)
+        {
+            switch (c)
+            {
+                case ActionCategory.Career: return new Color(0.27f, 0.45f, 0.80f);
+                case ActionCategory.Rest: return new Color(0.30f, 0.65f, 0.42f);
+                case ActionCategory.Life: return new Color(0.85f, 0.55f, 0.25f);
+                default: return Color.gray;
+            }
+        }
+    }
+
+    /// <summary>하루 스케줄 한 칸에 넣을 수 있는 행동 1개.</summary>
+    [CreateAssetMenu(menuName = "취준생 우울증 디펜스/행동 (Action)", fileName = "Action_")]
+    public class ActionData : ScriptableObject
+    {
+        [Tooltip("엔딩 조건 등에서 참조하는 고유 ID (예: study)")]
+        public string id;
+        public string displayName;
+        [TextArea] public string description;
+        public ActionCategory category;
+        [Tooltip("행동 버튼 정렬 순서")]
+        public int sortOrder;
+
+        [Tooltip("기본 스탯 변화량. 성장도 증가분은 의욕도/우울도에 따라 보정된다.")]
+        public List<StatDelta> effects = new List<StatDelta>();
+
+        [Tooltip("이 행동을 한 날 밤, 수면 시 체력 추가 회복량")]
+        public int sleepStaminaBonus;
+
+        [Tooltip("실행 시 로그에 무작위로 출력되는 문장")]
+        [TextArea] public string[] flavorTexts;
+
+        public int GetEffect(StatType t)
+        {
+            int sum = 0;
+            foreach (var e in effects)
+                if (e.stat == t) sum += e.amount;
+            return sum;
+        }
+
+        public int MoneyCost => Mathf.Max(0, -GetEffect(StatType.Money));
+
+        public string RandomFlavor()
+        {
+            if (flavorTexts == null || flavorTexts.Length == 0) return null;
+            return flavorTexts[Random.Range(0, flavorTexts.Length)];
+        }
+
+        /// <summary>버튼/툴팁용 효과 요약 문자열.</summary>
+        public string BuildEffectSummary(bool richText = true)
+        {
+            var parts = new List<string>();
+            foreach (var t in StatTypeExtensions.All)
+            {
+                int v = GetEffect(t);
+                if (v == 0) continue;
+                string s = $"{t.DisplayName()}{t.FormatDelta(v)}";
+                if (richText)
+                {
+                    bool good = t.HigherIsBad() ? v < 0 : v > 0;
+                    s = $"<color={(good ? "#9BE59B" : "#FF9C9C")}>{s}</color>";
+                }
+                parts.Add(s);
+            }
+            if (sleepStaminaBonus > 0) parts.Add(richText ? $"<color=#9BE59B>숙면+{sleepStaminaBonus}</color>" : $"숙면+{sleepStaminaBonus}");
+            return string.Join(" ", parts);
+        }
+    }
+}
