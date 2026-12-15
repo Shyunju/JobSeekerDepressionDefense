@@ -11,6 +11,7 @@ namespace DepressionDefense.EditorTools
     ///  - 씬 구성하기: 현재 씬에 카메라, GameManager, UI(GameCanvas), EventSystem 을 만들고 저장한다.
     ///    이미 있는 것은 그대로 둔다.
     ///  - UI 다시 만들기: 씬의 GameCanvas 를 지우고 기본 레이아웃으로 새로 만든다.
+    ///  - 행동 패널만 다시 만들기: ActionPanel 만 지우고 새로 만든다. (다른 UI 는 유지)
     ///  - 메인 씬 새로 만들기: 위 구성을 갖춘 MainScene 을 만들고 빌드 설정의 첫 번째 씬으로 등록한다.
     /// 만들어진 UI 오브젝트는 스프라이트 교체, 위치 조정, 프리팹화 등을 자유롭게 해도 된다.
     /// </summary>
@@ -60,7 +61,50 @@ namespace DepressionDefense.EditorTools
             if (ui != null) Selection.activeGameObject = ui.gameObject;
         }
 
-        [MenuItem(MenuRoot + "메인 씬 새로 만들기", priority = 2)]
+        [MenuItem(MenuRoot + "행동 패널만 다시 만들기 (스크롤/카테고리)", priority = 2)]
+        public static void RebuildActionPanel()
+        {
+            var ui = Object.FindObjectsByType<GameUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(u => u.HasLayout);
+            if (ui == null)
+            {
+                EditorUtility.DisplayDialog("행동 패널만 다시 만들기", "씬에 GameCanvas(UI)가 없어요. 먼저 '씬 구성하기'를 실행해 주세요.", "확인");
+                return;
+            }
+
+            var oldPanel = ui.transform.Find("ActionPanel");
+            if (!EditorUtility.DisplayDialog("행동 패널만 다시 만들기",
+                    "ActionPanel 을 지우고 스크롤 뷰 + 카테고리 탭 구성으로 새로 만들까요?\n" +
+                    "다른 UI(상단, 주인공, 일정, 로그, 엔딩)는 그대로 둡니다.\n" +
+                    "ActionPanel 안에 넣어둔 스프라이트나 위치 조정은 사라집니다. (Ctrl+Z 로 되돌릴 수 있어요)",
+                    "다시 만들기", "취소"))
+                return;
+
+            Undo.SetCurrentGroupName("행동 패널만 다시 만들기");
+            int group = Undo.GetCurrentGroup();
+            Undo.RecordObject(ui, "Rebuild Action Panel");
+
+            int siblingIndex = -1;
+            if (oldPanel != null)
+            {
+                siblingIndex = oldPanel.GetSiblingIndex();
+                Undo.DestroyObjectImmediate(oldPanel.gameObject);
+            }
+
+            var db = GameDatabase.Load();
+            var panel = GameUILayoutBuilder.BuildActionPanel(ui, ui.transform, db.Actions);
+            Undo.RegisterCreatedObjectUndo(panel.gameObject, "Create Action Panel");
+            if (siblingIndex >= 0) panel.SetSiblingIndex(siblingIndex);
+            EditorUtility.SetDirty(ui);
+            Undo.CollapseUndoOperations(group);
+
+            var scene = ui.gameObject.scene;
+            if (!string.IsNullOrEmpty(scene.path)) SaveScene(scene);
+            Selection.activeGameObject = panel.gameObject;
+            Debug.Log("[DepressionDefense] 행동 패널을 스크롤 뷰 + 카테고리 탭 구성으로 다시 만들었어요.");
+        }
+
+        [MenuItem(MenuRoot + "메인 씬 새로 만들기", priority = 3)]
         public static void CreateMainScene()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;

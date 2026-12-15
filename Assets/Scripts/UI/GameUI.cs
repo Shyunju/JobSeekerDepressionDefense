@@ -18,9 +18,13 @@ namespace DepressionDefense
         [SerializeField] internal StatView[] statViews;
 
         [Header("행동")]
-        [Tooltip("ActionButtonView 들의 부모. 자식 버튼은 actionId 로 행동 데이터와 연결된다.")]
+        [Tooltip("ActionButtonView 들을 찾을 최상위 부모 (스크롤 뷰의 Content). 자식 버튼은 actionId 로 행동 데이터와 연결된다.")]
         [SerializeField] internal Transform actionButtonContainer;
-        [Tooltip("(선택) 컨테이너에 버튼이 하나도 없으면, 이 프리팹으로 행동 데이터 수만큼 버튼을 생성한다.")]
+        [SerializeField] internal ScrollRect actionScrollRect;
+        [Tooltip("카테고리별 묶음. 씬에 버튼이 없는 행동은 같은 카테고리 묶음에 자동으로 추가된다.")]
+        [SerializeField] internal ActionCategorySectionView[] categorySections;
+        [SerializeField] internal ActionCategoryTabView[] categoryTabs;
+        [Tooltip("(선택) 씬에 버튼이 없는 행동을 자동으로 만들 때 쓸 버튼 프리팹. 비워두면 기본 도형 버튼을 만든다.")]
         [SerializeField] internal ActionButtonView actionButtonPrefab;
 
         [Header("주인공")]
@@ -101,34 +105,61 @@ namespace DepressionDefense
         {
             var db = _gm.Database;
 
-            // 행동 버튼
+            // 행동 버튼: 씬에 있는 버튼을 연결하고, 버튼이 없는 행동은 카테고리 묶음에 자동 생성
             _actionButtons.Clear();
             if (actionButtonContainer != null)
-            {
                 _actionButtons.AddRange(actionButtonContainer.GetComponentsInChildren<ActionButtonView>(true));
-                if (_actionButtons.Count == 0 && actionButtonPrefab != null)
-                {
-                    foreach (var a in db.Actions)
-                    {
-                        var view = Instantiate(actionButtonPrefab, actionButtonContainer);
-                        view.name = "Action_" + a.id;
-                        view.actionId = a.id;
-                        _actionButtons.Add(view);
-                    }
-                    ApplyKoreanFont();
-                }
-            }
 
-            var bound = new HashSet<string>();
+            var existingIds = new HashSet<string>();
+            foreach (var view in _actionButtons) existingIds.Add(view.actionId);
+
+            bool spawned = false;
+            foreach (var a in db.Actions)
+            {
+                if (existingIds.Contains(a.id)) continue;
+                var parent = FindSectionContainer(a.category);
+                if (parent == null) continue;
+                ActionButtonView view;
+                if (actionButtonPrefab != null)
+                {
+                    view = Instantiate(actionButtonPrefab, parent);
+                    view.name = "Action_" + a.id;
+                    view.actionId = a.id;
+                }
+                else
+                {
+                    view = GameUILayoutBuilder.CreateActionButton(parent, a);
+                }
+                _actionButtons.Add(view);
+                spawned = true;
+                Debug.Log($"[DepressionDefense] 씬에 없는 행동 '{a.displayName}'({a.id}) 버튼을 자동 생성했습니다.", view);
+            }
+            if (spawned) ApplyKoreanFont();
+
             foreach (var view in _actionButtons)
             {
                 var action = db.Actions.Find(a => a.id == view.actionId);
                 view.Bind(action, a => _gm.AddToSchedule(a), ShowActionInfo, ClearActionInfo);
-                if (action != null) bound.Add(action.id);
             }
-            foreach (var a in db.Actions)
-                if (!bound.Contains(a.id))
-                    Debug.LogWarning($"[DepressionDefense] 행동 '{a.displayName}'({a.id}) 의 버튼이 씬에 없습니다.", this);
+
+            // 카테고리 묶음 제목 (행동 개수)
+            if (categorySections != null)
+                foreach (var section in categorySections)
+                    if (section != null) section.Refresh(db.Actions.FindAll(a => a.category == section.category).Count);
+
+            // 카테고리 탭
+            if (categoryTabs != null)
+            {
+                foreach (var tab in categoryTabs)
+                {
+                    if (tab == null || tab.button == null) continue;
+                    var t = tab;
+                    tab.button.onClick.AddListener(() => SelectTab(t));
+                }
+                var first = System.Array.Find(categoryTabs, t => t != null && t.showAll)
+                            ?? System.Array.Find(categoryTabs, t => t != null);
+                if (first != null) SelectTab(first);
+            }
 
             // 일정 칸
             if (slots != null)
@@ -155,6 +186,32 @@ namespace DepressionDefense
 
             if (infoText != null) infoText.text = "";
             if (logText != null) logText.text = "";
+        }
+
+        Transform FindSectionContainer(ActionCategory category)
+        {
+            if (categorySections != null)
+                foreach (var section in categorySections)
+                    if (section != null && section.category == category && section.buttonContainer != null)
+                        return section.buttonContainer;
+            return actionButtonContainer;
+        }
+
+        /// <summary>탭 선택: 해당 카테고리 묶음만 보이고 스크롤을 맨 위로 올린다.</summary>
+        void SelectTab(ActionCategoryTabView selected)
+        {
+            foreach (var tab in categoryTabs)
+                if (tab != null) tab.SetSelected(tab == selected);
+
+            if (categorySections != null)
+                foreach (var section in categorySections)
+                    if (section != null) section.gameObject.SetActive(selected.Matches(section.category));
+
+            if (actionScrollRect != null)
+            {
+                Canvas.ForceUpdateCanvases();
+                actionScrollRect.verticalNormalizedPosition = 1f;
+            }
         }
 
         void Restart()
