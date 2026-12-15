@@ -4,24 +4,38 @@ using UnityEngine.UI;
 
 namespace DepressionDefense
 {
-    /// <summary>임시 도형 UI 를 코드로 생성하는 헬퍼. (추후 프리팹/아트로 교체 예정)</summary>
+    /// <summary>임시 도형 UI 를 코드로 생성하는 헬퍼. 에디터(씬 구성 메뉴)와 실행 중 모두에서 사용한다.</summary>
     public static class UIFactory
     {
-        static Font _font;
+        static Font _osFont;
+        static Font _builtinFont;
 
-        /// <summary>한글 표시용 OS 폰트 (윈도우: 맑은 고딕). 추후 프로젝트 폰트로 교체.</summary>
-        public static Font Font
+        /// <summary>한글 표시용 OS 폰트 (윈도우: 맑은 고딕). 실행 중에만 사용한다 (씬에 저장되지 않음).</summary>
+        public static Font OSKoreanFont
         {
             get
             {
-                if (_font == null)
+                if (_osFont == null)
                 {
-                    _font = Font.CreateDynamicFontFromOSFont(
+                    _osFont = Font.CreateDynamicFontFromOSFont(
                         new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic", "Arial" }, 24);
                 }
-                return _font;
+                return _osFont;
             }
         }
+
+        /// <summary>Unity 기본 폰트. 씬에 저장해도 참조가 유지된다.</summary>
+        public static Font BuiltinFont
+        {
+            get
+            {
+                if (_builtinFont == null) _builtinFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+                return _builtinFont;
+            }
+        }
+
+        /// <summary>새로 만드는 텍스트에 쓸 폰트. 에디터에서는 씬에 저장 가능한 기본 폰트를 쓴다.</summary>
+        public static Font DefaultFont => Application.isPlaying ? OSKoreanFont : BuiltinFont;
 
         public static Canvas CreateCanvas(string name)
         {
@@ -35,15 +49,17 @@ namespace DepressionDefense
             return canvas;
         }
 
-        public static void EnsureEventSystem()
+        /// <summary>EventSystem 이 없으면 만든다. 새로 만든 경우 그 오브젝트를 반환한다.</summary>
+        public static GameObject EnsureEventSystem()
         {
-            if (Object.FindAnyObjectByType<EventSystem>() != null) return;
+            if (Object.FindAnyObjectByType<EventSystem>(FindObjectsInactive.Include) != null) return null;
             var go = new GameObject("EventSystem", typeof(EventSystem));
 #if ENABLE_INPUT_SYSTEM
             go.AddComponent<UnityEngine.InputSystem.UI.InputSystemUIInputModule>();
 #else
             go.AddComponent<StandaloneInputModule>();
 #endif
+            return go;
         }
 
         public static void EnsureCamera(Color background)
@@ -51,6 +67,7 @@ namespace DepressionDefense
             if (Camera.main != null) return;
             var go = new GameObject("Main Camera", typeof(Camera));
             go.tag = "MainCamera";
+            go.transform.position = new Vector3(0, 0, -10);
             var cam = go.GetComponent<Camera>();
             cam.orthographic = true;
             cam.clearFlags = CameraClearFlags.SolidColor;
@@ -92,7 +109,7 @@ namespace DepressionDefense
         {
             var rt = CreateRect(name, parent);
             var t = rt.gameObject.AddComponent<Text>();
-            t.font = Font;
+            t.font = DefaultFont;
             t.text = text;
             t.fontSize = size;
             t.alignment = align;
@@ -105,7 +122,7 @@ namespace DepressionDefense
         }
 
         public static Button CreateButton(string name, Transform parent, string label, int fontSize, Color color,
-            UnityEngine.Events.UnityAction onClick, out Text labelText)
+            out Text labelText)
         {
             var img = CreatePanel(name, parent, color);
             var btn = img.gameObject.AddComponent<Button>();
@@ -115,17 +132,15 @@ namespace DepressionDefense
             colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
             colors.disabledColor = new Color(0.5f, 0.5f, 0.5f, 0.6f);
             btn.colors = colors;
-            if (onClick != null) btn.onClick.AddListener(onClick);
 
             labelText = CreateText("Label", img.transform, label, fontSize, TextAnchor.MiddleCenter);
             labelText.rectTransform.Stretch(6);
             return btn;
         }
 
-        public static Button CreateButton(string name, Transform parent, string label, int fontSize, Color color,
-            UnityEngine.Events.UnityAction onClick)
+        public static Button CreateButton(string name, Transform parent, string label, int fontSize, Color color)
         {
-            return CreateButton(name, parent, label, fontSize, color, onClick, out _);
+            return CreateButton(name, parent, label, fontSize, color, out _);
         }
     }
 }

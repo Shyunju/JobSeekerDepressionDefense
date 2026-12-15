@@ -13,7 +13,7 @@ namespace DepressionDefense
 
     /// <summary>
     /// 게임 흐름 관리. 씬에 GameManager 가 없으면 Play 시 자동으로 생성된다.
-    /// (빈 씬에서 바로 Play 해도 동작)
+    /// (빈 씬에서 바로 Play 해도 동작. UI 도 없으면 실행 중에 기본 UI 를 만든다)
     /// </summary>
     [DefaultExecutionOrder(-100)]
     public class GameManager : MonoBehaviour
@@ -54,7 +54,12 @@ namespace DepressionDefense
             Database = GameDatabase.Load();
             _resolver = new ActionResolver(Config);
 
-            if (GetComponent<GameUI>() == null) gameObject.AddComponent<GameUI>();
+            // 씬에 UI 가 없으면 실행 중에 기본 UI 를 만든다. (씬 구성 메뉴로 미리 만들어 두는 것을 추천)
+            if (FindAnyObjectByType<GameUI>(FindObjectsInactive.Include) == null)
+            {
+                var canvas = UIFactory.CreateCanvas("GameCanvas (Runtime)");
+                canvas.gameObject.AddComponent<GameUI>();
+            }
         }
 
         void Start()

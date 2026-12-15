@@ -1,51 +1,80 @@
 using System.Collections.Generic;
 using UnityEngine;
-using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace DepressionDefense
 {
     /// <summary>
-    /// 프로토타입용 메인 화면. 모든 UI 를 임시 도형으로 코드에서 생성한다.
-    /// 레이아웃 (1920x1080 기준)
-    ///  ┌──────────────── 상단: 일차 / 스탯 바 ────────────────┐
-    ///  │ 행동 버튼(15)        │ 주인공(임시 도형) │ 오늘의 일정 │
-    ///  ├──────────────────── 하단: 로그 ─────────────────────┤
+    /// 메인 화면 컨트롤러. 씬에 배치된 UI 오브젝트들을 참조해서 게임 상태를 표시한다.
+    /// - 씬 구성 메뉴(Tools > 취준생 우울증 디펜스 > 씬 구성하기)로 기본 UI 를 씬에 만들어 둘 수 있다.
+    /// - 참조가 비어 있으면(씬에 UI 가 없으면) 실행 시 기본 레이아웃을 코드로 생성한다.
+    /// 각 요소의 이미지는 자유롭게 스프라이트로 바꾸거나 프리팹으로 만들어도 된다.
     /// </summary>
     [DefaultExecutionOrder(100)]
     public class GameUI : MonoBehaviour
     {
-        const int MaxLogLines = 40;
+        [Header("상단")]
+        [SerializeField] internal Text dayText;
+        [SerializeField] internal StatView[] statViews;
 
-        static readonly Color BgColor = new Color(0.12f, 0.13f, 0.17f);
-        static readonly Color PanelColor = new Color(0.18f, 0.19f, 0.24f);
-        static readonly Color SlotEmptyColor = new Color(0.28f, 0.29f, 0.34f);
-        static readonly Color HighlightColor = new Color(1f, 0.9f, 0.4f);
+        [Header("행동")]
+        [Tooltip("ActionButtonView 들의 부모. 자식 버튼은 actionId 로 행동 데이터와 연결된다.")]
+        [SerializeField] internal Transform actionButtonContainer;
+        [Tooltip("(선택) 컨테이너에 버튼이 하나도 없으면, 이 프리팹으로 행동 데이터 수만큼 버튼을 생성한다.")]
+        [SerializeField] internal ActionButtonView actionButtonPrefab;
+
+        [Header("주인공")]
+        [SerializeField] internal Image characterImage;
+        [Tooltip("우울도가 오를수록 캐릭터 이미지를 어둡게 칠한다.")]
+        [SerializeField] internal bool tintCharacterByDepression = true;
+        [SerializeField] internal Color characterBrightColor = new Color(1f, 0.85f, 0.45f);
+        [SerializeField] internal Color characterDarkColor = new Color(0.22f, 0.22f, 0.38f);
+        [SerializeField] internal Text moodText;
+        [Tooltip("행동 버튼에 마우스를 올리면 설명이 표시되는 텍스트")]
+        [SerializeField] internal Text infoText;
+
+        [Header("일정")]
+        [SerializeField] internal ScheduleSlotView[] slots;
+        [SerializeField] internal Button startButton;
+        [SerializeField] internal Button clearButton;
+
+        [Header("로그")]
+        [SerializeField] internal Text logText;
+        [SerializeField] internal int maxLogLines = 40;
+
+        [Header("엔딩")]
+        [SerializeField] internal EndingPanelView endingPanel;
+
+        [Header("폰트")]
+        [Tooltip("한글 폰트 에셋 (예: Noto Sans KR). 비워두면 실행 시 OS 한글 폰트(맑은 고딕)를 사용한다. " +
+                 "Unity 기본 폰트(LegacyRuntime)를 쓰는 텍스트에만 적용된다.")]
+        [SerializeField] internal Font koreanFont;
 
         GameManager _gm;
-
-        Text _dayText;
-        readonly Dictionary<StatType, Text> _statTexts = new Dictionary<StatType, Text>();
-        readonly Dictionary<StatType, RectTransform> _statFills = new Dictionary<StatType, RectTransform>();
-        readonly List<Button> _actionButtons = new List<Button>();
-        readonly List<Image> _slotImages = new List<Image>();
-        readonly List<Text> _slotTexts = new List<Text>();
-        readonly List<Outline> _slotOutlines = new List<Outline>();
-        Button _startButton, _clearButton;
-        Image _character;
-        Text _moodText, _infoText, _logText;
+        readonly List<ActionButtonView> _actionButtons = new List<ActionButtonView>();
         readonly List<string> _logLines = new List<string>();
 
-        GameObject _endingPanel;
-        Image _endingBg;
-        Text _endingTitle, _endingBody, _endingStats;
+        /// <summary>씬에 UI 가 만들어져 있는지 (핵심 참조가 연결되어 있는지).</summary>
+        public bool HasLayout => startButton != null && logText != null && slots != null && slots.Length > 0;
 
         void Awake()
         {
-            _gm = GetComponent<GameManager>();
-            UIFactory.EnsureCamera(BgColor);
+            _gm = GameManager.Instance != null ? GameManager.Instance : FindAnyObjectByType<GameManager>();
+            if (_gm == null || _gm.Database == null)
+            {
+                Debug.LogError("[DepressionDefense] GameManager 를 찾을 수 없어 GameUI 를 비활성화합니다.", this);
+                enabled = false;
+                return;
+            }
+
+            UIFactory.EnsureCamera(GameUILayoutBuilder.BgColor);
             UIFactory.EnsureEventSystem();
-            Build();
+            if (!HasLayout)
+                GameUILayoutBuilder.Build(this, _gm.Database.Actions, _gm.Config.slotNames);
+
+            ApplyKoreanFont();
+            Bind();
+
             _gm.OnStateChanged += Refresh;
             _gm.OnLog += AppendLog;
             _gm.OnEnding += ShowEnding;
@@ -59,186 +88,91 @@ namespace DepressionDefense
             _gm.OnEnding -= ShowEnding;
         }
 
-        // ───────────────────────── Build ─────────────────────────
-
-        void Build()
+        void ApplyKoreanFont()
         {
-            var canvas = UIFactory.CreateCanvas("GameCanvas");
-            canvas.transform.SetParent(transform, false);
-            var root = canvas.transform;
-
-            UIFactory.CreatePanel("Background", root, BgColor).rectTransform.Stretch();
-
-            BuildTopBar(root);
-            BuildActionPanel(root);
-            BuildCharacterPanel(root);
-            BuildSchedulePanel(root);
-            BuildLogPanel(root);
-            BuildEndingPanel(root);
+            var target = koreanFont != null ? koreanFont : UIFactory.OSKoreanFont;
+            foreach (var t in GetComponentsInChildren<Text>(true))
+                if (t.font == null || t.font == UIFactory.BuiltinFont) t.font = target;
         }
 
-        void BuildTopBar(Transform root)
+        // ───────────────────────── Bind ─────────────────────────
+
+        void Bind()
         {
-            var bar = UIFactory.CreatePanel("TopBar", root, PanelColor).rectTransform;
-            bar.Place(new Vector2(0, 0.885f), new Vector2(1, 1), 8);
+            var db = _gm.Database;
 
-            _dayText = UIFactory.CreateText("Day", bar, "", 34, TextAnchor.MiddleCenter);
-            _dayText.rectTransform.Place(new Vector2(0, 0), new Vector2(0.16f, 1), 6);
-
-            var stats = UIFactory.CreateRect("Stats", bar).Place(new Vector2(0.16f, 0), new Vector2(1, 1), 6);
-            var all = StatTypeExtensions.All;
-            for (int i = 0; i < all.Length; i++)
+            // 행동 버튼
+            _actionButtons.Clear();
+            if (actionButtonContainer != null)
             {
-                var t = all[i];
-                var cell = UIFactory.CreateRect(t.ToString(), stats)
-                    .Place(new Vector2(i / (float)all.Length, 0), new Vector2((i + 1) / (float)all.Length, 1), 8);
-
-                var label = UIFactory.CreateText("Label", cell, "", 22, TextAnchor.MiddleLeft);
-                if (t == StatType.Money)
+                _actionButtons.AddRange(actionButtonContainer.GetComponentsInChildren<ActionButtonView>(true));
+                if (_actionButtons.Count == 0 && actionButtonPrefab != null)
                 {
-                    label.rectTransform.Stretch();
-                    label.fontSize = 26;
+                    foreach (var a in db.Actions)
+                    {
+                        var view = Instantiate(actionButtonPrefab, actionButtonContainer);
+                        view.name = "Action_" + a.id;
+                        view.actionId = a.id;
+                        _actionButtons.Add(view);
+                    }
+                    ApplyKoreanFont();
                 }
-                else
+            }
+
+            var bound = new HashSet<string>();
+            foreach (var view in _actionButtons)
+            {
+                var action = db.Actions.Find(a => a.id == view.actionId);
+                view.Bind(action, a => _gm.AddToSchedule(a), ShowActionInfo, ClearActionInfo);
+                if (action != null) bound.Add(action.id);
+            }
+            foreach (var a in db.Actions)
+                if (!bound.Contains(a.id))
+                    Debug.LogWarning($"[DepressionDefense] 행동 '{a.displayName}'({a.id}) 의 버튼이 씬에 없습니다.", this);
+
+            // 일정 칸
+            if (slots != null)
+            {
+                foreach (var slot in slots)
                 {
-                    label.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 1));
-                    var back = UIFactory.CreatePanel("BarBack", cell, new Color(0.08f, 0.08f, 0.1f)).rectTransform;
-                    back.Place(new Vector2(0, 0.12f), new Vector2(1, 0.45f));
-                    var fill = UIFactory.CreatePanel("BarFill", back, StatColor(t)).rectTransform;
-                    fill.Place(Vector2.zero, Vector2.one);
-                    _statFills[t] = fill;
+                    if (slot == null || slot.button == null) continue;
+                    int index = slot.index;
+                    slot.button.onClick.AddListener(() => _gm.ClearSlot(index));
                 }
-                _statTexts[t] = label;
-            }
-        }
-
-        void BuildActionPanel(Transform root)
-        {
-            var panel = UIFactory.CreatePanel("ActionPanel", root, PanelColor).rectTransform;
-            panel.Place(new Vector2(0, 0.245f), new Vector2(0.5f, 0.88f), 8);
-
-            var header = UIFactory.CreateText("Header", panel, "<b>행동 선택</b>  <size=18>(클릭하면 일정의 빈 칸에 추가)</size>", 26);
-            header.rectTransform.Place(new Vector2(0, 0.91f), new Vector2(1, 1), 10);
-
-            var grid = UIFactory.CreateRect("Grid", panel).Place(new Vector2(0, 0), new Vector2(1, 0.91f), 10);
-            var layout = grid.gameObject.AddComponent<GridLayoutGroup>();
-            layout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-            layout.constraintCount = 3;
-            layout.cellSize = new Vector2(300, 112);
-            layout.spacing = new Vector2(8, 8);
-            layout.childAlignment = TextAnchor.UpperCenter;
-
-            foreach (var action in _gm.Database.Actions)
-            {
-                var a = action;
-                string label = $"<b>{a.displayName}</b>\n<size=15>{a.BuildEffectSummary()}</size>";
-                var btn = UIFactory.CreateButton("Action_" + a.id, grid, label, 24, a.category.PlaceholderColor(),
-                    () => _gm.AddToSchedule(a));
-                AddHover(btn.gameObject,
-                    () => _infoText.text = $"<b>{a.displayName}</b> <size=18>[{a.category.DisplayName()}]</size>\n{a.description}",
-                    () => _infoText.text = "");
-                _actionButtons.Add(btn);
-            }
-        }
-
-        void BuildCharacterPanel(Transform root)
-        {
-            var panel = UIFactory.CreatePanel("CharacterPanel", root, PanelColor).rectTransform;
-            panel.Place(new Vector2(0.5f, 0.245f), new Vector2(0.72f, 0.88f), 8);
-
-            var nameText = UIFactory.CreateText("Name", panel, "<b>주인공</b>\n<size=18>게임 개발자 지망 취준생</size>", 26, TextAnchor.MiddleCenter);
-            nameText.rectTransform.Place(new Vector2(0, 0.86f), new Vector2(1, 1), 6);
-
-            // 임시 캐릭터: 사각형 + 눈 두 개
-            var holder = UIFactory.CreateRect("CharacterHolder", panel).Place(new Vector2(0.2f, 0.42f), new Vector2(0.8f, 0.84f));
-            _character = UIFactory.CreatePanel("Character", holder, Color.white);
-            var aspect = _character.gameObject.AddComponent<AspectRatioFitter>();
-            aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
-            aspect.aspectRatio = 1f;
-            UIFactory.CreatePanel("EyeL", _character.transform, Color.black).rectTransform.Place(new Vector2(0.25f, 0.55f), new Vector2(0.35f, 0.7f));
-            UIFactory.CreatePanel("EyeR", _character.transform, Color.black).rectTransform.Place(new Vector2(0.65f, 0.55f), new Vector2(0.75f, 0.7f));
-
-            _moodText = UIFactory.CreateText("Mood", panel, "", 26, TextAnchor.MiddleCenter);
-            _moodText.rectTransform.Place(new Vector2(0, 0.32f), new Vector2(1, 0.42f), 4);
-
-            _infoText = UIFactory.CreateText("Info", panel, "", 19, TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.9f));
-            _infoText.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0.31f), 12);
-        }
-
-        void BuildSchedulePanel(Transform root)
-        {
-            var panel = UIFactory.CreatePanel("SchedulePanel", root, PanelColor).rectTransform;
-            panel.Place(new Vector2(0.72f, 0.245f), new Vector2(1, 0.88f), 8);
-
-            var header = UIFactory.CreateText("Header", panel, "<b>오늘의 일정</b>  <size=18>(칸 클릭 시 비우기)</size>", 26);
-            header.rectTransform.Place(new Vector2(0, 0.9f), new Vector2(1, 1), 10);
-
-            int slots = _gm.Config.slotNames.Length;
-            const float top = 0.9f, bottom = 0.2f;
-            float h = (top - bottom) / slots;
-            for (int i = 0; i < slots; i++)
-            {
-                int index = i;
-                var btn = UIFactory.CreateButton("Slot" + i, panel, "", 24, SlotEmptyColor, () => _gm.ClearSlot(index), out var label);
-                ((RectTransform)btn.transform).Place(new Vector2(0, top - (i + 1) * h), new Vector2(1, top - i * h), 8);
-                label.alignment = TextAnchor.MiddleLeft;
-                label.rectTransform.Stretch(16);
-                var outline = btn.gameObject.AddComponent<Outline>();
-                outline.effectColor = HighlightColor;
-                outline.effectDistance = new Vector2(5, 5);
-                outline.enabled = false;
-                _slotImages.Add(btn.image);
-                _slotTexts.Add(label);
-                _slotOutlines.Add(outline);
+                if (slots.Length != _gm.Config.slotNames.Length)
+                    Debug.LogWarning($"[DepressionDefense] 일정 칸 UI 는 {slots.Length}개인데 설정(GameConfig.slotNames)은 {_gm.Config.slotNames.Length}개입니다.", this);
             }
 
-            _clearButton = UIFactory.CreateButton("Clear", panel, "일정 비우기", 24, new Color(0.4f, 0.4f, 0.45f), _gm.ClearSchedule);
-            ((RectTransform)_clearButton.transform).Place(new Vector2(0, 0), new Vector2(0.4f, 0.2f), 10);
+            if (startButton != null) startButton.onClick.AddListener(_gm.StartDay);
+            if (clearButton != null) clearButton.onClick.AddListener(_gm.ClearSchedule);
 
-            _startButton = UIFactory.CreateButton("Start", panel, "<b>하루 시작 ▶</b>", 30, new Color(0.85f, 0.35f, 0.4f), _gm.StartDay);
-            ((RectTransform)_startButton.transform).Place(new Vector2(0.4f, 0), new Vector2(1, 0.2f), 10);
-        }
-
-        void BuildLogPanel(Transform root)
-        {
-            var panel = UIFactory.CreatePanel("LogPanel", root, new Color(0.08f, 0.09f, 0.11f)).rectTransform;
-            panel.Place(new Vector2(0, 0), new Vector2(1, 0.245f), 8);
-            panel.gameObject.AddComponent<RectMask2D>();
-
-            // 아래 정렬 + Overflow: 최신 로그가 항상 아래에 보이고, 넘치는 윗줄은 마스크로 잘린다.
-            _logText = UIFactory.CreateText("Log", panel, "", 19, TextAnchor.LowerLeft, new Color(0.88f, 0.88f, 0.9f));
-            _logText.rectTransform.Stretch(14);
-            _logText.verticalOverflow = VerticalWrapMode.Overflow;
-            _logText.lineSpacing = 1.1f;
-        }
-
-        void BuildEndingPanel(Transform root)
-        {
-            _endingBg = UIFactory.CreatePanel("EndingPanel", root, Color.black);
-            _endingBg.rectTransform.Stretch();
-            _endingPanel = _endingBg.gameObject;
-
-            var box = UIFactory.CreatePanel("Box", _endingBg.transform, new Color(0, 0, 0, 0.55f)).rectTransform;
-            box.Place(new Vector2(0.2f, 0.12f), new Vector2(0.8f, 0.88f));
-
-            _endingTitle = UIFactory.CreateText("Title", box, "", 56, TextAnchor.MiddleCenter);
-            _endingTitle.rectTransform.Place(new Vector2(0, 0.78f), new Vector2(1, 0.97f), 10);
-
-            _endingBody = UIFactory.CreateText("Body", box, "", 28, TextAnchor.UpperCenter);
-            _endingBody.rectTransform.Place(new Vector2(0, 0.4f), new Vector2(1, 0.76f), 30);
-
-            _endingStats = UIFactory.CreateText("Stats", box, "", 20, TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.85f));
-            _endingStats.rectTransform.Place(new Vector2(0, 0.17f), new Vector2(1, 0.4f), 30);
-
-            var restart = UIFactory.CreateButton("Restart", box, "<b>다시 시작</b>", 30, new Color(0.85f, 0.35f, 0.4f), () =>
+            if (endingPanel != null)
             {
-                _endingPanel.SetActive(false);
-                _logLines.Clear();
-                _gm.NewGame();
-            });
-            ((RectTransform)restart.transform).Place(new Vector2(0.35f, 0.03f), new Vector2(0.65f, 0.14f));
+                endingPanel.Hide();
+                if (endingPanel.restartButton != null)
+                    endingPanel.restartButton.onClick.AddListener(Restart);
+            }
 
-            _endingPanel.SetActive(false);
+            if (infoText != null) infoText.text = "";
+            if (logText != null) logText.text = "";
+        }
+
+        void Restart()
+        {
+            if (endingPanel != null) endingPanel.Hide();
+            _logLines.Clear();
+            _gm.NewGame();
+        }
+
+        void ShowActionInfo(ActionData a)
+        {
+            if (infoText != null)
+                infoText.text = $"<b>{a.displayName}</b> <size=18>[{a.category.DisplayName()}]</size>\n{a.description}";
+        }
+
+        void ClearActionInfo()
+        {
+            if (infoText != null) infoText.text = "";
         }
 
         // ───────────────────────── Refresh ─────────────────────────
@@ -249,32 +183,35 @@ namespace DepressionDefense
             var cfg = _gm.Config;
             if (state == null) return;
 
-            _dayText.text = $"<b>{state.Day}일차</b>\n<size=20>D-{cfg.totalDays - state.Day}</size>";
+            if (dayText != null)
+                dayText.text = $"<b>{state.Day}일차</b>\n<size=20>D-{cfg.totalDays - state.Day}</size>";
 
-            foreach (var t in StatTypeExtensions.All)
-            {
-                int v = state.Stats[t];
-                _statTexts[t].text = $"{t.DisplayName()}  <b>{t.FormatValue(v)}</b>";
-                if (_statFills.TryGetValue(t, out var fill))
-                    fill.anchorMax = new Vector2(Mathf.Clamp01(v / (float)StatBlock.Max), 1);
-            }
+            if (statViews != null)
+                foreach (var v in statViews)
+                    if (v != null) v.SetValue(state.Stats[v.stat]);
 
             bool planning = _gm.Phase == GamePhase.Planning;
-            foreach (var b in _actionButtons) b.interactable = planning;
-            _startButton.interactable = planning;
-            _clearButton.interactable = planning;
+            foreach (var b in _actionButtons) b.SetInteractable(planning);
+            if (startButton != null) startButton.interactable = planning;
+            if (clearButton != null) clearButton.interactable = planning;
 
-            for (int i = 0; i < _slotImages.Count; i++)
+            if (slots != null)
             {
-                var a = state.Schedule[i];
-                _slotImages[i].color = a != null ? a.category.PlaceholderColor() : SlotEmptyColor;
-                _slotTexts[i].text = $"<size=18>{cfg.slotNames[i]}</size>   <b>{(a != null ? a.displayName : "<color=#999999>(비어있음 · 멍때리기)</color>")}</b>";
-                _slotOutlines[i].enabled = _gm.ExecutingSlot == i;
+                foreach (var slot in slots)
+                {
+                    if (slot == null) continue;
+                    int i = slot.index;
+                    bool valid = i >= 0 && i < state.Schedule.Length;
+                    slot.SetContent(valid ? cfg.slotNames[i] : $"칸{i}", valid ? state.Schedule[i] : null);
+                    slot.SetHighlighted(_gm.ExecutingSlot == i);
+                    slot.SetInteractable(planning);
+                }
             }
 
             int dep = state.Stats[StatType.Depression];
-            _character.color = Color.Lerp(new Color(1f, 0.85f, 0.45f), new Color(0.22f, 0.22f, 0.38f), dep / 100f);
-            _moodText.text = MoodLabel(dep);
+            if (characterImage != null && tintCharacterByDepression)
+                characterImage.color = Color.Lerp(characterBrightColor, characterDarkColor, dep / 100f);
+            if (moodText != null) moodText.text = MoodLabel(dep);
         }
 
         static string MoodLabel(int depression)
@@ -285,59 +222,17 @@ namespace DepressionDefense
             return "<color=#FF6B6B><b>위험! 잠식 직전</b></color>";
         }
 
-        static Color StatColor(StatType t)
-        {
-            switch (t)
-            {
-                case StatType.Depression: return new Color(0.55f, 0.35f, 0.75f);
-                case StatType.Motivation: return new Color(0.95f, 0.6f, 0.25f);
-                case StatType.Fullness: return new Color(0.9f, 0.8f, 0.3f);
-                case StatType.Stamina: return new Color(0.4f, 0.8f, 0.45f);
-                case StatType.Growth: return new Color(0.35f, 0.6f, 0.95f);
-                default: return Color.white;
-            }
-        }
-
         void AppendLog(string line)
         {
+            if (logText == null) return;
             _logLines.Add(line);
-            if (_logLines.Count > MaxLogLines) _logLines.RemoveAt(0);
-            _logText.text = string.Join("\n", _logLines);
+            if (_logLines.Count > maxLogLines) _logLines.RemoveAt(0);
+            logText.text = string.Join("\n", _logLines);
         }
 
         void ShowEnding(EndingData ending)
         {
-            _endingPanel.SetActive(true);
-            _endingPanel.transform.SetAsLastSibling();
-            var s = _gm.State;
-            if (ending == null)
-            {
-                _endingBg.color = Color.black;
-                _endingTitle.text = "엔딩 없음";
-                _endingBody.text = "조건에 맞는 엔딩 데이터가 없습니다. (조건 없는 기본 엔딩을 추가하세요)";
-            }
-            else
-            {
-                _endingBg.color = ending.placeholderColor;
-                _endingTitle.text = $"<b>{ending.title}</b>";
-                _endingBody.text = ending.body;
-            }
-
-            var counts = new List<string>();
-            foreach (var a in _gm.Database.Actions)
-                counts.Add($"{a.displayName} {s.GetActionCount(a.id)}");
-            _endingStats.text = $"{s.Day}일차 · {s.Stats}\n<size=17>{string.Join(" · ", counts)}</size>";
-        }
-
-        static void AddHover(GameObject go, System.Action onEnter, System.Action onExit)
-        {
-            var trigger = go.AddComponent<EventTrigger>();
-            var enter = new EventTrigger.Entry { eventID = EventTriggerType.PointerEnter };
-            enter.callback.AddListener(_ => onEnter());
-            trigger.triggers.Add(enter);
-            var exit = new EventTrigger.Entry { eventID = EventTriggerType.PointerExit };
-            exit.callback.AddListener(_ => onExit());
-            trigger.triggers.Add(exit);
+            if (endingPanel != null) endingPanel.Show(ending, _gm.State, _gm.Database.Actions);
         }
     }
 }
