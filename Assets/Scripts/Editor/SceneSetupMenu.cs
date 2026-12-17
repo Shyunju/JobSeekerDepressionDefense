@@ -138,8 +138,12 @@ namespace DepressionDefense.EditorTools
             var oldGhost = root.Find("DragGhost");
             if (oldGhost != null) Undo.DestroyObjectImmediate(oldGhost.gameObject);
             GameUILayoutBuilder.BuildDragGhost(ui, root);
-            Undo.RegisterCreatedObjectUndo(ui.dragGhostImage.gameObject, "Create Drag Ghost");
-            ui.dragGhostImage.transform.SetAsLastSibling();
+            var ghost = root.Find("DragGhost");
+            if (ghost != null)
+            {
+                Undo.RegisterCreatedObjectUndo(ghost.gameObject, "Create Drag Ghost");
+                ghost.SetAsLastSibling();
+            }
 
             EditorUtility.SetDirty(ui);
             Undo.CollapseUndoOperations(group);
