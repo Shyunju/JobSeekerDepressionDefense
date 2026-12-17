@@ -285,6 +285,31 @@ namespace DepressionDefense
             OnNotification?.Invoke(n);
         }
 
+        // ───────── 디버그 (에디터 인스펙터용) ─────────
+
+        /// <summary>테스트용: 스탯 값을 바로 바꾸고 화면을 갱신한다. 즉시 엔딩 조건(우울도 100 등)도 확인한다.</summary>
+        public void DebugSetStat(StatType stat, int value)
+        {
+            if (State == null || Phase == GamePhase.Ended) return;
+            int before = State.Stats[stat];
+            State.Stats.Set(stat, value);
+            if (State.Stats[stat] == before) return;
+            Log($"<color=#8FA8FF>[디버그] {stat.DisplayName()} {stat.FormatValue(before)} → {stat.FormatValue(State.Stats[stat])}</color>");
+            OnStateChanged?.Invoke();
+            if (Phase == GamePhase.Planning) CheckImmediateEnding();
+        }
+
+        /// <summary>테스트용: 날짜를 바꾼다 (계획 중에만). 마지막 날로 옮겨 엔딩을 확인할 때 쓴다.</summary>
+        public void DebugSetDay(int day)
+        {
+            if (State == null || Phase != GamePhase.Planning) return;
+            day = Mathf.Clamp(day, 1, Config.totalDays);
+            if (day == State.Day) return;
+            State.Day = day;
+            Log($"<color=#8FA8FF>[디버그] 날짜를 {Config.FormatDate(day)} (D-{Config.totalDays - day})로 바꿨다.</color>");
+            OnStateChanged?.Invoke();
+        }
+
         void Log(string message)
         {
             Debug.Log($"[DepressionDefense] {message}");

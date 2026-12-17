@@ -207,6 +207,19 @@ namespace DepressionDefense.EditorTools
             Debug.Log("[DepressionDefense] 상단 바(스탯 10개 + 통장 잔고)와 주인공 패널을 새로 만들었어요.");
         }
 
+        [MenuItem(MenuRoot + "디버그: GameManager 선택 (스탯 보기·바꾸기)", priority = 30)]
+        public static void SelectGameManager()
+        {
+            var gm = Object.FindAnyObjectByType<GameManager>();
+            if (gm == null)
+            {
+                EditorUtility.DisplayDialog("GameManager 선택", "씬에 GameManager 가 없어요. Play 중이거나 '씬 구성하기'를 실행한 뒤에 다시 시도해 주세요.", "확인");
+                return;
+            }
+            Selection.activeGameObject = gm.gameObject;
+            EditorGUIUtility.PingObject(gm.gameObject);
+        }
+
         [MenuItem(MenuRoot + "메인 씬 새로 만들기", priority = 5)]
         public static void CreateMainScene()
         {
