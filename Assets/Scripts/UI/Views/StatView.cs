@@ -20,6 +20,8 @@ namespace DepressionDefense
         public RectTransform fill;
         [Tooltip("끄면 스탯 이름을 표시하지 않는다 (스탯 이름을 아이콘 스프라이트로 바꿀 때)")]
         public bool showStatName = true;
+        [Tooltip("(선택) 스탯 이름 대신 표시할 이름. 예: 재력 → 통장 잔고")]
+        public string displayNameOverride;
 
         [Header("변화 표시")]
         public bool flashOnChange = true;
@@ -35,6 +37,8 @@ namespace DepressionDefense
 
         Text FlashTarget => valueText != null ? valueText : label;
 
+        string StatName => string.IsNullOrEmpty(displayNameOverride) ? stat.DisplayName() : displayNameOverride;
+
         public void SetValue(int value)
         {
             int delta = _hasValue ? value - _value : 0;
@@ -43,13 +47,13 @@ namespace DepressionDefense
 
             if (valueText != null)
             {
-                if (label != null) label.text = showStatName ? stat.DisplayName() : "";
+                if (label != null) label.text = showStatName ? StatName : "";
                 valueText.text = $"<b>{stat.FormatValue(value)}</b>";
             }
             else if (label != null)
             {
                 label.text = showStatName
-                    ? $"{stat.DisplayName()}  <b>{stat.FormatValue(value)}</b>"
+                    ? $"{StatName}  <b>{stat.FormatValue(value)}</b>"
                     : $"<b>{stat.FormatValue(value)}</b>";
             }
 

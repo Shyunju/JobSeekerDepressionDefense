@@ -126,9 +126,9 @@ namespace DepressionDefense
         void UpgradeOldPanels()
         {
             var root = CanvasRoot;
-            if (!HasAllStatViews())
+            if (NeedsStatLayoutUpgrade())
             {
-                Debug.LogWarning("[DepressionDefense] 스탯 표시가 예전(6종) 구성이라 실행 중에만 상단 바와 주인공 패널을 새 구성(11종)으로 바꿔 보여줍니다. " +
+                Debug.LogWarning("[DepressionDefense] 스탯 표시가 예전 구성이라 실행 중에만 상단 바(스탯 10개 + 통장 잔고)와 주인공 패널을 새 구성으로 바꿔 보여줍니다. " +
                                  "메뉴 Tools > 취준생 우울증 디펜스 > 상단 바·주인공 패널 다시 만들기 (스탯) 를 실행해 씬에 저장하세요.", this);
                 ReplacePanel(root, "TopBar", () => GameUILayoutBuilder.BuildTopBar(this, root));
                 ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root));
@@ -164,14 +164,21 @@ namespace DepressionDefense
             if (index >= 0) panel.SetSiblingIndex(index);
         }
 
-        /// <summary>11가지 스탯이 모두 어딘가에 표시되고 있는지.</summary>
-        bool HasAllStatViews()
+        /// <summary>
+        /// 스탯 표시가 예전 구성인지: 11가지 중 빠진 스탯이 있거나, 주인공 패널 안에 스탯이 있으면 (이전 버전) 새로 만든다.
+        /// </summary>
+        bool NeedsStatLayoutUpgrade()
         {
             var shown = new HashSet<StatType>();
-            foreach (var v in GetComponentsInChildren<StatView>(true)) shown.Add(v.stat);
+            var character = CanvasRoot.Find("CharacterPanel");
+            foreach (var v in GetComponentsInChildren<StatView>(true))
+            {
+                if (character != null && v.transform.IsChildOf(character)) return true;
+                shown.Add(v.stat);
+            }
             foreach (var t in StatTypeExtensions.All)
-                if (!shown.Contains(t)) return false;
-            return true;
+                if (!shown.Contains(t)) return true;
+            return false;
         }
 
         void ApplyKoreanFont()
@@ -458,7 +465,11 @@ namespace DepressionDefense
             bool executing = _gm.Phase == GamePhase.Executing;
 
             if (dayText != null)
-                dayText.text = $"<b><size=28>{cfg.FormatDate(state.Day)}</size></b>\n<size=20>D-{cfg.totalDays - state.Day}</size>";
+            {
+                int left = cfg.totalDays - state.Day;
+                string dday = left > 0 ? $"D-{left}" : "D-DAY";
+                dayText.text = $"<b><size=32>{dday}</size></b>  <size=16>{cfg.FormatDate(state.Day)}</size>";
+            }
 
             foreach (var v in _statViews)
             {

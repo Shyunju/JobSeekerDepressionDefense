@@ -13,7 +13,7 @@ namespace DepressionDefense.EditorTools
     ///  - UI 다시 만들기: 씬의 GameCanvas 를 지우고 기본 레이아웃으로 새로 만든다.
     ///  - 행동 패널만 다시 만들기: ActionPanel 만 지우고 새로 만든다. (다른 UI 는 유지)
     ///  - 일정·주인공 패널 다시 만들기: SchedulePanel(시간표)과 CharacterPanel(휴대폰 포함)만 새로 만든다.
-    ///  - 상단 바·주인공 패널 다시 만들기: TopBar(상태 스탯)와 CharacterPanel(역량·마음 스탯, 휴대폰)만 새로 만든다.
+    ///  - 상단 바·주인공 패널 다시 만들기: TopBar(스탯 10개 + 통장 잔고)와 CharacterPanel(캐릭터, 휴대폰)만 새로 만든다.
     ///  - 메인 씬 새로 만들기: 위 구성을 갖춘 MainScene 을 만들고 빌드 설정의 첫 번째 씬으로 등록한다.
     /// 만들어진 UI 오브젝트는 스프라이트 교체, 위치 조정, 프리팹화 등을 자유롭게 해도 된다.
     /// </summary>
@@ -182,9 +182,9 @@ namespace DepressionDefense.EditorTools
             }
 
             if (!EditorUtility.DisplayDialog("상단 바·주인공 패널 다시 만들기",
-                    "TopBar 와 CharacterPanel 을 지우고 스탯 11종 구성으로 새로 만들까요?\n" +
-                    " - 상단 바: 날짜 + 상태 스탯 (우울도, 의욕도, 포만도, 체력, 재력)\n" +
-                    " - 주인공 패널: 캐릭터, 기분, 역량 스탯 (개발력, 포트폴리오, 서류, 지식), 마음 스탯 (자존감, 유대감), 행동 설명, 휴대폰\n" +
+                    "TopBar 와 CharacterPanel 을 지우고 새 구성으로 만들까요?\n" +
+                    " - 상단 바: 왼쪽에 D-day와 통장 잔고, 오른쪽에 스탯 10개 (5열 2행)\n" +
+                    " - 주인공 패널: 캐릭터, 기분, 행동 설명, 휴대폰\n" +
                     "다른 UI(행동, 일정, 로그, 엔딩)는 그대로 둡니다.\n" +
                     "두 패널 안에 넣어둔 스프라이트나 위치 조정은 사라집니다. (Ctrl+Z 로 되돌릴 수 있어요)",
                     "다시 만들기", "취소"))
@@ -204,7 +204,7 @@ namespace DepressionDefense.EditorTools
             var scene = ui.gameObject.scene;
             if (!string.IsNullOrEmpty(scene.path)) SaveScene(scene);
             Selection.activeGameObject = character.gameObject;
-            Debug.Log("[DepressionDefense] 상단 바(상태 스탯)와 주인공 패널(역량·마음 스탯, 휴대폰)을 새로 만들었어요.");
+            Debug.Log("[DepressionDefense] 상단 바(스탯 10개 + 통장 잔고)와 주인공 패널을 새로 만들었어요.");
         }
 
         [MenuItem(MenuRoot + "메인 씬 새로 만들기", priority = 5)]

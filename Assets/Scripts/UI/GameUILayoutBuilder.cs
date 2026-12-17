@@ -10,10 +10,9 @@ namespace DepressionDefense
     ///
     /// GameCanvas (Canvas, GameUI)
     ///  ├─ Background
-    ///  ├─ TopBar ─ Day, Stats/(상태 스탯 5개: 우울, 의욕, 포만, 체력, 재력)
+    ///  ├─ TopBar ─ Left/(Day, Bank: 통장 잔고), Stats/(스탯 10개, 5열 2행)
     ///  ├─ ActionPanel ─ Header, Tabs, ScrollView/Viewport/Content/Section_*(카테고리별 행동 버튼)
-    ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Stats(역량 4개 + 마음 2개), Info,
-    ///  │                   Phone(휴대폰: 시각 + 최신 알림)
+    ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Info, Phone(휴대폰: 시각 + 최신 알림)
     ///  ├─ SchedulePanel ─ Header, RemainingTime, Hint, ScrollView(시간표 08~24시), ClearButton, StartButton
     ///  ├─ LogPanel ─ Log
     ///  ├─ EndingPanel (비활성)
@@ -47,38 +46,58 @@ namespace DepressionDefense
             return child;
         }
 
-        /// <summary>상단 바: 날짜(D-day) + 상태 스탯 5개 (우울, 의욕, 포만, 체력, 재력).</summary>
+        /// <summary>상단 바 스탯 배치 (5열 2행). 재력은 왼쪽 날짜 아래 '통장 잔고'로 따로 표시한다.</summary>
+        public static readonly StatType[][] TopBarStatRows =
+        {
+            new[] { StatType.Depression, StatType.Motivation, StatType.Fullness, StatType.Stamina, StatType.SelfEsteem },
+            new[] { StatType.DevSkill, StatType.Portfolio, StatType.Documents, StatType.Knowledge, StatType.Bond },
+        };
+
+        /// <summary>
+        /// 상단 바: 왼쪽은 D-day(+날짜)와 통장 잔고, 오른쪽은 스탯 10개 (5열 2행).
+        /// TopBar ─ Left/(Day, Bank/(Label, Value)), Stats/(스탯 10개)
+        /// </summary>
         public static RectTransform BuildTopBar(GameUI ui, Transform root)
         {
             var bar = UIFactory.CreatePanel("TopBar", root, PanelColor).rectTransform;
             bar.Place(new Vector2(0, 0.885f), new Vector2(1, 1), 8);
 
-            ui.dayText = UIFactory.CreateText("Day", bar, "<b>12월 1일</b>\nD-30", 28, TextAnchor.MiddleCenter);
-            ui.dayText.rectTransform.Place(new Vector2(0, 0), new Vector2(0.16f, 1), 6);
+            // 왼쪽: D-day + 통장 잔고
+            var left = UIFactory.CreateRect("Left", bar).Place(new Vector2(0, 0), new Vector2(0.16f, 1), 4);
+            ui.dayText = UIFactory.CreateText("Day", left, "<b>D-30</b>", 30, TextAnchor.MiddleCenter);
+            ui.dayText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 1));
 
-            var stats = UIFactory.CreateRect("Stats", bar).Place(new Vector2(0.16f, 0), new Vector2(1, 1), 6);
-            var all = new List<StatType>();
-            foreach (var t in StatTypeExtensions.All)
-                if (t.Group() == StatGroup.State) all.Add(t);
-            for (int i = 0; i < all.Count; i++)
+            var bank = UIFactory.CreatePanel("Bank", left, new Color(0.13f, 0.14f, 0.18f)).rectTransform;
+            bank.Place(new Vector2(0, 0), new Vector2(1, 0.5f), 2);
+            var bankView = bank.gameObject.AddComponent<StatView>();
+            bankView.stat = StatType.Money;
+            bankView.displayNameOverride = "통장 잔고";
+            bankView.label = UIFactory.CreateText("Label", bank, "통장 잔고", 15, TextAnchor.MiddleLeft, new Color(0.75f, 0.77f, 0.85f));
+            bankView.label.rectTransform.Place(new Vector2(0, 0), new Vector2(0.45f, 1), 8);
+            bankView.valueText = UIFactory.CreateText("Value", bank, "300,000원", 20, TextAnchor.MiddleRight);
+            bankView.valueText.rectTransform.Place(new Vector2(0.4f, 0), new Vector2(1, 1), 8);
+
+            // 오른쪽: 스탯 10개 (5열 2행)
+            var stats = UIFactory.CreateRect("Stats", bar).Place(new Vector2(0.16f, 0), new Vector2(1, 1), 4);
+            int rows = TopBarStatRows.Length;
+            for (int r = 0; r < rows; r++)
             {
-                var t = all[i];
-                var cell = UIFactory.CreateRect(t.ToString(), stats)
-                    .Place(new Vector2(i / (float)all.Count, 0), new Vector2((i + 1) / (float)all.Count, 1), 8);
-                var view = cell.gameObject.AddComponent<StatView>();
-                view.stat = t;
+                var rowStats = TopBarStatRows[r];
+                int cols = rowStats.Length;
+                float yMax = 1f - r / (float)rows;
+                float yMin = 1f - (r + 1) / (float)rows;
+                for (int c = 0; c < cols; c++)
+                {
+                    var t = rowStats[c];
+                    var cell = UIFactory.CreateRect(t.ToString(), stats)
+                        .Place(new Vector2(c / (float)cols, yMin), new Vector2((c + 1) / (float)cols, yMax), 6);
+                    var view = cell.gameObject.AddComponent<StatView>();
+                    view.stat = t;
 
-                view.label = UIFactory.CreateText("Label", cell, t.DisplayName(), 22);
-                if (t == StatType.Money)
-                {
-                    view.label.rectTransform.Stretch();
-                    view.label.fontSize = 26;
-                }
-                else
-                {
-                    view.label.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 1));
+                    view.label = UIFactory.CreateText("Label", cell, t.DisplayName(), 18);
+                    view.label.rectTransform.Place(new Vector2(0, 0.42f), new Vector2(1, 1));
                     var back = UIFactory.CreatePanel("BarBack", cell, new Color(0.08f, 0.08f, 0.1f)).rectTransform;
-                    back.Place(new Vector2(0, 0.12f), new Vector2(1, 0.45f));
+                    back.Place(new Vector2(0, 0.06f), new Vector2(1, 0.38f));
                     view.fill = UIFactory.CreatePanel("BarFill", back, StatColor(t)).rectTransform;
                     view.fill.Place(Vector2.zero, new Vector2(0.5f, 1));
                 }
@@ -261,19 +280,18 @@ namespace DepressionDefense
         }
 
         /// <summary>
-        /// 주인공 패널 (위에서부터):
-        ///  이름 / 캐릭터(임시 도형) + 기분 / 스탯(역량 4개 + 마음 2개) / 행동 설명 / 아래 1/3 은 휴대폰 화면.
+        /// 주인공 패널 (위에서부터): 이름 / 캐릭터(임시 도형) / 기분 / 행동 설명 / 아래 1/3 은 휴대폰 화면.
         /// </summary>
         public static RectTransform BuildCharacterPanel(GameUI ui, Transform root)
         {
             var panel = UIFactory.CreatePanel("CharacterPanel", root, PanelColor).rectTransform;
             panel.Place(new Vector2(0.5f, 0.245f), new Vector2(0.72f, 0.88f), 8);
 
-            var nameText = UIFactory.CreateText("Name", panel, "<b>주인공</b>  <size=16>게임 개발자 지망 취준생</size>", 24, TextAnchor.MiddleCenter);
-            nameText.rectTransform.Place(new Vector2(0, 0.925f), new Vector2(1, 1), 4);
+            var nameText = UIFactory.CreateText("Name", panel, "<b>주인공</b>\n<size=17>게임 개발자 지망 취준생</size>", 24, TextAnchor.MiddleCenter);
+            nameText.rectTransform.Place(new Vector2(0, 0.9f), new Vector2(1, 1), 4);
 
             // 임시 캐릭터: 사각형 + 눈 두 개. Character 의 Image 에 스프라이트를 넣으면 된다.
-            var holder = UIFactory.CreateRect("CharacterHolder", panel).Place(new Vector2(0.04f, 0.745f), new Vector2(0.42f, 0.925f), 4);
+            var holder = UIFactory.CreateRect("CharacterHolder", panel).Place(new Vector2(0.15f, 0.6f), new Vector2(0.85f, 0.9f), 4);
             ui.characterImage = UIFactory.CreatePanel("Character", holder, new Color(1f, 0.85f, 0.45f));
             var aspect = ui.characterImage.gameObject.AddComponent<AspectRatioFitter>();
             aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -281,83 +299,14 @@ namespace DepressionDefense
             UIFactory.CreatePanel("EyeL", ui.characterImage.transform, Color.black).rectTransform.Place(new Vector2(0.25f, 0.55f), new Vector2(0.35f, 0.7f));
             UIFactory.CreatePanel("EyeR", ui.characterImage.transform, Color.black).rectTransform.Place(new Vector2(0.65f, 0.55f), new Vector2(0.75f, 0.7f));
 
-            ui.moodText = UIFactory.CreateText("Mood", panel, "씩씩함", 22, TextAnchor.MiddleLeft);
-            ui.moodText.rectTransform.Place(new Vector2(0.45f, 0.745f), new Vector2(1, 0.925f), 6);
+            ui.moodText = UIFactory.CreateText("Mood", panel, "씩씩함", 24, TextAnchor.MiddleCenter);
+            ui.moodText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.6f), 2);
 
-            BuildCharacterStats(panel);
-
-            ui.infoText = UIFactory.CreateText("Info", panel, "", 15, TextAnchor.UpperLeft, new Color(0.85f, 0.85f, 0.9f));
-            ui.infoText.rectTransform.Place(new Vector2(0, 0.338f), new Vector2(1, 0.44f), 6);
+            ui.infoText = UIFactory.CreateText("Info", panel, "", 17, TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.9f));
+            ui.infoText.rectTransform.Place(new Vector2(0, 0.345f), new Vector2(1, 0.5f), 6);
 
             ui.phoneView = BuildPhone(panel);
             return panel;
-        }
-
-        /// <summary>
-        /// 주인공 패널의 스탯 표: 분류 제목(역량, 마음) + 한 줄에 스탯 하나 (이름 | 막대 | 값).
-        /// Stats ─ Header_Ability, DevSkill, Portfolio, Documents, Knowledge, Header_Mind, SelfEsteem, Bond
-        /// </summary>
-        static void BuildCharacterStats(Transform panel)
-        {
-            var box = UIFactory.CreatePanel("Stats", panel, new Color(0.13f, 0.14f, 0.18f)).rectTransform;
-            box.Place(new Vector2(0.03f, 0.445f), new Vector2(0.97f, 0.74f));
-
-            const float headerUnits = 0.8f;
-            var groups = new[] { StatGroup.Ability, StatGroup.Mind };
-            float totalUnits = 0;
-            foreach (var g in groups)
-            {
-                totalUnits += headerUnits;
-                foreach (var t in StatTypeExtensions.All)
-                    if (t.Group() == g) totalUnits += 1;
-            }
-
-            float y = 1f; // 위에서부터 채운다
-            RectTransform Row(string rowName, float units)
-            {
-                float h = units / totalUnits;
-                var rt = UIFactory.CreateRect(rowName, box).Place(new Vector2(0, y - h), new Vector2(1, y));
-                rt.offsetMin = new Vector2(10, rt.offsetMin.y);
-                rt.offsetMax = new Vector2(-10, rt.offsetMax.y);
-                y -= h;
-                return rt;
-            }
-
-            foreach (var g in groups)
-            {
-                var header = Row("Header_" + g, headerUnits);
-                var headerText = UIFactory.CreateText("Label", header, $"<b>{g.DisplayName()}</b>", 15, TextAnchor.LowerLeft, GroupColor(g));
-                headerText.rectTransform.Stretch();
-
-                foreach (var t in StatTypeExtensions.All)
-                {
-                    if (t.Group() != g) continue;
-                    var row = Row(t.ToString(), 1);
-                    var view = row.gameObject.AddComponent<StatView>();
-                    view.stat = t;
-
-                    view.label = UIFactory.CreateText("Label", row, t.DisplayName(), 16, TextAnchor.MiddleLeft);
-                    view.label.rectTransform.Place(new Vector2(0, 0), new Vector2(0.46f, 1));
-
-                    var back = UIFactory.CreatePanel("BarBack", row, new Color(0.08f, 0.08f, 0.1f)).rectTransform;
-                    back.Place(new Vector2(0.47f, 0.28f), new Vector2(0.8f, 0.72f));
-                    view.fill = UIFactory.CreatePanel("BarFill", back, StatColor(t)).rectTransform;
-                    view.fill.Place(Vector2.zero, new Vector2(0.5f, 1));
-
-                    view.valueText = UIFactory.CreateText("Value", row, "0", 16, TextAnchor.MiddleRight);
-                    view.valueText.rectTransform.Place(new Vector2(0.8f, 0), new Vector2(1, 1));
-                }
-            }
-        }
-
-        static Color GroupColor(StatGroup g)
-        {
-            switch (g)
-            {
-                case StatGroup.Ability: return new Color(0.55f, 0.75f, 1f);
-                case StatGroup.Mind: return new Color(1f, 0.7f, 0.75f);
-                default: return Color.white;
-            }
         }
 
         /// <summary>휴대폰 윗부분: 상태 표시줄(시각, 날짜) + 최신 알림 카드.</summary>
