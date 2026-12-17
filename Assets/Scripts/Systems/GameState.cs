@@ -37,6 +37,9 @@ namespace DepressionDefense
         /// <summary>오늘 밤 수면 시 추가 체력 회복량 (운동 등).</summary>
         public int PendingSleepBonus { get; set; }
 
+        /// <summary>오늘 취업 준비 행동을 한 시간. 0이면 밤에 자존감이 줄어든다.</summary>
+        public int CareerHoursToday { get; set; }
+
         readonly Dictionary<string, int> _actionCounts = new Dictionary<string, int>();
         public IReadOnlyDictionary<string, int> ActionCounts => _actionCounts;
 
@@ -44,12 +47,8 @@ namespace DepressionDefense
         {
             WakeHour = config.wakeHour;
             SleepHour = config.sleepHour;
-            Stats.Set(StatType.Depression, config.startDepression);
-            Stats.Set(StatType.Motivation, config.startMotivation);
-            Stats.Set(StatType.Fullness, config.startFullness);
-            Stats.Set(StatType.Stamina, config.startStamina);
-            Stats.Set(StatType.Money, config.startMoney);
-            Stats.Set(StatType.Growth, config.startGrowth);
+            foreach (var t in StatTypeExtensions.All)
+                Stats.Set(t, config.GetStartValue(t));
         }
 
         // ───────── 행동 횟수 (엔딩 조건용) ─────────

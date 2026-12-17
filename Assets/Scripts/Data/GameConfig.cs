@@ -21,13 +21,22 @@ namespace DepressionDefense
         [Tooltip("시간표에 표시하는 첫 시각 (일찍 일어나기 이벤트용으로 기상보다 이르게)")]
         public int timelineFirstHour = 8;
 
-        [Header("시작 스탯")]
+        [Header("시작 스탯 - 상태")]
         public int startDepression = 30;
         public int startMotivation = 60;
         public int startFullness = 70;
         public int startStamina = 100;
         public int startMoney = 300000;
-        public int startGrowth = 0;
+
+        [Header("시작 스탯 - 역량")]
+        public int startDevSkill = 10;
+        public int startPortfolio = 0;
+        public int startDocuments = 0;
+        public int startKnowledge = 10;
+
+        [Header("시작 스탯 - 마음")]
+        public int startSelfEsteem = 50;
+        public int startBond = 50;
 
         [Header("1시간마다 자동 적용")]
         [Tooltip("1시간마다 감소하는 포만도")]
@@ -38,14 +47,32 @@ namespace DepressionDefense
         [Tooltip("포만도 0일 때 1시간마다 체력 감소")]
         public int starvingStaminaPerHour = 2;
 
-        [Header("성장 효율")]
-        [Tooltip("의욕도 0일 때 성장 배율")]
+        [Header("역량 성장 효율 (개발력, 포트폴리오, 서류, 지식)")]
+        [Tooltip("의욕도 0일 때 역량 성장 배율")]
         public float growthMultAtZeroMotivation = 0.5f;
-        [Tooltip("의욕도 100일 때 성장 배율")]
+        [Tooltip("의욕도 100일 때 역량 성장 배율")]
         public float growthMultAtFullMotivation = 1.5f;
-        [Tooltip("우울도가 이 값 이상이면 성장 효율 감소")]
+        [Tooltip("우울도가 이 값 이상이면 역량 성장 효율 감소")]
         public int highDepressionThreshold = 70;
         public float highDepressionGrowthMult = 0.6f;
+
+        [Header("자존감 (우울도 증가량 보정)")]
+        [Tooltip("자존감이 이 값 이하면 우울도 증가량이 커진다")]
+        public int lowSelfEsteemThreshold = 30;
+        public float lowSelfEsteemDepressionMult = 1.5f;
+        [Tooltip("자존감이 이 값 이상이면 우울도 증가량이 작아진다")]
+        public int highSelfEsteemThreshold = 70;
+        public float highSelfEsteemDepressionMult = 0.8f;
+        [Tooltip("그날 취업 준비를 한 시간도 안 했으면 밤에 줄어드는 자존감 (죄책감)")]
+        public int noCareerSelfEsteemPenalty = 3;
+
+        [Header("유대감 (고립)")]
+        [Tooltip("매일 밤 줄어드는 유대감")]
+        public int nightBondDecay = 3;
+        [Tooltip("유대감이 이 값 이하면 고립 상태")]
+        public int isolationThreshold = 20;
+        [Tooltip("고립 상태일 때 매일 밤 오르는 우울도")]
+        public int isolationDepression = 3;
 
         [Header("실패 / 쓰러짐")]
         [Tooltip("체력이 0이 되어 쓰러지면 오르는 우울도. 그날 남은 일정은 취소된다.")]
@@ -71,6 +98,33 @@ namespace DepressionDefense
         public float secondsPerHour = 0.35f;
 
         public int TimelineHourCount => sleepHour - timelineFirstHour;
+
+        public int GetStartValue(StatType t)
+        {
+            switch (t)
+            {
+                case StatType.Depression: return startDepression;
+                case StatType.Motivation: return startMotivation;
+                case StatType.Fullness: return startFullness;
+                case StatType.Stamina: return startStamina;
+                case StatType.Money: return startMoney;
+                case StatType.DevSkill: return startDevSkill;
+                case StatType.Portfolio: return startPortfolio;
+                case StatType.Documents: return startDocuments;
+                case StatType.Knowledge: return startKnowledge;
+                case StatType.SelfEsteem: return startSelfEsteem;
+                case StatType.Bond: return startBond;
+                default: return 0;
+            }
+        }
+
+        /// <summary>자존감에 따른 우울도 증가량 배율.</summary>
+        public float GetDepressionGainMultiplier(int selfEsteem)
+        {
+            if (selfEsteem <= lowSelfEsteemThreshold) return lowSelfEsteemDepressionMult;
+            if (selfEsteem >= highSelfEsteemThreshold) return highSelfEsteemDepressionMult;
+            return 1f;
+        }
 
         public float GetGrowthMultiplier(int motivation, int depression)
         {

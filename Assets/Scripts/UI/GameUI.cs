@@ -16,8 +16,8 @@ namespace DepressionDefense
     public class GameUI : MonoBehaviour, IActionDragReceiver
     {
         [Header("상단")]
+        [Tooltip("날짜와 D-day. 스탯 표시(StatView)는 GameCanvas 아래 어디에 있든 자동으로 찾아 연결한다.")]
         [SerializeField] internal Text dayText;
-        [SerializeField] internal StatView[] statViews;
 
         [Header("행동")]
         [Tooltip("ActionButtonView 들을 찾을 최상위 부모 (스크롤 뷰의 Content). 자식 버튼은 actionId 로 행동 데이터와 연결된다.")]
@@ -65,6 +65,8 @@ namespace DepressionDefense
         [SerializeField] internal Font koreanFont;
 
         GameManager _gm;
+        StatView[] _statViews = new StatView[0];
+        bool _resetStatViews = true;
         readonly List<ActionButtonView> _actionButtons = new List<ActionButtonView>();
         readonly List<string> _logLines = new List<string>();
         readonly List<RaycastResult> _raycastResults = new List<RaycastResult>();
@@ -124,6 +126,13 @@ namespace DepressionDefense
         void UpgradeOldPanels()
         {
             var root = CanvasRoot;
+            if (!HasAllStatViews())
+            {
+                Debug.LogWarning("[DepressionDefense] 스탯 표시가 예전(6종) 구성이라 실행 중에만 상단 바와 주인공 패널을 새 구성(11종)으로 바꿔 보여줍니다. " +
+                                 "메뉴 Tools > 취준생 우울증 디펜스 > 상단 바·주인공 패널 다시 만들기 (스탯) 를 실행해 씬에 저장하세요.", this);
+                ReplacePanel(root, "TopBar", () => GameUILayoutBuilder.BuildTopBar(this, root));
+                ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root));
+            }
             if (timeline == null)
             {
                 Debug.LogWarning("[DepressionDefense] 일정 패널이 예전(4칸) 구성이라 실행 중에만 시간표로 바꿔 보여줍니다. " +
@@ -146,11 +155,23 @@ namespace DepressionDefense
             int index = old != null ? old.GetSiblingIndex() : -1;
             if (old != null)
             {
+                // Destroy 는 프레임 끝에 처리되므로, 이번 프레임의 검색에 걸리지 않게 떼어낸다.
                 old.gameObject.SetActive(false);
+                old.SetParent(null, false);
                 Destroy(old.gameObject);
             }
             var panel = build();
             if (index >= 0) panel.SetSiblingIndex(index);
+        }
+
+        /// <summary>11가지 스탯이 모두 어딘가에 표시되고 있는지.</summary>
+        bool HasAllStatViews()
+        {
+            var shown = new HashSet<StatType>();
+            foreach (var v in GetComponentsInChildren<StatView>(true)) shown.Add(v.stat);
+            foreach (var t in StatTypeExtensions.All)
+                if (!shown.Contains(t)) return false;
+            return true;
         }
 
         void ApplyKoreanFont()
@@ -165,6 +186,7 @@ namespace DepressionDefense
         void Bind()
         {
             var db = _gm.Database;
+            _statViews = GetComponentsInChildren<StatView>(true);
 
             // 행동 버튼: 씬에 있는 버튼을 연결하고, 버튼이 없는 행동은 카테고리 묶음에 자동 생성
             _actionButtons.Clear();
@@ -269,13 +291,20 @@ namespace DepressionDefense
             if (endingPanel != null) endingPanel.Hide();
             _logLines.Clear();
             _lastPlanningDay = -1;
+            _resetStatViews = true;
             _gm.NewGame();
         }
 
         void ShowActionInfo(ActionData a)
         {
-            if (infoText != null)
-                infoText.text = $"<b>{a.displayName}</b> <size=15>[{a.category.DisplayName()} · {a.DurationLabel}]</size>\n{a.description}";
+            if (infoText == null) return;
+            string condition = "";
+            if (a.HasUnlockCondition)
+            {
+                bool unlocked = _gm.IsUnlocked(a);
+                condition = $"  <color={(unlocked ? "#9BE59B" : "#FF9C9C")}>[{a.UnlockConditionLabel}]</color>";
+            }
+            infoText.text = $"<b>{a.displayName}</b> <size=14>{a.category.DisplayName()} · {a.DurationLabel}</size>{condition}\n{a.description}";
         }
 
         void ClearActionInfo()
@@ -412,6 +441,7 @@ namespace DepressionDefense
         string InvalidReason(ActionData action, int hour)
         {
             var s = _gm.State;
+            if (!_gm.IsUnlocked(action)) return $"{action.UnlockConditionLabel} 필요";
             if (hour < s.WakeHour) return "기상 전이에요";
             if (hour + action.durationHours > s.SleepHour) return "24시를 넘겨요";
             return "다른 일정과 겹쳐요";
@@ -430,9 +460,13 @@ namespace DepressionDefense
             if (dayText != null)
                 dayText.text = $"<b><size=28>{cfg.FormatDate(state.Day)}</size></b>\n<size=20>D-{cfg.totalDays - state.Day}</size>";
 
-            if (statViews != null)
-                foreach (var v in statViews)
-                    if (v != null) v.SetValue(state.Stats[v.stat]);
+            foreach (var v in _statViews)
+            {
+                if (v == null) continue;
+                if (_resetStatViews) v.ResetValue(state.Stats[v.stat]);
+                else v.SetValue(state.Stats[v.stat]);
+            }
+            _resetStatViews = false;
 
             foreach (var b in _actionButtons) b.SetInteractable(planning);
             if (startButton != null) startButton.interactable = planning;
@@ -463,7 +497,19 @@ namespace DepressionDefense
             int dep = state.Stats[StatType.Depression];
             if (characterImage != null && tintCharacterByDepression)
                 characterImage.color = Color.Lerp(characterBrightColor, characterDarkColor, dep / 100f);
-            if (moodText != null) moodText.text = MoodLabel(dep);
+            if (moodText != null) moodText.text = MoodLabel(dep) + StatusTags(state.Stats, cfg);
+        }
+
+        /// <summary>기분 아래에 붙는 상태 표시 (배고픔, 지침, 고립, 자존감).</summary>
+        static string StatusTags(StatBlock stats, GameConfig cfg)
+        {
+            var tags = new List<string>();
+            if (stats[StatType.Fullness] < cfg.hungryThreshold) tags.Add("<color=#FFC27A>배고픔</color>");
+            if (stats[StatType.Stamina] <= 20) tags.Add("<color=#FFC27A>체력 부족</color>");
+            if (stats[StatType.Bond] <= cfg.isolationThreshold) tags.Add("<color=#FF9C9C>고립</color>");
+            if (stats[StatType.SelfEsteem] <= cfg.lowSelfEsteemThreshold) tags.Add("<color=#FF9C9C>자존감 낮음</color>");
+            else if (stats[StatType.SelfEsteem] >= cfg.highSelfEsteemThreshold) tags.Add("<color=#9BE59B>자신감</color>");
+            return tags.Count == 0 ? "" : $"\n<size=16>{string.Join(" · ", tags)}</size>";
         }
 
         static string MoodLabel(int depression)

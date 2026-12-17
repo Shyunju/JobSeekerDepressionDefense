@@ -100,8 +100,11 @@ namespace DepressionDefense
 
         // ───────── 시간표 편집 ─────────
 
+        /// <summary>해금 조건(최소 재력)을 만족하는지.</summary>
+        public bool IsUnlocked(ActionData action) => action != null && action.IsUnlocked(State.Stats);
+
         public bool CanPlace(ActionData action, int startHour) =>
-            Phase == GamePhase.Planning && State.CanPlace(action, startHour);
+            Phase == GamePhase.Planning && IsUnlocked(action) && State.CanPlace(action, startHour);
 
         /// <summary>startHour 에 행동을 놓는다 (드래그 앤 드롭).</summary>
         public bool TryPlace(ActionData action, int startHour)
@@ -116,6 +119,11 @@ namespace DepressionDefense
         public bool PlaceAtFirstFit(ActionData action)
         {
             if (Phase != GamePhase.Planning) return false;
+            if (!IsUnlocked(action))
+            {
+                Log($"{Josa.EunNeun(action.displayName)} {action.UnlockConditionLabel}이어야 할 수 있다.");
+                return false;
+            }
             int hour = State.FindFirstFit(action);
             if (hour < 0)
             {

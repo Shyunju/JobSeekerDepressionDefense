@@ -55,8 +55,10 @@ namespace DepressionDefense
             if (button == null) button = GetComponent<Button>();
             if (action == null)
             {
-                Debug.LogWarning($"[DepressionDefense] '{name}': actionId '{actionId}' 에 해당하는 행동 데이터가 없어 비활성화합니다.", this);
+                Debug.LogWarning($"[DepressionDefense] '{name}': actionId '{actionId}' 에 해당하는 행동 데이터가 없어 숨깁니다. " +
+                                 "(행동 목록이 바뀌었다면 메뉴 '행동 패널만 다시 만들기'를 실행하세요)", this);
                 if (button != null) button.interactable = false;
+                gameObject.SetActive(false);
                 return;
             }
 

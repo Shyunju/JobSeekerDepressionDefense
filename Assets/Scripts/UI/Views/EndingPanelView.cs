@@ -36,8 +36,16 @@ namespace DepressionDefense
             if (summary != null)
             {
                 var counts = new List<string>();
-                foreach (var a in actions) counts.Add($"{a.displayName} {state.GetActionCount(a.id)}");
-                summary.text = $"{state.Day}일차 · {state.Stats}\n<size=17>{string.Join(" · ", counts)}</size>";
+                foreach (var a in actions)
+                {
+                    int c = state.GetActionCount(a.id);
+                    if (c > 0) counts.Add($"{a.displayName} {c}");
+                }
+                summary.text =
+                    $"<b>역량</b>  {state.Stats.ToString(StatGroup.Ability)}\n" +
+                    $"<b>마음</b>  {state.Stats.ToString(StatGroup.Mind)}\n" +
+                    $"<b>상태</b>  {state.Stats.ToString(StatGroup.State)}\n" +
+                    $"<size=16>{string.Join(" · ", counts)}</size>";
             }
         }
 

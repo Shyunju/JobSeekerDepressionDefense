@@ -17,7 +17,11 @@ namespace DepressionDefense
     /// 시간제 하루 규칙. MonoBehaviour 와 분리된 순수 로직.
     ///  - 1시간마다: 포만도 감소, 배고픔/굶주림 페널티
     ///  - 행동이 끝날 때: 행동의 스탯 변화를 한 번에 적용 (중단 없음)
-    ///  - 밤: 생활비, 수면 회복, 의욕 변화
+    ///  - 밤: 생활비, 수면 회복, 의욕 변화, 유대감 감소(고립), 죄책감(자존감)
+    /// 공통 보정:
+    ///  - 우울도가 오를 때는 자존감에 따라 증가량이 달라진다 (낮으면 ×1.5, 높으면 ×0.8)
+    ///  - 역량(개발력, 포트폴리오, 서류, 지식)이 오를 때는 의욕·우울 배율이 곱해진다
+    ///  - 지식은 줄어들지 않는다
     /// </summary>
     public class ActionResolver
     {
@@ -30,12 +34,36 @@ namespace DepressionDefense
 
         public bool CanAfford(GameState state, ActionData action) => state.Stats[StatType.Money] >= action.MoneyCost;
 
+        /// <summary>우울도를 올린다 (자존감 보정 적용). 실제로 오른 양을 반환한다.</summary>
+        public int AddDepression(GameState state, int amount)
+        {
+            return AddStat(state, StatType.Depression, amount, 1f);
+        }
+
+        /// <summary>스탯 변화 적용의 공통 규칙. 실제 변화량을 반환한다.</summary>
+        int AddStat(GameState state, StatType t, int amount, float abilityMult)
+        {
+            if (amount == 0) return 0;
+            if (amount > 0)
+            {
+                if (t == StatType.Depression)
+                    amount = Mathf.Max(1, Mathf.RoundToInt(amount * _cfg.GetDepressionGainMultiplier(state.Stats[StatType.SelfEsteem])));
+                else if (t.IsAbility())
+                    amount = Mathf.Max(1, Mathf.RoundToInt(amount * abilityMult));
+            }
+            else if (t.NeverDecreases())
+            {
+                return 0;
+            }
+            return state.Stats.Add(t, amount);
+        }
+
         /// <summary>돈이 부족해 행동을 시작하지 못했을 때.</summary>
         public ActionResult FailToAfford(GameState state, ActionData action)
         {
             var result = new ActionResult();
             var before = state.Stats.Clone();
-            state.Stats.Add(StatType.Depression, _cfg.cannotAffordDepressionPenalty);
+            AddDepression(state, _cfg.cannotAffordDepressionPenalty);
             result.Logs.Add($"돈이 부족해서 {Josa.EulReul(action.displayName)} 하지 못했다… ({state.Stats.DiffFrom(before)})");
             return result;
         }
@@ -49,8 +77,8 @@ namespace DepressionDefense
 
             if (stats[StatType.Fullness] < _cfg.hungryThreshold)
             {
-                stats.Add(StatType.Depression, _cfg.hungryDepressionPerHour);
-                result.Logs.Add($"배가 고파서 기분이 가라앉는다. (우울도 +{_cfg.hungryDepressionPerHour})");
+                int d = AddDepression(state, _cfg.hungryDepressionPerHour);
+                result.Logs.Add($"배가 고파서 기분이 가라앉는다. (우울 +{d})");
             }
             if (stats[StatType.Fullness] <= 0)
             {
@@ -69,18 +97,15 @@ namespace DepressionDefense
             var stats = state.Stats;
             var before = stats.Clone();
 
-            // 성장 효율은 행동이 끝나는 시점의 의욕/우울로 결정
-            float growthMult = _cfg.GetGrowthMultiplier(stats[StatType.Motivation], stats[StatType.Depression]);
+            // 역량 성장 효율은 행동이 끝나는 시점의 의욕/우울로 결정
+            float abilityMult = _cfg.GetGrowthMultiplier(stats[StatType.Motivation], stats[StatType.Depression]);
 
             foreach (var e in action.effects)
-            {
-                int amount = e.amount;
-                if (e.stat == StatType.Growth && amount > 0)
-                    amount = Mathf.Max(1, Mathf.RoundToInt(amount * growthMult));
-                stats.Add(e.stat, amount);
-            }
+                AddStat(state, e.stat, e.amount, abilityMult);
 
             state.PendingSleepBonus += action.sleepStaminaBonus;
+            if (action.category == ActionCategory.Career)
+                state.CareerHoursToday += action.durationHours;
             if (action.id != DefaultContent.IdleActionId)
                 state.IncrementActionCount(action.id);
 
@@ -97,9 +122,9 @@ namespace DepressionDefense
         void CheckCollapse(GameState state, ActionResult result)
         {
             if (state.Stats[StatType.Stamina] > 0) return;
-            state.Stats.Add(StatType.Depression, _cfg.collapseDepressionPenalty);
+            int d = AddDepression(state, _cfg.collapseDepressionPenalty);
             result.Collapsed = true;
-            result.Logs.Add($"체력이 바닥나 쓰러졌다. 남은 일정은 취소된다. (우울도 +{_cfg.collapseDepressionPenalty})");
+            result.Logs.Add($"체력이 바닥나 쓰러졌다. 남은 일정은 취소된다. (우울 +{d})");
         }
 
         public class NightResult
@@ -107,9 +132,10 @@ namespace DepressionDefense
             public readonly List<string> Logs = new List<string>();
             public int LivingCostPaid;
             public bool Broke;
+            public bool Isolated;
         }
 
-        /// <summary>밤 (24:00): 생활비 지불, 수면 회복, 의욕 변화.</summary>
+        /// <summary>밤 (24:00): 생활비 지불, 수면 회복, 의욕 변화, 유대감 감소(고립), 죄책감.</summary>
         public NightResult EndDay(GameState state)
         {
             var night = new NightResult();
@@ -125,7 +151,7 @@ namespace DepressionDefense
             {
                 night.LivingCostPaid = stats[StatType.Money];
                 stats.Set(StatType.Money, 0);
-                stats.Add(StatType.Depression, _cfg.brokeDepressionPenalty);
+                AddDepression(state, _cfg.brokeDepressionPenalty);
                 night.Broke = true;
                 night.Logs.Add("생활비가 부족하다. 통장 잔고를 보니 한숨이 나온다.");
             }
@@ -136,6 +162,23 @@ namespace DepressionDefense
 
             int motivationDelta = Mathf.RoundToInt((_cfg.nightMotivationPivot - stats[StatType.Depression]) / (float)_cfg.nightMotivationDivisor);
             stats.Add(StatType.Motivation, motivationDelta);
+
+            // 유대감: 매일 밤 감소. 너무 낮으면 고립되어 우울이 오른다.
+            stats.Add(StatType.Bond, -_cfg.nightBondDecay);
+            if (stats[StatType.Bond] <= _cfg.isolationThreshold)
+            {
+                AddDepression(state, _cfg.isolationDepression);
+                night.Isolated = true;
+                night.Logs.Add("하루 종일 아무와도 이야기하지 않았다. 세상에 혼자인 것 같다. (고립)");
+            }
+
+            // 자존감: 그날 취업 준비를 한 시간도 안 했으면 죄책감
+            if (state.CareerHoursToday == 0)
+            {
+                stats.Add(StatType.SelfEsteem, -_cfg.noCareerSelfEsteemPenalty);
+                night.Logs.Add("오늘은 취업 준비를 하나도 못 했다. 괜히 마음이 무겁다.");
+            }
+            state.CareerHoursToday = 0;
 
             night.Logs.Add($"── {_cfg.FormatDate(state.Day)} 밤: 잠자리에 들었다. ({stats.DiffFrom(before)})");
             return night;

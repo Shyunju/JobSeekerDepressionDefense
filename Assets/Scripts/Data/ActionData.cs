@@ -5,7 +5,7 @@ namespace DepressionDefense
 {
     public enum ActionCategory
     {
-        Career, // 취업 준비: 성장도↑ 우울도↑
+        Career, // 취업 준비: 역량↑ 우울도↑
         Rest,   // 휴식/여가: 우울도↓ 의욕도↑
         Life,   // 생활: 포만도, 재력, 체력 관리
     }
@@ -51,8 +51,12 @@ namespace DepressionDefense
         [Tooltip("시간표에서 차지하는 시간 (1시간 단위)")]
         [Min(1)] public int durationHours = 1;
 
-        [Tooltip("기본 스탯 변화량. 성장도 증가분은 의욕도/우울도에 따라 보정된다.")]
+        [Tooltip("행동이 끝날 때 적용되는 스탯 변화량. 역량(개발력, 포트폴리오, 서류, 지식) 증가분은 의욕도/우울도에 따라, " +
+                 "우울도 증가분은 자존감에 따라 보정된다. 재력이 음수면 비용, 양수면 수입.")]
         public List<StatDelta> effects = new List<StatDelta>();
+
+        [Tooltip("해금 조건: 재력이 이 값 이상이어야 시간표에 놓을 수 있다 (비용과 별개). 0이면 조건 없음.")]
+        [Min(0)] public int requiredMoney;
 
         [Tooltip("돈을 쓰거나 벌 때 휴대폰 은행 알림에 표시할 상호/내용 (비우면 행동 이름)")]
         public string merchantName;
@@ -77,6 +81,14 @@ namespace DepressionDefense
 
         public string DurationLabel => $"{durationHours}시간";
 
+        public bool HasUnlockCondition => requiredMoney > 0;
+
+        /// <summary>해금 조건을 만족하는지.</summary>
+        public bool IsUnlocked(StatBlock stats) => stats[StatType.Money] >= requiredMoney;
+
+        /// <summary>예: "재력 100,000원 이상"</summary>
+        public string UnlockConditionLabel => HasUnlockCondition ? $"재력 {requiredMoney:N0}원 이상" : "";
+
         public string RandomFlavor()
         {
             if (flavorTexts == null || flavorTexts.Length == 0) return null;
@@ -91,7 +103,7 @@ namespace DepressionDefense
             {
                 int v = GetEffect(t);
                 if (v == 0) continue;
-                string s = $"{t.DisplayName()}{t.FormatDelta(v)}";
+                string s = $"{t.ShortName()}{t.FormatDelta(v)}";
                 if (richText)
                 {
                     bool good = t.HigherIsBad() ? v < 0 : v > 0;

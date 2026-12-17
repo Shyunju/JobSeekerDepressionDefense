@@ -18,7 +18,7 @@ namespace DepressionDefense
         }
     }
 
-    /// <summary>6가지 스탯 값을 보관하고 범위를 제한한다.</summary>
+    /// <summary>11가지 스탯 값을 보관하고 범위를 제한한다.</summary>
     [Serializable]
     public class StatBlock
     {
@@ -36,10 +36,22 @@ namespace DepressionDefense
             set => Set(t, value);
         }
 
-        public int Get(StatType t) => values[(int)t];
+        public int Get(StatType t)
+        {
+            EnsureSize();
+            return values[(int)t];
+        }
+
+        /// <summary>스탯이 추가되기 전에 저장된 데이터도 읽을 수 있게 배열 크기를 맞춘다.</summary>
+        void EnsureSize()
+        {
+            if (values == null) values = new int[StatTypeExtensions.Count];
+            else if (values.Length < StatTypeExtensions.Count) Array.Resize(ref values, StatTypeExtensions.Count);
+        }
 
         public void Set(StatType t, int value)
         {
+            EnsureSize();
             int clamped = t.IsCapped() ? Mathf.Clamp(value, Min, Max) : Mathf.Max(value, 0);
             int old = values[(int)t];
             if (old == clamped) return;
@@ -57,19 +69,20 @@ namespace DepressionDefense
 
         public StatBlock Clone()
         {
+            EnsureSize();
             var copy = new StatBlock();
             Array.Copy(values, copy.values, values.Length);
             return copy;
         }
 
-        /// <summary>before → this 사이의 변화를 "우울도 +3, 체력 -10" 형태로 만든다.</summary>
+        /// <summary>before → this 사이의 변화를 "우울 +3, 체력 -10" 형태로 만든다.</summary>
         public string DiffFrom(StatBlock before)
         {
             var parts = new List<string>();
             foreach (var t in StatTypeExtensions.All)
             {
                 int d = Get(t) - before.Get(t);
-                if (d != 0) parts.Add($"{t.DisplayName()} {t.FormatDelta(d)}");
+                if (d != 0) parts.Add($"{t.ShortName()} {t.FormatDelta(d)}");
             }
             return parts.Count == 0 ? "변화 없음" : string.Join(", ", parts);
         }
@@ -78,8 +91,17 @@ namespace DepressionDefense
         {
             var sb = new StringBuilder();
             foreach (var t in StatTypeExtensions.All)
-                sb.Append(t.DisplayName()).Append(' ').Append(t.FormatValue(Get(t))).Append("  ");
+                sb.Append(t.ShortName()).Append(' ').Append(t.FormatValue(Get(t))).Append("  ");
             return sb.ToString().TrimEnd();
+        }
+
+        /// <summary>한 분류의 스탯만 "개발력 40 · 포폴 30%" 형태로 만든다.</summary>
+        public string ToString(StatGroup group)
+        {
+            var parts = new List<string>();
+            foreach (var t in StatTypeExtensions.All)
+                if (t.Group() == group) parts.Add($"{t.ShortName()} {t.FormatValue(Get(t))}");
+            return string.Join(" · ", parts);
         }
     }
 }
