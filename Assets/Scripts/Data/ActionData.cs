@@ -48,8 +48,14 @@ namespace DepressionDefense
         [Tooltip("행동 버튼 정렬 순서")]
         public int sortOrder;
 
+        [Tooltip("시간표에서 차지하는 시간 (1시간 단위)")]
+        [Min(1)] public int durationHours = 1;
+
         [Tooltip("기본 스탯 변화량. 성장도 증가분은 의욕도/우울도에 따라 보정된다.")]
         public List<StatDelta> effects = new List<StatDelta>();
+
+        [Tooltip("돈을 쓰거나 벌 때 휴대폰 은행 알림에 표시할 상호/내용 (비우면 행동 이름)")]
+        public string merchantName;
 
         [Tooltip("이 행동을 한 날 밤, 수면 시 체력 추가 회복량")]
         public int sleepStaminaBonus;
@@ -66,6 +72,10 @@ namespace DepressionDefense
         }
 
         public int MoneyCost => Mathf.Max(0, -GetEffect(StatType.Money));
+
+        public string MerchantLabel => string.IsNullOrEmpty(merchantName) ? displayName : merchantName;
+
+        public string DurationLabel => $"{durationHours}시간";
 
         public string RandomFlavor()
         {

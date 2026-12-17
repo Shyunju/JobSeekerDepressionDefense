@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
 namespace DepressionDefense
@@ -8,10 +9,11 @@ namespace DepressionDefense
     /// 메인 화면 컨트롤러. 씬에 배치된 UI 오브젝트들을 참조해서 게임 상태를 표시한다.
     /// - 씬 구성 메뉴(Tools > 취준생 우울증 디펜스 > 씬 구성하기)로 기본 UI 를 씬에 만들어 둘 수 있다.
     /// - 참조가 비어 있으면(씬에 UI 가 없으면) 실행 시 기본 레이아웃을 코드로 생성한다.
+    /// - 예전 구성의 패널(4칸 일정, 휴대폰 없는 주인공 패널)은 실행 시 새 구성으로 바꿔서 보여준다.
     /// 각 요소의 이미지는 자유롭게 스프라이트로 바꾸거나 프리팹으로 만들어도 된다.
     /// </summary>
     [DefaultExecutionOrder(100)]
-    public class GameUI : MonoBehaviour
+    public class GameUI : MonoBehaviour, IActionDragReceiver
     {
         [Header("상단")]
         [SerializeField] internal Text dayText;
@@ -36,11 +38,19 @@ namespace DepressionDefense
         [SerializeField] internal Text moodText;
         [Tooltip("행동 버튼에 마우스를 올리면 설명이 표시되는 텍스트")]
         [SerializeField] internal Text infoText;
+        [Tooltip("주인공 패널 아래의 휴대폰 (현재 시각 + 최신 알림)")]
+        [SerializeField] internal PhoneView phoneView;
 
-        [Header("일정")]
-        [SerializeField] internal ScheduleSlotView[] slots;
+        [Header("일정 (시간표)")]
+        [SerializeField] internal ScheduleTimelineView timeline;
+        [SerializeField] internal Text remainingTimeText;
         [SerializeField] internal Button startButton;
         [SerializeField] internal Button clearButton;
+
+        [Header("드래그")]
+        [Tooltip("행동을 끄는 동안 포인터를 따라다니는 표시")]
+        [SerializeField] internal Image dragGhostImage;
+        [SerializeField] internal Text dragGhostLabel;
 
         [Header("로그")]
         [SerializeField] internal Text logText;
@@ -57,9 +67,24 @@ namespace DepressionDefense
         GameManager _gm;
         readonly List<ActionButtonView> _actionButtons = new List<ActionButtonView>();
         readonly List<string> _logLines = new List<string>();
+        readonly List<RaycastResult> _raycastResults = new List<RaycastResult>();
+
+        ScheduleBlockView _selectedBlock;
+        ActionData _dragAction;
+        int _lastPlanningDay = -1;
 
         /// <summary>씬에 UI 가 만들어져 있는지 (핵심 참조가 연결되어 있는지).</summary>
-        public bool HasLayout => startButton != null && logText != null && slots != null && slots.Length > 0;
+        public bool HasLayout => startButton != null && logText != null;
+
+        Transform CanvasRoot
+        {
+            get
+            {
+                var canvas = GetComponent<Canvas>();
+                if (canvas == null) canvas = GetComponentInChildren<Canvas>(true);
+                return canvas != null ? canvas.transform : transform;
+            }
+        }
 
         void Awake()
         {
@@ -74,7 +99,8 @@ namespace DepressionDefense
             UIFactory.EnsureCamera(GameUILayoutBuilder.BgColor);
             UIFactory.EnsureEventSystem();
             if (!HasLayout)
-                GameUILayoutBuilder.Build(this, _gm.Database.Actions, _gm.Config.slotNames);
+                GameUILayoutBuilder.Build(this, _gm.Database.Actions, _gm.Config);
+            UpgradeOldPanels();
 
             ApplyKoreanFont();
             Bind();
@@ -82,6 +108,7 @@ namespace DepressionDefense
             _gm.OnStateChanged += Refresh;
             _gm.OnLog += AppendLog;
             _gm.OnEnding += ShowEnding;
+            _gm.OnNotification += ShowNotification;
         }
 
         void OnDestroy()
@@ -90,6 +117,40 @@ namespace DepressionDefense
             _gm.OnStateChanged -= Refresh;
             _gm.OnLog -= AppendLog;
             _gm.OnEnding -= ShowEnding;
+            _gm.OnNotification -= ShowNotification;
+        }
+
+        /// <summary>씬에 예전 구성의 패널이 있으면 실행 중에만 새 구성으로 바꾼다 (씬 파일은 그대로).</summary>
+        void UpgradeOldPanels()
+        {
+            var root = CanvasRoot;
+            if (timeline == null)
+            {
+                Debug.LogWarning("[DepressionDefense] 일정 패널이 예전(4칸) 구성이라 실행 중에만 시간표로 바꿔 보여줍니다. " +
+                                 "메뉴 Tools > 취준생 우울증 디펜스 > 일정·주인공 패널 다시 만들기 를 실행해 씬에 저장하세요.", this);
+                ReplacePanel(root, "SchedulePanel", () => GameUILayoutBuilder.BuildSchedulePanel(this, root, _gm.Config));
+            }
+            if (phoneView == null)
+            {
+                Debug.LogWarning("[DepressionDefense] 주인공 패널에 휴대폰이 없어 실행 중에만 새 구성으로 바꿔 보여줍니다. " +
+                                 "메뉴 Tools > 취준생 우울증 디펜스 > 일정·주인공 패널 다시 만들기 를 실행해 씬에 저장하세요.", this);
+                ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root));
+            }
+            if (dragGhostImage == null)
+                GameUILayoutBuilder.BuildDragGhost(this, root);
+        }
+
+        static void ReplacePanel(Transform root, string panelName, System.Func<RectTransform> build)
+        {
+            var old = root.Find(panelName);
+            int index = old != null ? old.GetSiblingIndex() : -1;
+            if (old != null)
+            {
+                old.gameObject.SetActive(false);
+                Destroy(old.gameObject);
+            }
+            var panel = build();
+            if (index >= 0) panel.SetSiblingIndex(index);
         }
 
         void ApplyKoreanFont()
@@ -139,7 +200,7 @@ namespace DepressionDefense
             foreach (var view in _actionButtons)
             {
                 var action = db.Actions.Find(a => a.id == view.actionId);
-                view.Bind(action, a => _gm.AddToSchedule(a), ShowActionInfo, ClearActionInfo);
+                view.Bind(action, a => _gm.PlaceAtFirstFit(a), ShowActionInfo, ClearActionInfo, this);
             }
 
             // 카테고리 묶음 제목 (행동 개수)
@@ -161,19 +222,6 @@ namespace DepressionDefense
                 if (first != null) SelectTab(first);
             }
 
-            // 일정 칸
-            if (slots != null)
-            {
-                foreach (var slot in slots)
-                {
-                    if (slot == null || slot.button == null) continue;
-                    int index = slot.index;
-                    slot.button.onClick.AddListener(() => _gm.ClearSlot(index));
-                }
-                if (slots.Length != _gm.Config.slotNames.Length)
-                    Debug.LogWarning($"[DepressionDefense] 일정 칸 UI 는 {slots.Length}개인데 설정(GameConfig.slotNames)은 {_gm.Config.slotNames.Length}개입니다.", this);
-            }
-
             if (startButton != null) startButton.onClick.AddListener(_gm.StartDay);
             if (clearButton != null) clearButton.onClick.AddListener(_gm.ClearSchedule);
 
@@ -184,6 +232,8 @@ namespace DepressionDefense
                     endingPanel.restartButton.onClick.AddListener(Restart);
             }
 
+            if (dragGhostImage != null) dragGhostImage.gameObject.SetActive(false);
+            if (phoneView != null) phoneView.ShowNotification(_gm.LatestNotification, false);
             if (infoText != null) infoText.text = "";
             if (logText != null) logText.text = "";
         }
@@ -218,18 +268,153 @@ namespace DepressionDefense
         {
             if (endingPanel != null) endingPanel.Hide();
             _logLines.Clear();
+            _lastPlanningDay = -1;
             _gm.NewGame();
         }
 
         void ShowActionInfo(ActionData a)
         {
             if (infoText != null)
-                infoText.text = $"<b>{a.displayName}</b> <size=18>[{a.category.DisplayName()}]</size>\n{a.description}";
+                infoText.text = $"<b>{a.displayName}</b> <size=15>[{a.category.DisplayName()} · {a.DurationLabel}]</size>\n{a.description}";
         }
 
         void ClearActionInfo()
         {
             if (infoText != null) infoText.text = "";
+        }
+
+        // ───────────────────────── 시간표 블록 선택 / 취소 ─────────────────────────
+
+        void OnBlockClicked(ScheduleBlockView block)
+        {
+            if (_gm.Phase != GamePhase.Planning) return;
+            if (_selectedBlock == block)
+            {
+                DeselectBlock();
+                return;
+            }
+            DeselectBlock();
+            _selectedBlock = block;
+            block.SetRemoveVisible(true);
+        }
+
+        void DeselectBlock()
+        {
+            if (_selectedBlock != null) _selectedBlock.SetRemoveVisible(false);
+            _selectedBlock = null;
+        }
+
+        void OnBlockRemove(ScheduledAction item)
+        {
+            _selectedBlock = null;
+            _gm.RemoveFromSchedule(item);
+        }
+
+        void Update()
+        {
+            // 선택한 블록 바깥을 클릭하면 X 버튼을 숨긴다
+            if (_selectedBlock == null) return;
+            if (!PointerPressedThisFrame(out var pos)) return;
+            if (IsPointerOver(_selectedBlock.transform, pos)) return;
+            DeselectBlock();
+        }
+
+        static bool PointerPressedThisFrame(out Vector2 pos)
+        {
+#if ENABLE_INPUT_SYSTEM
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse != null && mouse.leftButton.wasPressedThisFrame)
+            {
+                pos = mouse.position.ReadValue();
+                return true;
+            }
+            pos = default;
+            return false;
+#else
+            pos = Input.mousePosition;
+            return Input.GetMouseButtonDown(0);
+#endif
+        }
+
+        bool IsPointerOver(Transform target, Vector2 screenPos)
+        {
+            var es = EventSystem.current;
+            if (es == null) return false;
+            _raycastResults.Clear();
+            es.RaycastAll(new PointerEventData(es) { position = screenPos }, _raycastResults);
+            foreach (var r in _raycastResults)
+                if (r.gameObject != null && r.gameObject.transform.IsChildOf(target)) return true;
+            return false;
+        }
+
+        // ───────────────────────── 드래그 앤 드롭 ─────────────────────────
+
+        public void OnActionDragBegin(ActionButtonView view, PointerEventData e)
+        {
+            if (_gm.Phase != GamePhase.Planning || view.Action == null) return;
+            _dragAction = view.Action;
+            DeselectBlock();
+
+            if (dragGhostImage != null)
+            {
+                dragGhostImage.gameObject.SetActive(true);
+                dragGhostImage.transform.SetAsLastSibling();
+                var c = _dragAction.category.PlaceholderColor();
+                dragGhostImage.color = new Color(c.r, c.g, c.b, 0.9f);
+                if (dragGhostLabel != null)
+                    dragGhostLabel.text = $"<b>{_dragAction.displayName}</b>  {_dragAction.DurationLabel}";
+            }
+            OnActionDrag(view, e);
+        }
+
+        public void OnActionDrag(ActionButtonView view, PointerEventData e)
+        {
+            if (_dragAction == null) return;
+            MoveGhost(e);
+            if (timeline == null) return;
+
+            timeline.AutoScroll(e.position, e.pressEventCamera);
+            if (timeline.TryGetHourAt(e.position, e.pressEventCamera, out int hour))
+            {
+                bool valid = _gm.CanPlace(_dragAction, hour);
+                string text = valid
+                    ? $"{GameConfig.FormatHour(hour)} ~ {GameConfig.FormatHour(hour + _dragAction.durationHours)}"
+                    : InvalidReason(_dragAction, hour);
+                timeline.ShowPreview(hour, _dragAction.durationHours, valid, text);
+            }
+            else
+            {
+                timeline.HidePreview();
+            }
+        }
+
+        public void OnActionDragEnd(ActionButtonView view, PointerEventData e)
+        {
+            if (_dragAction != null && timeline != null &&
+                timeline.TryGetHourAt(e.position, e.pressEventCamera, out int hour))
+                _gm.TryPlace(_dragAction, hour);
+
+            _dragAction = null;
+            if (dragGhostImage != null) dragGhostImage.gameObject.SetActive(false);
+            if (timeline != null) timeline.HidePreview();
+        }
+
+        void MoveGhost(PointerEventData e)
+        {
+            if (dragGhostImage == null) return;
+            var rt = dragGhostImage.rectTransform;
+            var parent = rt.parent as RectTransform;
+            if (parent != null &&
+                RectTransformUtility.ScreenPointToLocalPointInRectangle(parent, e.position, e.pressEventCamera, out var local))
+                rt.localPosition = local;
+        }
+
+        string InvalidReason(ActionData action, int hour)
+        {
+            var s = _gm.State;
+            if (hour < s.WakeHour) return "기상 전이에요";
+            if (hour + action.durationHours > s.SleepHour) return "24시를 넘겨요";
+            return "다른 일정과 겹쳐요";
         }
 
         // ───────────────────────── Refresh ─────────────────────────
@@ -239,31 +424,41 @@ namespace DepressionDefense
             var state = _gm.State;
             var cfg = _gm.Config;
             if (state == null) return;
+            bool planning = _gm.Phase == GamePhase.Planning;
+            bool executing = _gm.Phase == GamePhase.Executing;
 
             if (dayText != null)
-                dayText.text = $"<b>{state.Day}일차</b>\n<size=20>D-{cfg.totalDays - state.Day}</size>";
+                dayText.text = $"<b><size=28>{cfg.FormatDate(state.Day)}</size></b>\n<size=20>D-{cfg.totalDays - state.Day}</size>";
 
             if (statViews != null)
                 foreach (var v in statViews)
                     if (v != null) v.SetValue(state.Stats[v.stat]);
 
-            bool planning = _gm.Phase == GamePhase.Planning;
             foreach (var b in _actionButtons) b.SetInteractable(planning);
             if (startButton != null) startButton.interactable = planning;
             if (clearButton != null) clearButton.interactable = planning;
 
-            if (slots != null)
+            // 시간표
+            if (timeline != null)
             {
-                foreach (var slot in slots)
+                _selectedBlock = null; // 블록은 다시 만들어진다
+                timeline.Render(state, _gm.ExecutingItem, planning, OnBlockClicked, OnBlockRemove);
+                timeline.ShowNow(executing ? _gm.CurrentHour : -1);
+                if (planning && _lastPlanningDay != state.Day)
                 {
-                    if (slot == null) continue;
-                    int i = slot.index;
-                    bool valid = i >= 0 && i < state.Schedule.Length;
-                    slot.SetContent(valid ? cfg.slotNames[i] : $"칸{i}", valid ? state.Schedule[i] : null);
-                    slot.SetHighlighted(_gm.ExecutingSlot == i);
-                    slot.SetInteractable(planning);
+                    _lastPlanningDay = state.Day;
+                    Canvas.ForceUpdateCanvases();
+                    timeline.ScrollToHour(state.WakeHour);
                 }
             }
+            if (remainingTimeText != null)
+            {
+                remainingTimeText.text = executing
+                    ? $"진행 중 · {GameConfig.FormatHour(_gm.CurrentHour)}"
+                    : $"남은 시간 <b>{state.FreeHours}h</b> / {state.AvailableHours}h";
+            }
+
+            if (phoneView != null) phoneView.SetClock(_gm.CurrentHour, cfg.FormatDate(state.Day));
 
             int dep = state.Stats[StatType.Depression];
             if (characterImage != null && tintCharacterByDepression)
@@ -277,6 +472,11 @@ namespace DepressionDefense
             if (depression < 60) return "<color=#E5D99B>조금 지침</color>";
             if (depression < 85) return "<color=#E5A77B>우울함</color>";
             return "<color=#FF6B6B><b>위험! 잠식 직전</b></color>";
+        }
+
+        void ShowNotification(PhoneNotification n)
+        {
+            if (phoneView != null) phoneView.ShowNotification(n, true);
         }
 
         void AppendLog(string line)

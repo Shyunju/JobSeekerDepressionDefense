@@ -14,11 +14,28 @@ namespace DepressionDefense
 
         static int _order;
 
+        // 행동별 소요 시간(시간)과 은행 알림용 상호. 기획서 v0.2 6-2 기준.
+        static readonly Dictionary<string, int> Durations = new Dictionary<string, int>
+        {
+            { "study", 3 }, { "project", 3 }, { "job_search", 1 }, { "resume", 2 }, { "portfolio", 3 },
+            { "friend", 3 }, { "book", 2 }, { "hobby", 2 }, { "game", 2 }, { "youtube", 1 },
+            { "exercise", 1 }, { "movie", 2 }, { "eat", 1 }, { "parttime", 4 }, { "diary", 1 },
+            { IdleActionId, 1 },
+        };
+
+        static readonly Dictionary<string, string> Merchants = new Dictionary<string, string>
+        {
+            { "friend", "고깃집 (친구랑)" }, { "hobby", "동네 화방" }, { "movie", "영화관" },
+            { "eat", "동네 백반집" }, { "parttime", "편의점 알바 급여" },
+        };
+
         static ActionData A(string id, string name, ActionCategory cat, string desc,
             int dep, int mot, int full, int sta, int money, int growth,
             int sleepBonus = 0, params string[] flavor)
         {
             var a = ScriptableObject.CreateInstance<ActionData>();
+            a.durationHours = Durations.TryGetValue(id, out var hours) ? hours : 1;
+            a.merchantName = Merchants.TryGetValue(id, out var merchant) ? merchant : null;
             a.name = "Action_" + id;
             a.id = id;
             a.displayName = name;
@@ -93,11 +110,11 @@ namespace DepressionDefense
             };
         }
 
-        /// <summary>스케줄 칸을 비워두면 실행되는 행동.</summary>
+        /// <summary>시간표의 빈 1시간마다 자동으로 실행되는 페널티 행동 (우울↑ 의욕↓).</summary>
         public static ActionData CreateIdleAction()
         {
-            return A(IdleActionId, "멍때리기", ActionCategory.Life, "아무것도 하지 않았다.",
-                0, -2, 0, 5, 0, 0, 0,
+            return A(IdleActionId, "멍때리기", ActionCategory.Life, "빈 시간. 아무것도 하지 않았다.",
+                2, -2, 0, 0, 0, 0, 0,
                 "천장을 바라보며 시간을 보냈다.");
         }
 

@@ -12,6 +12,7 @@ namespace DepressionDefense.EditorTools
     ///    이미 있는 것은 그대로 둔다.
     ///  - UI 다시 만들기: 씬의 GameCanvas 를 지우고 기본 레이아웃으로 새로 만든다.
     ///  - 행동 패널만 다시 만들기: ActionPanel 만 지우고 새로 만든다. (다른 UI 는 유지)
+    ///  - 일정·주인공 패널 다시 만들기: SchedulePanel(시간표)과 CharacterPanel(휴대폰 포함)만 새로 만든다.
     ///  - 메인 씬 새로 만들기: 위 구성을 갖춘 MainScene 을 만들고 빌드 설정의 첫 번째 씬으로 등록한다.
     /// 만들어진 UI 오브젝트는 스프라이트 교체, 위치 조정, 프리팹화 등을 자유롭게 해도 된다.
     /// </summary>
@@ -104,7 +105,67 @@ namespace DepressionDefense.EditorTools
             Debug.Log("[DepressionDefense] 행동 패널을 스크롤 뷰 + 카테고리 탭 구성으로 다시 만들었어요.");
         }
 
-        [MenuItem(MenuRoot + "메인 씬 새로 만들기", priority = 3)]
+        [MenuItem(MenuRoot + "일정·주인공 패널 다시 만들기 (시간표/휴대폰)", priority = 3)]
+        public static void RebuildScheduleAndCharacterPanels()
+        {
+            var ui = Object.FindObjectsByType<GameUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .FirstOrDefault(u => u.HasLayout);
+            if (ui == null)
+            {
+                EditorUtility.DisplayDialog("일정·주인공 패널 다시 만들기", "씬에 GameCanvas(UI)가 없어요. 먼저 '씬 구성하기'를 실행해 주세요.", "확인");
+                return;
+            }
+
+            if (!EditorUtility.DisplayDialog("일정·주인공 패널 다시 만들기",
+                    "SchedulePanel 과 CharacterPanel 을 지우고 새 구성으로 만들까요?\n" +
+                    " - 일정: 09~24시 시간표 스크롤 뷰 (드래그로 배치, 블록 클릭 시 X 로 취소)\n" +
+                    " - 주인공: 아래 1/3 에 휴대폰 (현재 시각 + 최신 알림)\n" +
+                    "다른 UI(상단, 행동, 로그, 엔딩)는 그대로 둡니다.\n" +
+                    "두 패널 안에 넣어둔 스프라이트나 위치 조정은 사라집니다. (Ctrl+Z 로 되돌릴 수 있어요)",
+                    "다시 만들기", "취소"))
+                return;
+
+            Undo.SetCurrentGroupName("일정·주인공 패널 다시 만들기");
+            int group = Undo.GetCurrentGroup();
+            Undo.RecordObject(ui, "Rebuild Schedule/Character Panels");
+
+            var db = GameDatabase.Load();
+            var root = ui.transform;
+
+            var character = ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(ui, root));
+            ReplacePanel(root, "SchedulePanel", () => GameUILayoutBuilder.BuildSchedulePanel(ui, root, db.Config));
+
+            var oldGhost = root.Find("DragGhost");
+            if (oldGhost != null) Undo.DestroyObjectImmediate(oldGhost.gameObject);
+            GameUILayoutBuilder.BuildDragGhost(ui, root);
+            Undo.RegisterCreatedObjectUndo(ui.dragGhostImage.gameObject, "Create Drag Ghost");
+            ui.dragGhostImage.transform.SetAsLastSibling();
+
+            EditorUtility.SetDirty(ui);
+            Undo.CollapseUndoOperations(group);
+
+            var scene = ui.gameObject.scene;
+            if (!string.IsNullOrEmpty(scene.path)) SaveScene(scene);
+            Selection.activeGameObject = character.gameObject;
+            Debug.Log("[DepressionDefense] 일정 패널(시간표)과 주인공 패널(휴대폰)을 새로 만들었어요.");
+        }
+
+        static RectTransform ReplacePanel(Transform root, string panelName, System.Func<RectTransform> build)
+        {
+            var old = root.Find(panelName);
+            int siblingIndex = -1;
+            if (old != null)
+            {
+                siblingIndex = old.GetSiblingIndex();
+                Undo.DestroyObjectImmediate(old.gameObject);
+            }
+            var panel = build();
+            Undo.RegisterCreatedObjectUndo(panel.gameObject, "Create " + panelName);
+            if (siblingIndex >= 0) panel.SetSiblingIndex(siblingIndex);
+            return panel;
+        }
+
+        [MenuItem(MenuRoot + "메인 씬 새로 만들기", priority = 4)]
         public static void CreateMainScene()
         {
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
@@ -176,7 +237,7 @@ namespace DepressionDefense.EditorTools
             var canvas = UIFactory.CreateCanvas("GameCanvas");
             Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Create Game UI");
             var ui = canvas.gameObject.AddComponent<GameUI>();
-            GameUILayoutBuilder.Build(ui, db.Actions, db.Config.slotNames);
+            GameUILayoutBuilder.Build(ui, db.Actions, db.Config);
             EditorUtility.SetDirty(ui);
 
             var eventSystem = UIFactory.EnsureEventSystem();

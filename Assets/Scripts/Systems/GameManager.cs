@@ -1,12 +1,13 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DepressionDefense
 {
     public enum GamePhase
     {
-        Planning,  // 스케줄 짜는 중
+        Planning,  // 시간표 짜는 중
         Executing, // 하루 진행 중
         Ended,     // 엔딩
     }
@@ -24,13 +25,20 @@ namespace DepressionDefense
         public GameConfig Config => Database.Config;
         public GameState State { get; private set; }
         public GamePhase Phase { get; private set; }
-        /// <summary>실행 중인 슬롯 번호 (-1 = 없음)</summary>
-        public int ExecutingSlot { get; private set; } = -1;
+        /// <summary>지금 진행 중인 시각. 계획 중에는 기상 시각, 하루가 끝나면 취침 시각.</summary>
+        public int CurrentHour { get; private set; }
+        /// <summary>실행 중인 시간표 항목 (없으면 null = 빈 시간).</summary>
+        public ScheduledAction ExecutingItem { get; private set; }
         public EndingData Ending { get; private set; }
+
+        readonly List<PhoneNotification> _notifications = new List<PhoneNotification>();
+        public IReadOnlyList<PhoneNotification> Notifications => _notifications;
+        public PhoneNotification LatestNotification => _notifications.Count > 0 ? _notifications[_notifications.Count - 1] : null;
 
         public event Action OnStateChanged;
         public event Action<string> OnLog;
         public event Action<EndingData> OnEnding;
+        public event Action<PhoneNotification> OnNotification;
 
         ActionResolver _resolver;
 
@@ -72,35 +80,55 @@ namespace DepressionDefense
             StopAllCoroutines();
             State = new GameState(Config);
             Ending = null;
-            ExecutingSlot = -1;
-            Phase = GamePhase.Planning;
-            Log("<b>취업 준비 1일차.</b> 오늘 하루 일정을 정해보자. (빈 칸은 '멍때리기'가 된다)");
+            ExecutingItem = null;
+            _notifications.Clear();
+            StartMorning();
+            Log($"<b>{Config.FormatDate(State.Day)}.</b> 올해 안에 취업해보자! 행동을 시간표에 끌어다 놓아 하루를 계획하자. (빈 시간은 '멍때리기'가 된다)");
+            Notify(PhoneApps.Message, PhoneApps.MessageColor, "엄마", "오늘부터 다시 시작이지? 엄마가 응원할게!");
             OnStateChanged?.Invoke();
         }
 
-        // ───────── 스케줄 편집 ─────────
+        void StartMorning()
+        {
+            State.WakeHour = Config.wakeHour;   // TODO: 기상 시간 이벤트 (기획서 4장)
+            State.SleepHour = Config.sleepHour;
+            State.ClearSchedule();
+            CurrentHour = State.WakeHour;
+            ExecutingItem = null;
+            Phase = GamePhase.Planning;
+        }
 
-        /// <summary>첫 번째 빈 칸에 행동을 넣는다.</summary>
-        public bool AddToSchedule(ActionData action)
+        // ───────── 시간표 편집 ─────────
+
+        public bool CanPlace(ActionData action, int startHour) =>
+            Phase == GamePhase.Planning && State.CanPlace(action, startHour);
+
+        /// <summary>startHour 에 행동을 놓는다 (드래그 앤 드롭).</summary>
+        public bool TryPlace(ActionData action, int startHour)
+        {
+            if (!CanPlace(action, startHour)) return false;
+            State.Place(action, startHour);
+            OnStateChanged?.Invoke();
+            return true;
+        }
+
+        /// <summary>들어갈 수 있는 가장 이른 빈 시간에 놓는다 (버튼 클릭).</summary>
+        public bool PlaceAtFirstFit(ActionData action)
         {
             if (Phase != GamePhase.Planning) return false;
-            for (int i = 0; i < State.Schedule.Length; i++)
+            int hour = State.FindFirstFit(action);
+            if (hour < 0)
             {
-                if (State.Schedule[i] != null) continue;
-                State.Schedule[i] = action;
-                OnStateChanged?.Invoke();
-                return true;
+                Log($"{Josa.IGa(action.displayName)} 들어갈 {action.DurationLabel}의 빈 시간이 없다.");
+                return false;
             }
-            Log("오늘 일정이 가득 찼다. 칸을 클릭해서 비울 수 있다.");
-            return false;
+            return TryPlace(action, hour);
         }
 
-        public void ClearSlot(int index)
+        public void RemoveFromSchedule(ScheduledAction item)
         {
-            if (Phase != GamePhase.Planning) return;
-            if (index < 0 || index >= State.Schedule.Length) return;
-            State.Schedule[index] = null;
-            OnStateChanged?.Invoke();
+            if (Phase != GamePhase.Planning || item == null) return;
+            if (State.Remove(item)) OnStateChanged?.Invoke();
         }
 
         public void ClearSchedule()
@@ -121,28 +149,68 @@ namespace DepressionDefense
         IEnumerator RunDay()
         {
             Phase = GamePhase.Executing;
-            Log($"<b>── {State.Day}일차 시작 ──</b>");
-            var wait = new WaitForSeconds(Config.secondsPerSlot);
+            Log($"<b>── {Config.FormatDate(State.Day)} 시작 ──</b>");
+            var wait = new WaitForSeconds(Config.secondsPerHour);
+            bool collapsed = false;
 
-            for (int i = 0; i < State.Schedule.Length; i++)
+            int hour = State.WakeHour;
+            while (hour < State.SleepHour && !collapsed)
             {
-                ExecutingSlot = i;
-                OnStateChanged?.Invoke();
-                yield return wait;
+                var item = State.GetStartingAt(hour);
+                bool afford = item != null && _resolver.CanAfford(State, item.Action);
 
-                var action = State.Schedule[i] != null ? State.Schedule[i] : Database.IdleAction;
-                var result = _resolver.Execute(State, action);
-                foreach (var line in result.Logs) Log($"{Config.slotNames[i]} · {line}");
-                OnStateChanged?.Invoke();
+                if (item != null && !afford)
+                {
+                    LogResult(hour, _resolver.FailToAfford(State, item.Action));
+                    Notify(PhoneApps.Bank, PhoneApps.BankColor, "결제 실패",
+                        $"{item.Action.MerchantLabel} {item.Action.MoneyCost:N0}원 · 잔액이 부족합니다");
+                    if (CheckImmediateEnding()) yield break;
+                }
 
-                if (CheckImmediateEnding()) yield break;
-                if (result.Collapsed) break;
+                // 돈이 없어 못 한 행동의 시간은 멍때리기로 보낸다
+                var action = item != null && afford ? item.Action : Database.IdleAction;
+                int duration = item != null ? item.Duration : 1;
+                ExecutingItem = item != null && afford ? item : null;
+
+                for (int i = 0; i < duration && !collapsed; i++)
+                {
+                    CurrentHour = hour + i;
+                    OnStateChanged?.Invoke();
+                    yield return wait;
+
+                    var upkeep = _resolver.ApplyHourlyUpkeep(State);
+                    LogResult(CurrentHour, upkeep);
+                    collapsed = upkeep.Collapsed;
+                    if (CheckImmediateEnding()) yield break;
+
+                    // 빈 시간(멍때리기)은 1시간마다 효과 적용
+                    if (action == Database.IdleAction && !collapsed)
+                        collapsed = ApplyAction(CurrentHour, action);
+                    if (CheckImmediateEnding()) yield break;
+                }
+
+                // 행동은 끝난 시점에 효과를 한 번에 적용한다 (중단 없음)
+                if (action != Database.IdleAction && !collapsed)
+                {
+                    collapsed = ApplyAction(hour + duration - 1, action);
+                    if (CheckImmediateEnding()) yield break;
+                }
+
+                hour += duration;
             }
 
-            ExecutingSlot = -1;
+            ExecutingItem = null;
+            CurrentHour = State.SleepHour;
+            OnStateChanged?.Invoke();
             yield return wait;
 
-            foreach (var line in _resolver.EndDay(State)) Log(line);
+            var night = _resolver.EndDay(State);
+            foreach (var line in night.Logs) Log(line);
+            if (night.LivingCostPaid > 0)
+                Notify(PhoneApps.Bank, PhoneApps.BankColor, "자동이체 출금",
+                    $"생활비 {night.LivingCostPaid:N0}원 · 잔액 {State.Stats[StatType.Money]:N0}원");
+            if (night.Broke)
+                Notify(PhoneApps.Bank, PhoneApps.BankColor, "잔액 부족", "생활비 자동이체에 실패했습니다.");
             if (CheckImmediateEnding()) yield break;
 
             if (State.Day >= Config.totalDays)
@@ -152,10 +220,33 @@ namespace DepressionDefense
             }
 
             State.Day++;
-            State.ClearSchedule();
-            Phase = GamePhase.Planning;
-            Log($"<b>{State.Day}일차 아침.</b> (D-{Config.totalDays - State.Day})");
+            StartMorning();
+            Log($"<b>{Config.FormatDate(State.Day)} 아침.</b> (D-{Config.totalDays - State.Day})");
+            if (UnityEngine.Random.value < Config.parentMessageChance)
+                Notify(PhoneApps.Message, PhoneApps.MessageColor, "엄마", PhoneApps.RandomParentMessage());
             OnStateChanged?.Invoke();
+        }
+
+        /// <summary>행동 효과 적용 + 로그 + 은행 알림. 쓰러지면 true.</summary>
+        bool ApplyAction(int hour, ActionData action)
+        {
+            var result = _resolver.Complete(State, action);
+            LogResult(hour, result);
+
+            if (result.MoneyDelta < 0)
+                Notify(PhoneApps.Bank, PhoneApps.BankColor, "체크카드 승인",
+                    $"{action.MerchantLabel} {-result.MoneyDelta:N0}원 · 잔액 {State.Stats[StatType.Money]:N0}원");
+            else if (result.MoneyDelta > 0)
+                Notify(PhoneApps.Bank, PhoneApps.BankColor, "입금",
+                    $"{action.MerchantLabel} {result.MoneyDelta:N0}원 · 잔액 {State.Stats[StatType.Money]:N0}원");
+
+            OnStateChanged?.Invoke();
+            return result.Collapsed;
+        }
+
+        void LogResult(int hour, ActionResult result)
+        {
+            foreach (var line in result.Logs) Log($"{GameConfig.FormatHour(hour)} · {line}");
         }
 
         bool CheckImmediateEnding()
@@ -168,12 +259,22 @@ namespace DepressionDefense
 
         void TriggerEnding(EndingData ending)
         {
-            ExecutingSlot = -1;
+            ExecutingItem = null;
             Phase = GamePhase.Ended;
             Ending = ending;
             Log($"<b>엔딩: {(ending != null ? ending.title : "(엔딩 데이터 없음)")}</b>");
             OnStateChanged?.Invoke();
             OnEnding?.Invoke(ending);
+        }
+
+        // ───────── 휴대폰 알림 ─────────
+
+        /// <summary>휴대폰 알림을 보낸다. 이벤트 시스템 등에서 호출.</summary>
+        public void Notify(string app, Color appColor, string title, string body)
+        {
+            var n = new PhoneNotification(app, appColor, title, body, State.Day, CurrentHour);
+            _notifications.Add(n);
+            OnNotification?.Invoke(n);
         }
 
         void Log(string message)

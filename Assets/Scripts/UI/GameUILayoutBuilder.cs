@@ -12,19 +12,19 @@ namespace DepressionDefense
     ///  ├─ Background
     ///  ├─ TopBar ─ Day, Stats/(스탯 6개)
     ///  ├─ ActionPanel ─ Header, Tabs, ScrollView/Viewport/Content/Section_*(카테고리별 행동 버튼)
-    ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Info
-    ///  ├─ SchedulePanel ─ Header, Slot0~3, ClearButton, StartButton
+    ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Info, Phone(휴대폰: 시각 + 최신 알림)
+    ///  ├─ SchedulePanel ─ Header, RemainingTime, Hint, ScrollView(시간표 08~24시), ClearButton, StartButton
     ///  ├─ LogPanel ─ Log
-    ///  └─ EndingPanel (비활성)
+    ///  ├─ EndingPanel (비활성)
+    ///  └─ DragGhost (비활성, 드래그 중 표시)
     /// </summary>
     public static class GameUILayoutBuilder
     {
         public static readonly Color BgColor = new Color(0.12f, 0.13f, 0.17f);
         static readonly Color PanelColor = new Color(0.18f, 0.19f, 0.24f);
-        static readonly Color SlotEmptyColor = new Color(0.28f, 0.29f, 0.34f);
-        static readonly Color HighlightColor = new Color(1f, 0.9f, 0.4f);
+            static readonly Color HighlightColor = new Color(1f, 0.9f, 0.4f);
 
-        public static void Build(GameUI ui, IList<ActionData> actions, string[] slotNames)
+        public static void Build(GameUI ui, IList<ActionData> actions, GameConfig config)
         {
             Transform root = ui.transform;
             if (ui.GetComponent<Canvas>() == null)
@@ -34,9 +34,10 @@ namespace DepressionDefense
             BuildTopBar(ui, root);
             BuildActionPanel(ui, root, actions);
             BuildCharacterPanel(ui, root);
-            BuildSchedulePanel(ui, root, slotNames);
+            BuildSchedulePanel(ui, root, config);
             BuildLogPanel(ui, root);
             BuildEndingPanel(ui, root);
+            BuildDragGhost(ui, root);
         }
 
         static Transform SetParentAndReturn(this Transform child, Transform parent)
@@ -257,16 +258,19 @@ namespace DepressionDefense
             return view;
         }
 
-        static void BuildCharacterPanel(GameUI ui, Transform root)
+        /// <summary>
+        /// 주인공 패널: 이름, 캐릭터(임시 도형), 기분, 행동 설명, 그리고 아래 1/3 은 휴대폰 화면.
+        /// </summary>
+        public static RectTransform BuildCharacterPanel(GameUI ui, Transform root)
         {
             var panel = UIFactory.CreatePanel("CharacterPanel", root, PanelColor).rectTransform;
             panel.Place(new Vector2(0.5f, 0.245f), new Vector2(0.72f, 0.88f), 8);
 
             var nameText = UIFactory.CreateText("Name", panel, "<b>주인공</b>\n<size=18>게임 개발자 지망 취준생</size>", 26, TextAnchor.MiddleCenter);
-            nameText.rectTransform.Place(new Vector2(0, 0.86f), new Vector2(1, 1), 6);
+            nameText.rectTransform.Place(new Vector2(0, 0.885f), new Vector2(1, 1), 6);
 
             // 임시 캐릭터: 사각형 + 눈 두 개. Character 의 Image 에 스프라이트를 넣으면 된다.
-            var holder = UIFactory.CreateRect("CharacterHolder", panel).Place(new Vector2(0.2f, 0.42f), new Vector2(0.8f, 0.84f));
+            var holder = UIFactory.CreateRect("CharacterHolder", panel).Place(new Vector2(0.15f, 0.53f), new Vector2(0.85f, 0.88f));
             ui.characterImage = UIFactory.CreatePanel("Character", holder, new Color(1f, 0.85f, 0.45f));
             var aspect = ui.characterImage.gameObject.AddComponent<AspectRatioFitter>();
             aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
@@ -274,57 +278,254 @@ namespace DepressionDefense
             UIFactory.CreatePanel("EyeL", ui.characterImage.transform, Color.black).rectTransform.Place(new Vector2(0.25f, 0.55f), new Vector2(0.35f, 0.7f));
             UIFactory.CreatePanel("EyeR", ui.characterImage.transform, Color.black).rectTransform.Place(new Vector2(0.65f, 0.55f), new Vector2(0.75f, 0.7f));
 
-            ui.moodText = UIFactory.CreateText("Mood", panel, "씩씩함", 26, TextAnchor.MiddleCenter);
-            ui.moodText.rectTransform.Place(new Vector2(0, 0.32f), new Vector2(1, 0.42f), 4);
+            ui.moodText = UIFactory.CreateText("Mood", panel, "씩씩함", 24, TextAnchor.MiddleCenter);
+            ui.moodText.rectTransform.Place(new Vector2(0, 0.46f), new Vector2(1, 0.53f), 2);
 
-            ui.infoText = UIFactory.CreateText("Info", panel, "", 19, TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.9f));
-            ui.infoText.rectTransform.Place(new Vector2(0, 0), new Vector2(1, 0.31f), 12);
+            ui.infoText = UIFactory.CreateText("Info", panel, "", 17, TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.9f));
+            ui.infoText.rectTransform.Place(new Vector2(0, 0.345f), new Vector2(1, 0.46f), 6);
+
+            ui.phoneView = BuildPhone(panel);
+            return panel;
         }
 
-        static void BuildSchedulePanel(GameUI ui, Transform root, string[] slotNames)
+        /// <summary>휴대폰 윗부분: 상태 표시줄(시각, 날짜) + 최신 알림 카드.</summary>
+        static PhoneView BuildPhone(Transform panel)
+        {
+            var body = UIFactory.CreatePanel("Phone", panel, new Color(0.05f, 0.05f, 0.06f));
+            body.rectTransform.Place(new Vector2(0.06f, 0), new Vector2(0.94f, 1f / 3f));
+            body.rectTransform.offsetMax = new Vector2(body.rectTransform.offsetMax.x, -4);
+            var view = body.gameObject.AddComponent<PhoneView>();
+
+            var speaker = UIFactory.CreatePanel("Speaker", body.transform, new Color(0.2f, 0.2f, 0.22f));
+            speaker.rectTransform.anchorMin = new Vector2(0.42f, 1);
+            speaker.rectTransform.anchorMax = new Vector2(0.58f, 1);
+            speaker.rectTransform.offsetMin = new Vector2(0, -14);
+            speaker.rectTransform.offsetMax = new Vector2(0, -8);
+
+            // 화면 (아래쪽은 패널 끝에서 잘린 것처럼 테두리 없음)
+            var screen = UIFactory.CreatePanel("Screen", body.transform, new Color(0.13f, 0.15f, 0.22f)).rectTransform;
+            screen.Stretch();
+            screen.offsetMin = new Vector2(10, 0);
+            screen.offsetMax = new Vector2(-10, -22);
+
+            // 상태 표시줄
+            var status = UIFactory.CreateRect("StatusBar", screen);
+            status.anchorMin = new Vector2(0, 1);
+            status.anchorMax = new Vector2(1, 1);
+            status.offsetMin = new Vector2(10, -32);
+            status.offsetMax = new Vector2(-10, 0);
+            view.clockText = UIFactory.CreateText("Clock", status, "09:00", 20);
+            view.clockText.fontStyle = FontStyle.Bold;
+            view.clockText.rectTransform.Place(new Vector2(0, 0), new Vector2(0.3f, 1));
+            view.dateText = UIFactory.CreateText("Date", status, "12월 1일 (화)", 15, TextAnchor.MiddleCenter, new Color(0.8f, 0.82f, 0.9f));
+            view.dateText.rectTransform.Place(new Vector2(0.25f, 0), new Vector2(0.75f, 1));
+            view.statusIconsText = UIFactory.CreateText("StatusIcons", status, "LTE ▮▮▮ 87%", 14, TextAnchor.MiddleRight, new Color(0.8f, 0.82f, 0.9f));
+            view.statusIconsText.rectTransform.Place(new Vector2(0.7f, 0), new Vector2(1, 1));
+
+            // 알림 카드
+            var card = UIFactory.CreatePanel("NotificationCard", screen, new Color(0.95f, 0.95f, 0.97f)).rectTransform;
+            card.Stretch();
+            card.offsetMin = new Vector2(8, 8);
+            card.offsetMax = new Vector2(-8, -36);
+            view.notificationCard = card;
+
+            var dark = new Color(0.15f, 0.15f, 0.18f);
+            var gray = new Color(0.45f, 0.45f, 0.5f);
+
+            view.appIcon = UIFactory.CreatePanel("AppIcon", card, PhoneApps.MessageColor);
+            SetTopLeft(view.appIcon.rectTransform, 10, 8, 26, 26);
+
+            view.appNameText = UIFactory.CreateText("AppName", card, "메시지", 15, TextAnchor.MiddleLeft, gray);
+            SetTopRow(view.appNameText.rectTransform, 44, 90, 8, 26);
+            view.timeText = UIFactory.CreateText("Time", card, "09:00", 14, TextAnchor.MiddleRight, gray);
+            SetTopRow(view.timeText.rectTransform, 44, 10, 8, 26);
+
+            view.titleText = UIFactory.CreateText("Title", card, "<b>엄마</b>", 19, TextAnchor.UpperLeft, dark);
+            SetTopRow(view.titleText.rectTransform, 12, 10, 38, 26);
+            view.bodyText = UIFactory.CreateText("Body", card, "알림 내용", 17, TextAnchor.UpperLeft, dark);
+            view.bodyText.rectTransform.Stretch();
+            view.bodyText.rectTransform.offsetMin = new Vector2(12, 6);
+            view.bodyText.rectTransform.offsetMax = new Vector2(-10, -64);
+
+            var empty = UIFactory.CreateText("EmptyState", screen, "새 알림이 없습니다", 17, TextAnchor.MiddleCenter, new Color(0.6f, 0.62f, 0.7f));
+            empty.rectTransform.Stretch();
+            empty.rectTransform.offsetMax = new Vector2(0, -32);
+            empty.gameObject.SetActive(false);
+            view.emptyState = empty.gameObject;
+            return view;
+        }
+
+        /// <summary>부모의 왼쪽 위 기준으로 (x, y) 위치에 w×h 크기로 배치.</summary>
+        static void SetTopLeft(RectTransform rt, float x, float y, float w, float h)
+        {
+            rt.anchorMin = rt.anchorMax = new Vector2(0, 1);
+            rt.pivot = new Vector2(0, 1);
+            rt.anchoredPosition = new Vector2(x, -y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        /// <summary>부모 너비를 채우는 줄: 왼쪽/오른쪽 여백, 위에서 y, 높이 h.</summary>
+        static void SetTopRow(RectTransform rt, float left, float right, float y, float h)
+        {
+            rt.anchorMin = new Vector2(0, 1);
+            rt.anchorMax = new Vector2(1, 1);
+            rt.offsetMin = new Vector2(left, -(y + h));
+            rt.offsetMax = new Vector2(-right, -y);
+        }
+
+        /// <summary>
+        /// 일정 패널: 남은 시간, 세로 시간표 스크롤 뷰(08~24시), 일정 비우기 / 하루 시작 버튼.
+        /// </summary>
+        public static RectTransform BuildSchedulePanel(GameUI ui, Transform root, GameConfig config)
         {
             var panel = UIFactory.CreatePanel("SchedulePanel", root, PanelColor).rectTransform;
             panel.Place(new Vector2(0.72f, 0.245f), new Vector2(1, 0.88f), 8);
 
-            var header = UIFactory.CreateText("Header", panel, "<b>오늘의 일정</b>  <size=18>(칸 클릭 시 비우기)</size>", 26);
-            header.rectTransform.Place(new Vector2(0, 0.9f), new Vector2(1, 1), 10);
+            var header = UIFactory.CreateText("Header", panel, "<b>오늘의 일정</b>", 26);
+            header.rectTransform.Place(new Vector2(0, 0.92f), new Vector2(0.55f, 1), 10);
+            ui.remainingTimeText = UIFactory.CreateText("RemainingTime", panel, "남은 시간 15h / 15h", 18, TextAnchor.MiddleRight, new Color(0.85f, 0.85f, 0.9f));
+            ui.remainingTimeText.rectTransform.Place(new Vector2(0.5f, 0.92f), new Vector2(1, 1), 10);
 
-            int count = slotNames.Length;
-            const float top = 0.9f, bottom = 0.2f;
-            float h = (top - bottom) / count;
-            var slots = new List<ScheduleSlotView>();
-            for (int i = 0; i < count; i++)
+            var hint = UIFactory.CreateText("Hint", panel, "행동을 끌어다 놓기 · 블록 클릭 후 X로 취소", 15, TextAnchor.MiddleLeft, new Color(0.65f, 0.66f, 0.72f));
+            hint.rectTransform.Place(new Vector2(0, 0.875f), new Vector2(1, 0.92f));
+            hint.rectTransform.offsetMin = new Vector2(10, 0);
+
+            // ── 시간표 스크롤 뷰 ──
+            var scrollRt = UIFactory.CreateRect("ScrollView", panel).Place(new Vector2(0, 0.2f), new Vector2(1, 0.875f));
+            scrollRt.offsetMin = new Vector2(10, 4);
+            scrollRt.offsetMax = new Vector2(-10, -2);
+            var scroll = scrollRt.gameObject.AddComponent<ScrollRect>();
+            scroll.horizontal = false;
+            scroll.vertical = true;
+            scroll.movementType = ScrollRect.MovementType.Clamped;
+            scroll.scrollSensitivity = 30;
+
+            var viewport = UIFactory.CreatePanel("Viewport", scrollRt, new Color(0, 0, 0, 0.15f));
+            viewport.rectTransform.Stretch();
+            viewport.rectTransform.offsetMax = new Vector2(-18, 0);
+            viewport.gameObject.AddComponent<RectMask2D>();
+
+            var timeline = scrollRt.gameObject.AddComponent<ScheduleTimelineView>();
+            timeline.firstHour = config.timelineFirstHour;
+            int hourCount = config.TimelineHourCount;
+            float rowH = timeline.rowHeight;
+
+            var content = UIFactory.CreateRect("Content", viewport.transform);
+            content.anchorMin = new Vector2(0, 1);
+            content.anchorMax = new Vector2(1, 1);
+            content.pivot = new Vector2(0.5f, 1);
+            content.offsetMin = Vector2.zero;
+            content.offsetMax = Vector2.zero;
+            content.sizeDelta = new Vector2(0, hourCount * rowH);
+
+            scroll.viewport = viewport.rectTransform;
+            scroll.content = content;
+            scroll.verticalScrollbar = CreateVerticalScrollbar(scrollRt);
+            scroll.verticalScrollbarVisibility = ScrollRect.ScrollbarVisibility.Permanent;
+
+            // 1시간 줄
+            var rowsRoot = UIFactory.CreateRect("Rows", content).Stretch();
+            var rows = new List<ScheduleHourRowView>();
+            for (int i = 0; i < hourCount; i++)
             {
-                var btn = UIFactory.CreateButton("Slot" + i, panel, "", 24, SlotEmptyColor, out var label);
-                ((RectTransform)btn.transform).Place(new Vector2(0, top - (i + 1) * h), new Vector2(1, top - i * h), 8);
-                label.alignment = TextAnchor.MiddleLeft;
-                label.rectTransform.Stretch(16);
-                label.rectTransform.offsetMin = new Vector2(30, 16);
-
-                // 실행 중 표시: 왼쪽 노란 막대
-                var highlight = UIFactory.CreatePanel("Highlight", btn.transform, HighlightColor);
-                highlight.raycastTarget = false;
-                highlight.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1));
-                highlight.rectTransform.offsetMax = new Vector2(14, 0);
-                highlight.gameObject.SetActive(false);
-
-                var view = btn.gameObject.AddComponent<ScheduleSlotView>();
-                view.index = i;
-                view.button = btn;
-                view.background = btn.image;
-                view.label = label;
-                view.highlight = highlight.gameObject;
-                view.emptyColor = SlotEmptyColor;
-                view.SetContent(slotNames[i], null);
-                slots.Add(view);
+                int hour = config.timelineFirstHour + i;
+                var row = UIFactory.CreatePanel($"Hour{hour:00}", rowsRoot, new Color(0.24f, 0.25f, 0.3f));
+                SetTopRow(row.rectTransform, 0, 0, i * rowH + 1, rowH - 2);
+                var view = row.gameObject.AddComponent<ScheduleHourRowView>();
+                view.hour = hour;
+                view.background = row;
+                view.hourLabel = UIFactory.CreateText("HourLabel", row.transform, GameConfig.FormatHour(hour), 18, TextAnchor.MiddleCenter);
+                view.hourLabel.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1));
+                view.hourLabel.rectTransform.offsetMax = new Vector2(timeline.blockLeftInset - 6, 0);
+                view.note = UIFactory.CreateText("Note", row.transform, "", 16, TextAnchor.MiddleLeft, new Color(0.5f, 0.5f, 0.55f));
+                view.note.rectTransform.Stretch();
+                view.note.rectTransform.offsetMin = new Vector2(timeline.blockLeftInset + 10, 0);
+                rows.Add(view);
             }
-            ui.slots = slots.ToArray();
+            timeline.rows = rows.ToArray();
 
+            // 블록 층
+            var layer = UIFactory.CreateRect("BlockLayer", content).Stretch();
+            timeline.blockLayer = layer;
+
+            timeline.blockTemplate = CreateBlockTemplate(layer);
+
+            var preview = UIFactory.CreatePanel("DropPreview", layer, timeline.validColor);
+            preview.raycastTarget = false;
+            timeline.dropPreview = preview;
+            timeline.dropPreviewLabel = UIFactory.CreateText("Label", preview.transform, "", 18, TextAnchor.MiddleCenter);
+            timeline.dropPreviewLabel.rectTransform.Stretch(4);
+            preview.gameObject.SetActive(false);
+
+            var now = UIFactory.CreatePanel("NowLine", layer, new Color(1f, 0.85f, 0.3f));
+            now.raycastTarget = false;
+            timeline.nowLine = now.rectTransform;
+            now.gameObject.SetActive(false);
+
+            timeline.scrollRect = scroll;
+            timeline.content = content;
+            ui.timeline = timeline;
+
+            // ── 버튼 ──
             ui.clearButton = UIFactory.CreateButton("ClearButton", panel, "일정 비우기", 24, new Color(0.4f, 0.4f, 0.45f));
             ((RectTransform)ui.clearButton.transform).Place(new Vector2(0, 0), new Vector2(0.4f, 0.2f), 10);
 
             ui.startButton = UIFactory.CreateButton("StartButton", panel, "<b>하루 시작 ▶</b>", 30, new Color(0.85f, 0.35f, 0.4f));
             ((RectTransform)ui.startButton.transform).Place(new Vector2(0.4f, 0), new Vector2(1, 0.2f), 10);
+
+            return panel;
+        }
+
+        static ScheduleBlockView CreateBlockTemplate(Transform layer)
+        {
+            var btn = UIFactory.CreateButton("BlockTemplate", layer, "", 20, Color.gray, out var label);
+            var view = btn.gameObject.AddComponent<ScheduleBlockView>();
+            view.button = btn;
+            view.background = btn.image;
+            label.alignment = TextAnchor.MiddleLeft;
+            label.rectTransform.Stretch();
+            label.rectTransform.offsetMin = new Vector2(18, 4);
+            label.rectTransform.offsetMax = new Vector2(-48, -4);
+            view.label = label;
+
+            // 실행 중 표시: 왼쪽 노란 막대
+            var mark = UIFactory.CreatePanel("ExecutingMark", btn.transform, HighlightColor);
+            mark.raycastTarget = false;
+            mark.rectTransform.Place(new Vector2(0, 0), new Vector2(0, 1));
+            mark.rectTransform.offsetMax = new Vector2(8, 0);
+            view.executingMark = mark.gameObject;
+            mark.gameObject.SetActive(false);
+
+            // 취소(X) 버튼: 오른쪽 위
+            var remove = UIFactory.CreateButton("RemoveButton", btn.transform, "<b>X</b>", 22, new Color(0.85f, 0.25f, 0.3f));
+            var rrt = (RectTransform)remove.transform;
+            rrt.anchorMin = rrt.anchorMax = new Vector2(1, 1);
+            rrt.pivot = new Vector2(1, 1);
+            rrt.anchoredPosition = new Vector2(-6, -6);
+            rrt.sizeDelta = new Vector2(36, 36);
+            view.removeButton = remove;
+            remove.gameObject.SetActive(false);
+
+            btn.gameObject.SetActive(false);
+            return view;
+        }
+
+        /// <summary>드래그 중 포인터를 따라다니는 행동 표시. 캔버스 맨 위에 둔다.</summary>
+        public static void BuildDragGhost(GameUI ui, Transform root)
+        {
+            var ghost = UIFactory.CreatePanel("DragGhost", root, new Color(1, 1, 1, 0.9f));
+            ghost.raycastTarget = false;
+            var rt = ghost.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0.5f, 0.5f);
+            rt.sizeDelta = new Vector2(240, 60);
+            var group = ghost.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            ui.dragGhostImage = ghost;
+            ui.dragGhostLabel = UIFactory.CreateText("Label", rt, "", 20, TextAnchor.MiddleCenter);
+            ui.dragGhostLabel.rectTransform.Stretch(4);
+            ghost.gameObject.SetActive(false);
         }
 
         static void BuildLogPanel(GameUI ui, Transform root)

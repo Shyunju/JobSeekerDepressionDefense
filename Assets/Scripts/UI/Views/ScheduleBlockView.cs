@@ -1,0 +1,55 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+namespace DepressionDefense
+{
+    /// <summary>
+    /// 시간표에 놓인 행동 블록. 높이는 소요 시간에 비례한다.
+    /// 클릭하면 X 버튼이 나타나고, X 를 누르면 배치가 취소된다.
+    /// 씬의 BlockTemplate 을 복제해서 만들어지므로 템플릿을 꾸미면 모든 블록에 적용된다.
+    /// </summary>
+    public class ScheduleBlockView : MonoBehaviour
+    {
+        public Button button;
+        public Image background;
+        public Text label;
+        [Tooltip("클릭 시 나타나는 취소(X) 버튼")]
+        public Button removeButton;
+        [Tooltip("실행 중인 블록에만 켜지는 표시")]
+        public GameObject executingMark;
+        [Tooltip("켜면 카테고리 색으로 배경을 칠한다.")]
+        public bool autoColor = true;
+
+        public ScheduledAction Item { get; private set; }
+
+        public void Setup(ScheduledAction item, System.Action<ScheduleBlockView> onClick, System.Action<ScheduledAction> onRemove)
+        {
+            Item = item;
+            var a = item.Action;
+            if (label != null)
+                label.text = $"<b>{a.displayName}</b>  <size=16>{GameConfig.FormatHour(item.StartHour)}~{GameConfig.FormatHour(item.EndHour)} · {a.DurationLabel}</size>";
+            if (autoColor && background != null) background.color = a.category.PlaceholderColor();
+            if (button != null) button.onClick.AddListener(() => onClick?.Invoke(this));
+            if (removeButton != null) removeButton.onClick.AddListener(() => onRemove?.Invoke(Item));
+            SetRemoveVisible(false);
+            SetExecuting(false);
+        }
+
+        public void SetRemoveVisible(bool visible)
+        {
+            if (removeButton != null) removeButton.gameObject.SetActive(visible);
+        }
+
+        public bool RemoveVisible => removeButton != null && removeButton.gameObject.activeSelf;
+
+        public void SetExecuting(bool on)
+        {
+            if (executingMark != null) executingMark.SetActive(on);
+        }
+
+        public void SetInteractable(bool value)
+        {
+            if (button != null) button.interactable = value;
+        }
+    }
+}
