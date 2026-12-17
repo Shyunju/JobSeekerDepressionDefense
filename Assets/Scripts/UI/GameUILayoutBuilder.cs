@@ -276,7 +276,26 @@ namespace DepressionDefense
             view.button = btn;
             view.background = btn.image;
             view.label = label;
+            AddLockMark(view);
             return view;
+        }
+
+        /// <summary>행동 버튼 오른쪽 위의 '잠김' 표시 (평소 비활성). Image 에 자물쇠 스프라이트를 넣어도 된다.</summary>
+        public static GameObject AddLockMark(ActionButtonView view)
+        {
+            var mark = UIFactory.CreatePanel("LockMark", view.transform, new Color(0.08f, 0.08f, 0.1f, 0.85f));
+            mark.raycastTarget = false;
+            var rt = mark.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(1, 1);
+            rt.pivot = new Vector2(1, 1);
+            rt.anchoredPosition = new Vector2(-4, -4);
+            rt.sizeDelta = new Vector2(46, 22);
+            var text = UIFactory.CreateText("Label", rt, "잠김", 13, TextAnchor.MiddleCenter, new Color(1f, 0.82f, 0.48f));
+            text.rectTransform.Stretch();
+            text.raycastTarget = false;
+            mark.gameObject.SetActive(false);
+            view.lockMark = mark.gameObject;
+            return mark.gameObject;
         }
 
         /// <summary>

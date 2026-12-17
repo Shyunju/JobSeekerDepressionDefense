@@ -178,6 +178,17 @@ namespace DepressionDefense
 
             var spawned = SpawnMissingActionButtons(actions, created);
             if (spawned.Count > 0) changes.Add("행동 버튼 " + string.Join("/", spawned));
+
+            // 잠김 표시가 없는 행동 버튼에 기본 잠김 표시를 붙인다
+            int lockMarks = 0;
+            if (actionButtonContainer != null)
+                foreach (var view in actionButtonContainer.GetComponentsInChildren<ActionButtonView>(true))
+                {
+                    if (view.lockMark != null || !view.useLockMark) continue;
+                    created?.Invoke(GameUILayoutBuilder.AddLockMark(view));
+                    lockMarks++;
+                }
+            if (lockMarks > 0) changes.Add($"행동 버튼 잠김 표시 {lockMarks}개");
             return changes;
         }
 
@@ -542,7 +553,7 @@ namespace DepressionDefense
             }
             _resetStatViews = false;
 
-            foreach (var b in _actionButtons) b.SetInteractable(planning);
+            foreach (var b in _actionButtons) b.SetState(planning, _gm.IsUnlocked(b.Action));
             if (startButton != null) startButton.interactable = planning;
             if (clearButton != null) clearButton.interactable = planning;
 
