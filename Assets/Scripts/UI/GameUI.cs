@@ -122,52 +122,140 @@ namespace DepressionDefense
             _gm.OnNotification -= ShowNotification;
         }
 
-        /// <summary>씬에 예전 구성의 패널이 있으면 실행 중에만 새 구성으로 바꾼다 (씬 파일은 그대로).</summary>
+        /// <summary>씬에 예전 구성이 남아 있으면 실행 중에만 새 구성으로 바꾼다 (씬 파일은 그대로).</summary>
         void UpgradeOldPanels()
         {
+            var changes = UpgradeOutdatedParts(_gm.Config, _gm.Database.Actions, DestroyAtRuntime, null);
+            if (changes.Count > 0)
+                Debug.LogWarning("[DepressionDefense] 씬의 UI 가 예전 구성이라 실행 중에만 새 구성으로 바꿔 보여줍니다: " +
+                                 string.Join(", ", changes) + "\n에디터에서 씬을 다시 열거나 스크립트가 다시 컴파일되면 씬에 자동으로 반영되고 저장됩니다.", this);
+        }
+
+        static void DestroyAtRuntime(GameObject go)
+        {
+            // Destroy 는 프레임 끝에 처리되므로, 이번 프레임의 검색에 걸리지 않게 떼어낸다.
+            go.SetActive(false);
+            go.transform.SetParent(null, false);
+            Destroy(go);
+        }
+
+        /// <summary>
+        /// 예전 구성의 UI 를 새 구성으로 바꾸고, 씬에 없는 행동 버튼을 만든다. 바뀐 항목 이름을 반환한다.
+        /// 에디터(씬 자동 업데이트)와 실행 중 모두에서 쓰인다.
+        /// </summary>
+        /// <param name="destroy">오브젝트 삭제 방법 (에디터에서는 Undo 삭제)</param>
+        /// <param name="created">새로 만든 오브젝트 알림 (에디터에서는 Undo 등록). null 가능.</param>
+        public List<string> UpgradeOutdatedParts(GameConfig config, IList<ActionData> actions,
+            System.Action<GameObject> destroy, System.Action<GameObject> created)
+        {
+            var changes = new List<string>();
+            if (!HasLayout) return changes;
             var root = CanvasRoot;
+
             if (NeedsStatLayoutUpgrade())
             {
-                Debug.LogWarning("[DepressionDefense] 스탯 표시가 예전 구성이라 실행 중에만 상단 바(스탯 10개 + 통장 잔고)와 주인공 패널을 새 구성으로 바꿔 보여줍니다. " +
-                                 "메뉴 Tools > 취준생 우울증 디펜스 > 상단 바·주인공 패널 다시 만들기 (스탯) 를 실행해 씬에 저장하세요.", this);
-                ReplacePanel(root, "TopBar", () => GameUILayoutBuilder.BuildTopBar(this, root));
-                ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root));
+                ReplacePanel(root, "TopBar", () => GameUILayoutBuilder.BuildTopBar(this, root), destroy, created);
+                ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root), destroy, created);
+                changes.Add("상단 바(스탯 10개 + 통장 잔고)");
+                changes.Add("주인공 패널");
             }
             if (timeline == null)
             {
-                Debug.LogWarning("[DepressionDefense] 일정 패널이 예전(4칸) 구성이라 실행 중에만 시간표로 바꿔 보여줍니다. " +
-                                 "메뉴 Tools > 취준생 우울증 디펜스 > 일정·주인공 패널 다시 만들기 를 실행해 씬에 저장하세요.", this);
-                ReplacePanel(root, "SchedulePanel", () => GameUILayoutBuilder.BuildSchedulePanel(this, root, _gm.Config));
+                ReplacePanel(root, "SchedulePanel", () => GameUILayoutBuilder.BuildSchedulePanel(this, root, config), destroy, created);
+                changes.Add("일정 패널(시간표)");
             }
             if (phoneView == null)
             {
-                Debug.LogWarning("[DepressionDefense] 주인공 패널에 휴대폰이 없어 실행 중에만 새 구성으로 바꿔 보여줍니다. " +
-                                 "메뉴 Tools > 취준생 우울증 디펜스 > 일정·주인공 패널 다시 만들기 를 실행해 씬에 저장하세요.", this);
-                ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root));
+                ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root), destroy, created);
+                changes.Add("주인공 패널(휴대폰)");
             }
             if (dragGhostImage == null)
+            {
                 GameUILayoutBuilder.BuildDragGhost(this, root);
+                created?.Invoke(dragGhostImage.gameObject);
+                changes.Add("드래그 표시");
+            }
+
+            var spawned = SpawnMissingActionButtons(actions, created);
+            if (spawned.Count > 0) changes.Add("행동 버튼 " + string.Join("/", spawned));
+            return changes;
         }
 
-        static void ReplacePanel(Transform root, string panelName, System.Func<RectTransform> build)
+        static void ReplacePanel(Transform root, string panelName, System.Func<RectTransform> build,
+            System.Action<GameObject> destroy, System.Action<GameObject> created)
         {
             var old = root.Find(panelName);
             int index = old != null ? old.GetSiblingIndex() : -1;
-            if (old != null)
-            {
-                // Destroy 는 프레임 끝에 처리되므로, 이번 프레임의 검색에 걸리지 않게 떼어낸다.
-                old.gameObject.SetActive(false);
-                old.SetParent(null, false);
-                Destroy(old.gameObject);
-            }
+            if (old != null) destroy(old.gameObject);
             var panel = build();
+            created?.Invoke(panel.gameObject);
             if (index >= 0) panel.SetSiblingIndex(index);
+        }
+
+        /// <summary>
+        /// 행동 데이터는 있는데 씬에 버튼이 없는 행동의 버튼을 같은 카테고리 묶음에 만든다.
+        /// 행동 순서(sortOrder)에 맞는 자리에 끼워 넣는다. 만든 행동 이름을 반환한다.
+        /// </summary>
+        List<string> SpawnMissingActionButtons(IList<ActionData> actions, System.Action<GameObject> created)
+        {
+            var names = new List<string>();
+            if (actionButtonContainer == null || actions == null) return names;
+
+            var existing = new List<ActionButtonView>(actionButtonContainer.GetComponentsInChildren<ActionButtonView>(true));
+            var existingIds = new HashSet<string>();
+            foreach (var view in existing) existingIds.Add(view.actionId);
+
+            var orderOf = new Dictionary<string, int>();
+            foreach (var a in actions) orderOf[a.id] = a.sortOrder;
+
+            foreach (var a in actions)
+            {
+                if (existingIds.Contains(a.id)) continue;
+                var parent = FindSectionContainer(a.category);
+                if (parent == null) continue;
+
+                ActionButtonView view;
+                if (actionButtonPrefab != null)
+                {
+#if UNITY_EDITOR
+                    if (!Application.isPlaying)
+                        view = (ActionButtonView)UnityEditor.PrefabUtility.InstantiatePrefab(actionButtonPrefab, parent);
+                    else
+#endif
+                        view = Instantiate(actionButtonPrefab, parent);
+                    view.name = "Action_" + a.id;
+                    view.actionId = a.id;
+                }
+                else
+                {
+                    view = GameUILayoutBuilder.CreateActionButton(parent, a);
+                }
+
+                // 같은 묶음 안에서 sortOrder 가 더 큰 첫 버튼 앞에 둔다
+                int index = parent.childCount - 1;
+                for (int i = 0; i < parent.childCount; i++)
+                {
+                    var other = parent.GetChild(i).GetComponent<ActionButtonView>();
+                    if (other == null || other == view) continue;
+                    if (orderOf.TryGetValue(other.actionId, out int o) && o > a.sortOrder)
+                    {
+                        index = i;
+                        break;
+                    }
+                }
+                view.transform.SetSiblingIndex(index);
+
+                created?.Invoke(view.gameObject);
+                existingIds.Add(a.id);
+                names.Add(a.displayName);
+            }
+            return names;
         }
 
         /// <summary>
         /// 스탯 표시가 예전 구성인지: 11가지 중 빠진 스탯이 있거나, 주인공 패널 안에 스탯이 있으면 (이전 버전) 새로 만든다.
         /// </summary>
-        bool NeedsStatLayoutUpgrade()
+        public bool NeedsStatLayoutUpgrade()
         {
             var shown = new HashSet<StatType>();
             var character = CanvasRoot.Find("CharacterPanel");
@@ -195,36 +283,11 @@ namespace DepressionDefense
             var db = _gm.Database;
             _statViews = GetComponentsInChildren<StatView>(true);
 
-            // 행동 버튼: 씬에 있는 버튼을 연결하고, 버튼이 없는 행동은 카테고리 묶음에 자동 생성
+            // 행동 버튼: 씬에 있는 버튼을 연결한다 (버튼이 없는 행동은 UpgradeOutdatedParts 에서 미리 만든다)
             _actionButtons.Clear();
             if (actionButtonContainer != null)
                 _actionButtons.AddRange(actionButtonContainer.GetComponentsInChildren<ActionButtonView>(true));
 
-            var existingIds = new HashSet<string>();
-            foreach (var view in _actionButtons) existingIds.Add(view.actionId);
-
-            bool spawned = false;
-            foreach (var a in db.Actions)
-            {
-                if (existingIds.Contains(a.id)) continue;
-                var parent = FindSectionContainer(a.category);
-                if (parent == null) continue;
-                ActionButtonView view;
-                if (actionButtonPrefab != null)
-                {
-                    view = Instantiate(actionButtonPrefab, parent);
-                    view.name = "Action_" + a.id;
-                    view.actionId = a.id;
-                }
-                else
-                {
-                    view = GameUILayoutBuilder.CreateActionButton(parent, a);
-                }
-                _actionButtons.Add(view);
-                spawned = true;
-                Debug.Log($"[DepressionDefense] 씬에 없는 행동 '{a.displayName}'({a.id}) 버튼을 자동 생성했습니다.", view);
-            }
-            if (spawned) ApplyKoreanFont();
 
             foreach (var view in _actionButtons)
             {
