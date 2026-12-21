@@ -93,7 +93,10 @@ namespace DepressionDefense
                 {
                     if (row == null) continue;
                     bool available = row.hour >= state.WakeHour && row.hour < state.SleepHour;
-                    row.SetState(available, row.hour < state.WakeHour ? "기상 전" : "");
+                    // 원래 기상 시각 이후인데 막힌 칸은 늦잠 때문 → 이유 표시
+                    bool lateBlocked = row.hour >= state.NormalWakeHour && row.hour < state.WakeHour;
+                    string reason = lateBlocked && !string.IsNullOrEmpty(state.WakeNote) ? state.WakeNote : "기상 전";
+                    row.SetState(available, row.hour < state.WakeHour ? reason : "");
                 }
 
             foreach (var b in _blocks)

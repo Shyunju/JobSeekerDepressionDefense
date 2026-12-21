@@ -21,6 +21,26 @@ namespace DepressionDefense
         [Tooltip("시간표에 표시하는 첫 시각 (일찍 일어나기 이벤트용으로 기상보다 이르게)")]
         public int timelineFirstHour = 8;
 
+        [Header("기상 이벤트 - 늦잠 (전날 밤 처리 후 스탯으로 판정, 지연 시간은 누적)")]
+        [Tooltip("늦잠이 쌓여도 이 시각보다 늦게 일어나지는 않는다")]
+        public int latestWakeHour = 12;
+        [Tooltip("몸살 늦잠: 체력이 이 값 이하면")]
+        public int sickLateStaminaThreshold = 20;
+        public int sickLateHours = 1;
+        [Tooltip("불면 늦잠: 우울도가 이 값 이상이면")]
+        public int insomniaDepressionThreshold = 70;
+        public int insomniaLateHours = 1;
+        [Tooltip("(미확정) 심한 불면: 켜면 우울도가 높을 때 불면 늦잠 대신 더 늦게 일어난다")]
+        public bool severeInsomniaEnabled = false;
+        public int severeInsomniaDepressionThreshold = 90;
+        public int severeInsomniaLateHours = 2;
+
+        [Header("기상 이벤트 - 상쾌한 아침")]
+        [Tooltip("전날 운동/일기 같은 행동을 했고 늦잠 조건이 없을 때 이 시각에 일어난다")]
+        public int freshMorningWakeHour = 8;
+        [Tooltip("상쾌한 아침이 되려면 우울도가 이 값 이하여야 한다")]
+        public int freshMorningMaxDepression = 30;
+
         [Header("시작 스탯 - 상태")]
         public int startDepression = 30;
         public int startMotivation = 60;

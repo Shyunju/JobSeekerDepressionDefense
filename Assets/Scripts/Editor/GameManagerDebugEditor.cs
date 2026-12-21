@@ -37,6 +37,11 @@ namespace DepressionDefense.EditorTools
             {
                 EditorGUILayout.LabelField("단계", PhaseName(gm.Phase));
                 EditorGUILayout.LabelField("현재 시각", GameConfig.FormatHour(gm.CurrentHour));
+                string wakeInfo = GameConfig.FormatHour(state.WakeHour);
+                if (!string.IsNullOrEmpty(state.WakeNote)) wakeInfo += $" ({state.WakeNote})";
+                else if (state.WakeHour < state.NormalWakeHour) wakeInfo += " (상쾌한 아침)";
+                EditorGUILayout.LabelField("오늘 기상", wakeInfo);
+                EditorGUILayout.LabelField("내일 상쾌한 아침 조건", state.FreshMorningActionDone ? "운동/일기 함" : "아직 안 함");
                 EditorGUILayout.LabelField("오늘 취업 준비", $"{state.CareerHoursToday}시간");
 
                 using (new EditorGUI.DisabledScope(gm.Phase != GamePhase.Planning))

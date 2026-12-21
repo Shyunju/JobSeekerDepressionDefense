@@ -29,10 +29,12 @@ namespace DepressionDefense
         public const string Bank = "가나은행";
         public const string Message = "메시지";
         public const string Mail = "메일";
+        public const string Alarm = "시계";
 
         public static readonly Color BankColor = new Color(0.2f, 0.45f, 0.95f);
         public static readonly Color MessageColor = new Color(0.3f, 0.75f, 0.35f);
         public static readonly Color MailColor = new Color(0.85f, 0.3f, 0.3f);
+        public static readonly Color AlarmColor = new Color(0.95f, 0.6f, 0.2f);
 
         public static readonly string[] ParentMessages =
         {

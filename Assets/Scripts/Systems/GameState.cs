@@ -29,6 +29,13 @@ namespace DepressionDefense
         public int WakeHour { get; set; }
         /// <summary>취침 시각 (24 고정).</summary>
         public int SleepHour { get; set; }
+        /// <summary>기상 이벤트가 없을 때의 기상 시각 (09시). 이보다 늦게 일어나면 늦잠이다.</summary>
+        public int NormalWakeHour { get; set; }
+        /// <summary>오늘 아침의 기상 이벤트 설명 (예: "늦잠 (몸살)"). 시간표의 막힌 칸에 표시된다. 없으면 빈 문자열.</summary>
+        public string WakeNote { get; set; } = "";
+
+        /// <summary>오늘 상쾌한 아침 조건이 되는 행동(운동, 일기)을 했는지. 다음 날 아침 판정 후 초기화된다.</summary>
+        public bool FreshMorningActionDone { get; set; }
 
         readonly List<ScheduledAction> _schedule = new List<ScheduledAction>();
         /// <summary>오늘 시간표 (시작 시각 순).</summary>
@@ -46,6 +53,7 @@ namespace DepressionDefense
         public GameState(GameConfig config)
         {
             WakeHour = config.wakeHour;
+            NormalWakeHour = config.wakeHour;
             SleepHour = config.sleepHour;
             foreach (var t in StatTypeExtensions.All)
                 Stats.Set(t, config.GetStartValue(t));

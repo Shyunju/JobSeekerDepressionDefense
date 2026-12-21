@@ -84,6 +84,13 @@ namespace DepressionDefense
             return a;
         }
 
+        /// <summary>다음 날 상쾌한 아침(일찍 일어나기) 조건</summary>
+        static ActionData FreshMorning(this ActionData a)
+        {
+            a.enablesFreshMorning = true;
+            return a;
+        }
+
         // ───────── 행동 목록 ─────────
 
         public static List<ActionData> CreateActions()
@@ -140,7 +147,7 @@ namespace DepressionDefense
                     .State(dep: -3, mot: -2, sta: 2),
                 A("exercise", "운동하기", ActionCategory.Rest, 1, "몸을 움직인다. 오늘 밤 잠이 잘 온다.",
                         "땀을 흘리니 머리가 맑아졌다.")
-                    .State(dep: -5, mot: 4, full: -5, sta: -8).Mind(selfEsteem: 1).SleepBonus(15),
+                    .State(dep: -5, mot: 4, full: -5, sta: -8).Mind(selfEsteem: 1).SleepBonus(15).FreshMorning(),
                 A("home_movie", "집에서 영화 보기", ActionCategory.Rest, 2, "OTT로 영화를 본다. 무료지만 영화관만큼은 아니다.",
                         "이불 속에서 본 영화도 나쁘지 않다.", "엔딩 크레딧에 내 이름이 올라가는 상상을 했다.")
                     .State(dep: -6, mot: 2, sta: -1),
@@ -163,7 +170,7 @@ namespace DepressionDefense
                     .State(dep: 5, mot: -5, full: -5, sta: -20, money: 60000).Mind(bond: 2).Merchant("편의점 알바 급여"),
                 A("diary", "일기 쓰기", ActionCategory.Life, 1, "오늘의 감정을 글로 정리한다.",
                         "쓰고 나니 별일 아니었던 것 같다.")
-                    .State(dep: -5, mot: 2).Mind(selfEsteem: 2),
+                    .State(dep: -5, mot: 2).Mind(selfEsteem: 2).FreshMorning(),
             };
         }
 

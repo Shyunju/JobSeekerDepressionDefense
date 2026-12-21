@@ -64,6 +64,9 @@ namespace DepressionDefense
         [Tooltip("이 행동을 한 날 밤, 수면 시 체력 추가 회복량")]
         public int sleepStaminaBonus;
 
+        [Tooltip("이 행동을 한 다음 날 아침 '상쾌한 아침'(일찍 일어나기)이 될 수 있다 (예: 운동, 일기)")]
+        public bool enablesFreshMorning;
+
         [Tooltip("실행 시 로그에 무작위로 출력되는 문장")]
         [TextArea] public string[] flavorTexts;
 

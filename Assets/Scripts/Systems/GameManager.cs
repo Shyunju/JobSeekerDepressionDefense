@@ -82,15 +82,18 @@ namespace DepressionDefense
             Ending = null;
             ExecutingItem = null;
             _notifications.Clear();
-            StartMorning();
+            StartMorning(null);
             Log($"<b>{Config.FormatDate(State.Day)}.</b> 올해 안에 취업해보자! 행동을 시간표에 끌어다 놓아 하루를 계획하자. (빈 시간은 '멍때리기'가 된다)");
             Notify(PhoneApps.Message, PhoneApps.MessageColor, "엄마", "오늘부터 다시 시작이지? 엄마가 응원할게!");
             OnStateChanged?.Invoke();
         }
 
-        void StartMorning()
+        /// <param name="wake">기상 이벤트 판정 결과. null 이면 기본 기상 (첫날).</param>
+        void StartMorning(ActionResolver.WakeResult wake)
         {
-            State.WakeHour = Config.wakeHour;   // TODO: 기상 시간 이벤트 (기획서 4장)
+            State.NormalWakeHour = Config.wakeHour;
+            State.WakeHour = wake != null ? wake.WakeHour : Config.wakeHour;
+            State.WakeNote = wake != null ? wake.Note : "";
             State.SleepHour = Config.sleepHour;
             State.ClearSchedule();
             CurrentHour = State.WakeHour;
@@ -228,11 +231,29 @@ namespace DepressionDefense
             }
 
             State.Day++;
-            StartMorning();
+            var wake = _resolver.DetermineWake(State);
+            StartMorning(wake);
             Log($"<b>{Config.FormatDate(State.Day)} 아침.</b> (D-{Config.totalDays - State.Day})");
+            LogWake(wake);
             if (UnityEngine.Random.value < Config.parentMessageChance)
                 Notify(PhoneApps.Message, PhoneApps.MessageColor, "엄마", PhoneApps.RandomParentMessage());
             OnStateChanged?.Invoke();
+        }
+
+        void LogWake(ActionResolver.WakeResult wake)
+        {
+            string time = GameConfig.FormatHour(wake.WakeHour);
+            foreach (var line in wake.Logs) Log($"{time} · {line}");
+            if (wake.LateHours > 0)
+            {
+                Log($"<color=#FF9C9C>{wake.Note}: {time}에 일어났다. 오늘은 {State.AvailableHours}시간뿐이다.</color>");
+                Notify(PhoneApps.Alarm, PhoneApps.AlarmColor, "알람",
+                    $"{GameConfig.FormatHour(Config.wakeHour)} 알람 · 다시 알림을 {wake.LateHours * 6}번 미뤘습니다");
+            }
+            else if (wake.FreshMorning)
+            {
+                Log($"<color=#9BE59B>상쾌한 아침: {time}에 일어났다! 오늘은 {State.AvailableHours}시간을 쓸 수 있다.</color>");
+            }
         }
 
         /// <summary>행동 효과 적용 + 로그 + 은행 알림. 쓰러지면 true.</summary>

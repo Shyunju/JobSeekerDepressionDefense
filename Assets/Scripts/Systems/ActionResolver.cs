@@ -106,6 +106,8 @@ namespace DepressionDefense
             state.PendingSleepBonus += action.sleepStaminaBonus;
             if (action.category == ActionCategory.Career)
                 state.CareerHoursToday += action.durationHours;
+            if (action.enablesFreshMorning)
+                state.FreshMorningActionDone = true;
             if (action.id != DefaultContent.IdleActionId)
                 state.IncrementActionCount(action.id);
 
@@ -125,6 +127,69 @@ namespace DepressionDefense
             int d = AddDepression(state, _cfg.collapseDepressionPenalty);
             result.Collapsed = true;
             result.Logs.Add($"체력이 바닥나 쓰러졌다. 남은 일정은 취소된다. (우울 +{d})");
+        }
+
+        public class WakeResult
+        {
+            public int WakeHour;
+            /// <summary>늦잠 시간 (0이면 늦잠 아님)</summary>
+            public int LateHours;
+            public bool FreshMorning;
+            /// <summary>시간표 막힌 칸에 표시할 설명 (예: "늦잠 (몸살 · 불면)")</summary>
+            public string Note = "";
+            public readonly List<string> Logs = new List<string>();
+        }
+
+        /// <summary>
+        /// 아침 기상 시각 판정 (기획서 4장). 전날 밤 처리 후의 스탯으로 판정한다.
+        ///  - 늦잠: 몸살(체력 낮음), 불면(우울 높음). 겹치면 누적, 최대 latestWakeHour 까지.
+        ///  - 상쾌한 아침: 늦잠 조건이 없고, 전날 운동/일기를 했고, 우울도가 낮으면 일찍 일어난다.
+        /// </summary>
+        public WakeResult DetermineWake(GameState state)
+        {
+            var result = new WakeResult();
+            var stats = state.Stats;
+            var reasons = new List<string>();
+
+            if (stats[StatType.Stamina] <= _cfg.sickLateStaminaThreshold)
+            {
+                result.LateHours += _cfg.sickLateHours;
+                reasons.Add("몸살");
+                result.Logs.Add("몸이 무거워 일어나지 못했다…");
+            }
+
+            int dep = stats[StatType.Depression];
+            if (_cfg.severeInsomniaEnabled && dep >= _cfg.severeInsomniaDepressionThreshold)
+            {
+                result.LateHours += _cfg.severeInsomniaLateHours;
+                reasons.Add("심한 불면");
+                result.Logs.Add("새벽 4시까지 천장만 봤다.");
+            }
+            else if (dep >= _cfg.insomniaDepressionThreshold)
+            {
+                result.LateHours += _cfg.insomniaLateHours;
+                reasons.Add("불면");
+                result.Logs.Add("밤새 뒤척이다 늦게 잠들었다.");
+            }
+
+            if (result.LateHours > 0)
+            {
+                result.WakeHour = Mathf.Min(_cfg.wakeHour + result.LateHours, Mathf.Max(_cfg.wakeHour, _cfg.latestWakeHour));
+                result.Note = $"늦잠 ({string.Join(" · ", reasons)})";
+            }
+            else if (state.FreshMorningActionDone && dep <= _cfg.freshMorningMaxDepression)
+            {
+                result.WakeHour = Mathf.Clamp(_cfg.freshMorningWakeHour, _cfg.timelineFirstHour, _cfg.wakeHour);
+                result.FreshMorning = result.WakeHour < _cfg.wakeHour;
+                if (result.FreshMorning) result.Logs.Add("알람보다 먼저 눈이 떠졌다. 개운하다!");
+            }
+            else
+            {
+                result.WakeHour = _cfg.wakeHour;
+            }
+
+            state.FreshMorningActionDone = false;
+            return result;
         }
 
         public class NightResult

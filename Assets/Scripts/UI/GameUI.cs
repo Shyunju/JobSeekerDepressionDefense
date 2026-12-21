@@ -523,7 +523,8 @@ namespace DepressionDefense
         {
             var s = _gm.State;
             if (!_gm.IsUnlocked(action)) return $"{action.UnlockConditionLabel} 필요";
-            if (hour < s.WakeHour) return "기상 전이에요";
+            if (hour < s.WakeHour)
+                return hour >= s.NormalWakeHour && !string.IsNullOrEmpty(s.WakeNote) ? $"{s.WakeNote}으로 못 쓰는 시간" : "기상 전이에요";
             if (hour + action.durationHours > s.SleepHour) return "24시를 넘겨요";
             return "다른 일정과 겹쳐요";
         }
