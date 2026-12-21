@@ -24,8 +24,8 @@ namespace DepressionDefense
         [Header("기상 이벤트 - 늦잠 (전날 밤 처리 후 스탯으로 판정, 지연 시간은 누적)")]
         [Tooltip("늦잠이 쌓여도 이 시각보다 늦게 일어나지는 않는다")]
         public int latestWakeHour = 12;
-        [Tooltip("몸살 늦잠: 체력이 이 값 이하면")]
-        public int sickLateStaminaThreshold = 20;
+        [Tooltip("몸살 늦잠: 체력이 이 값 이하면 (기획서 값은 20, 지금은 테스트하기 쉽게 70)")]
+        public int sickLateStaminaThreshold = 70;
         public int sickLateHours = 1;
         [Tooltip("불면 늦잠: 우울도가 이 값 이상이면")]
         public int insomniaDepressionThreshold = 70;
