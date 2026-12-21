@@ -56,6 +56,14 @@ namespace DepressionDefense
         [SerializeField] internal Text logText;
         [SerializeField] internal int maxLogLines = 40;
 
+        [Header("이벤트 / 달력")]
+        [Tooltip("이벤트 알림 창")]
+        [SerializeField] internal EventPopupView eventPopup;
+        [Tooltip("12월 달력 팝업")]
+        [SerializeField] internal CalendarView calendar;
+        [Tooltip("누르면 달력이 열리는 버튼 (기본: 상단 바의 날짜 글자)")]
+        [SerializeField] internal Button calendarButton;
+
         [Header("엔딩")]
         [SerializeField] internal EndingPanelView endingPanel;
 
@@ -111,6 +119,7 @@ namespace DepressionDefense
             _gm.OnLog += AppendLog;
             _gm.OnEnding += ShowEnding;
             _gm.OnNotification += ShowNotification;
+            _gm.OnEventPopup += ShowEventPopup;
         }
 
         void OnDestroy()
@@ -120,6 +129,7 @@ namespace DepressionDefense
             _gm.OnLog -= AppendLog;
             _gm.OnEnding -= ShowEnding;
             _gm.OnNotification -= ShowNotification;
+            _gm.OnEventPopup -= ShowEventPopup;
         }
 
         /// <summary>씬에 예전 구성이 남아 있으면 실행 중에만 새 구성으로 바꾼다 (씬 파일은 그대로).</summary>
@@ -174,6 +184,21 @@ namespace DepressionDefense
                 GameUILayoutBuilder.BuildDragGhost(this, root);
                 created?.Invoke(dragGhostImage.gameObject);
                 changes.Add("드래그 표시");
+            }
+            if (calendar == null)
+            {
+                created?.Invoke(GameUILayoutBuilder.BuildCalendar(this, root, config).gameObject);
+                changes.Add("달력");
+            }
+            if (eventPopup == null)
+            {
+                created?.Invoke(GameUILayoutBuilder.BuildEventPopup(this, root).gameObject);
+                changes.Add("이벤트 알림 창");
+            }
+            if (calendarButton == null && dayText != null)
+            {
+                GameUILayoutBuilder.AddCalendarButton(this);
+                changes.Add("날짜 클릭으로 달력 열기");
             }
 
             var spawned = SpawnMissingActionButtons(actions, created);
@@ -335,6 +360,10 @@ namespace DepressionDefense
                     endingPanel.restartButton.onClick.AddListener(Restart);
             }
 
+            if (eventPopup != null) eventPopup.Hide();
+            if (calendar != null) calendar.Hide();
+            if (calendarButton != null) calendarButton.onClick.AddListener(ToggleCalendar);
+
             if (dragGhostImage != null) dragGhostImage.gameObject.SetActive(false);
             if (phoneView != null) phoneView.ShowNotification(_gm.LatestNotification, false);
             if (infoText != null) infoText.text = "";
@@ -370,6 +399,8 @@ namespace DepressionDefense
         void Restart()
         {
             if (endingPanel != null) endingPanel.Hide();
+            if (eventPopup != null) eventPopup.Clear();
+            if (calendar != null) calendar.Hide();
             _logLines.Clear();
             _lastPlanningDay = -1;
             _resetStatViews = true;
@@ -395,8 +426,34 @@ namespace DepressionDefense
 
         // ───────────────────────── 시간표 블록 선택 / 취소 ─────────────────────────
 
+        void ShowEventPopup(EventPopupInfo info)
+        {
+            if (eventPopup != null) eventPopup.Enqueue(info);
+        }
+
+        void ToggleCalendar()
+        {
+            if (calendar == null) return;
+            if (calendar.IsOpen) calendar.Hide();
+            else calendar.Open(_gm);
+        }
+
+        void ShowEventInfo(GameEventData ev)
+        {
+            if (infoText == null || ev == null) return;
+            infoText.text = $"<b>[이벤트] {ev.title}</b> <size=14>{ev.kind.DisplayName()} · {ev.TimeLabel} · 취소 불가</size>\n" +
+                            $"조건: {ev.BuildConditionLabel(_gm.State.Stats)}";
+        }
+
         void OnBlockClicked(ScheduleBlockView block)
         {
+            // 이벤트 블록은 고정: X 대신 설명을 보여준다
+            if (block.Item != null && block.Item.IsFixed)
+            {
+                DeselectBlock();
+                ShowEventInfo(block.Item.Event);
+                return;
+            }
             if (_gm.Phase != GamePhase.Planning) return;
             if (_selectedBlock == block)
             {
@@ -526,6 +583,11 @@ namespace DepressionDefense
             if (hour < s.WakeHour)
                 return hour >= s.NormalWakeHour && !string.IsNullOrEmpty(s.WakeNote) ? $"{s.WakeNote}으로 못 쓰는 시간" : "기상 전이에요";
             if (hour + action.durationHours > s.SleepHour) return "24시를 넘겨요";
+            for (int h = hour; h < hour + action.durationHours; h++)
+            {
+                var other = s.GetAt(h);
+                if (other != null && other.IsEvent) return $"{other.DisplayName} 시간이에요";
+            }
             return "다른 일정과 겹쳐요";
         }
 
@@ -579,6 +641,7 @@ namespace DepressionDefense
             }
 
             if (phoneView != null) phoneView.SetClock(_gm.CurrentHour, cfg.FormatDate(state.Day));
+            if (calendar != null && calendar.IsOpen) calendar.Render();
 
             int dep = state.Stats[StatType.Depression];
             if (characterImage != null && tintCharacterByDepression)

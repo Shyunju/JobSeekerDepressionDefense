@@ -5,7 +5,7 @@ namespace DepressionDefense
 {
     /// <summary>
     /// 시간표에 놓인 행동 블록. 높이는 소요 시간에 비례한다.
-    /// 클릭하면 X 버튼이 나타나고, X 를 누르면 배치가 취소된다.
+    /// 클릭하면 X 버튼이 나타나고, X 를 누르면 배치가 취소된다. 이벤트 블록은 고정이라 취소할 수 없다.
     /// 씬의 BlockTemplate 을 복제해서 만들어지므로 템플릿을 꾸미면 모든 블록에 적용된다.
     /// </summary>
     public class ScheduleBlockView : MonoBehaviour
@@ -25,10 +25,14 @@ namespace DepressionDefense
         public void Setup(ScheduledAction item, System.Action<ScheduleBlockView> onClick, System.Action<ScheduledAction> onRemove)
         {
             Item = item;
-            var a = item.Action;
             if (label != null)
-                label.text = $"<b>{a.displayName}</b>  <size=16>{GameConfig.FormatHour(item.StartHour)}~{GameConfig.FormatHour(item.EndHour)} · {a.DurationLabel}</size>";
-            if (autoColor && background != null) background.color = a.category.PlaceholderColor();
+            {
+                string time = $"{GameConfig.FormatHour(item.StartHour)}~{GameConfig.FormatHour(item.EndHour)} · {item.Duration}시간";
+                label.text = item.IsEvent
+                    ? $"<b>[이벤트] {item.DisplayName}</b>  <size=16>{time} · 고정</size>"
+                    : $"<b>{item.DisplayName}</b>  <size=16>{time}</size>";
+            }
+            if (autoColor && background != null) background.color = item.PlaceholderColor;
             if (button != null) button.onClick.AddListener(() => onClick?.Invoke(this));
             if (removeButton != null) removeButton.onClick.AddListener(() => onRemove?.Invoke(Item));
             SetRemoveVisible(false);

@@ -39,8 +39,13 @@ namespace DepressionDefense
         public event Action<string> OnLog;
         public event Action<EndingData> OnEnding;
         public event Action<PhoneNotification> OnNotification;
+        /// <summary>이벤트 알림 창을 띄울 때 (아침 이벤트 발생, 이벤트 결과).</summary>
+        public event Action<EventPopupInfo> OnEventPopup;
 
         ActionResolver _resolver;
+        EventResolver _events;
+        /// <summary>이벤트 규칙 (달력 UI 에서 날짜별 이벤트를 조회할 때 사용).</summary>
+        public EventResolver Events => _events;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         static void AutoBootstrap()
@@ -61,6 +66,7 @@ namespace DepressionDefense
 
             Database = GameDatabase.Load();
             _resolver = new ActionResolver(Config);
+            _events = new EventResolver(Database.Events, Config);
 
             // 씬에 UI 가 없으면 실행 중에 기본 UI 를 만든다. (씬 구성 메뉴로 미리 만들어 두는 것을 추천)
             if (FindAnyObjectByType<GameUI>(FindObjectsInactive.Include) == null)
@@ -82,9 +88,11 @@ namespace DepressionDefense
             Ending = null;
             ExecutingItem = null;
             _notifications.Clear();
+            _events.PlanNewGame(State);
             StartMorning(null);
             Log($"<b>{Config.FormatDate(State.Day)}.</b> 올해 안에 취업해보자! 행동을 시간표에 끌어다 놓아 하루를 계획하자. (빈 시간은 '멍때리기'가 된다)");
             Notify(PhoneApps.Message, PhoneApps.MessageColor, "엄마", "오늘부터 다시 시작이지? 엄마가 응원할게!");
+            RunMorningEvents();
             OnStateChanged?.Invoke();
         }
 
@@ -95,7 +103,7 @@ namespace DepressionDefense
             State.WakeHour = wake != null ? wake.WakeHour : Config.wakeHour;
             State.WakeNote = wake != null ? wake.Note : "";
             State.SleepHour = Config.sleepHour;
-            State.ClearSchedule();
+            State.ClearAll();
             CurrentHour = State.WakeHour;
             ExecutingItem = null;
             Phase = GamePhase.Planning;
@@ -168,20 +176,40 @@ namespace DepressionDefense
             while (hour < State.SleepHour && !collapsed)
             {
                 var item = State.GetStartingAt(hour);
-                bool afford = item != null && _resolver.CanAfford(State, item.Action);
+                GameEventData ev = item != null && item.IsEvent ? item.Event : null;
+                bool eventSuccess = false;
+                ActionData action;
+                int duration;
 
-                if (item != null && !afford)
+                if (ev != null)
                 {
-                    LogResult(hour, _resolver.FailToAfford(State, item.Action));
-                    Notify(PhoneApps.Bank, PhoneApps.BankColor, "결제 실패",
-                        $"{item.Action.MerchantLabel} {item.Action.MoneyCost:N0}원 · 잔액이 부족합니다");
-                    if (CheckImmediateEnding()) yield break;
+                    // 이벤트 블록: 시간 동안 자리를 지키고, 효과는 끝날 때 적용
+                    action = null;
+                    duration = item.Duration;
+                    ExecutingItem = item;
+                    if (ev.checkTiming == EventCheckTiming.AtStart)
+                    {
+                        eventSuccess = ev.ConditionsMet(State);
+                        if (!eventSuccess)
+                            Log($"{GameConfig.FormatHour(hour)} · {ev.title}: 조건을 채우지 못했다. ({ev.BuildConditionLabel(State.Stats)})");
+                    }
                 }
+                else
+                {
+                    bool afford = item != null && _resolver.CanAfford(State, item.Action);
+                    if (item != null && !afford)
+                    {
+                        LogResult(hour, _resolver.FailToAfford(State, item.Action));
+                        Notify(PhoneApps.Bank, PhoneApps.BankColor, "결제 실패",
+                            $"{item.Action.MerchantLabel} {item.Action.MoneyCost:N0}원 · 잔액이 부족합니다");
+                        if (CheckImmediateEnding()) yield break;
+                    }
 
-                // 돈이 없어 못 한 행동의 시간은 멍때리기로 보낸다
-                var action = item != null && afford ? item.Action : Database.IdleAction;
-                int duration = item != null ? item.Duration : 1;
-                ExecutingItem = item != null && afford ? item : null;
+                    // 돈이 없어 못 한 행동의 시간은 멍때리기로 보낸다
+                    action = item != null && afford ? item.Action : Database.IdleAction;
+                    duration = item != null ? item.Duration : 1;
+                    ExecutingItem = item != null && afford ? item : null;
+                }
 
                 for (int i = 0; i < duration && !collapsed; i++)
                 {
@@ -201,9 +229,18 @@ namespace DepressionDefense
                 }
 
                 // 행동은 끝난 시점에 효과를 한 번에 적용한다 (중단 없음)
-                if (action != Database.IdleAction && !collapsed)
+                if (ev == null && action != Database.IdleAction && !collapsed)
                 {
                     collapsed = ApplyAction(hour + duration - 1, action);
+                    if (CheckImmediateEnding()) yield break;
+                }
+
+                // 이벤트 결과 (쓰러져서 끝까지 못 하면 실패)
+                if (ev != null)
+                {
+                    if (ev.checkTiming == EventCheckTiming.AtEnd && !collapsed) eventSuccess = ev.ConditionsMet(State);
+                    bool eventCollapsed = ApplyEvent(Mathf.Min(CurrentHour, hour + duration - 1), ev, eventSuccess && !collapsed, collapsed ? "중도 포기" : null);
+                    collapsed |= eventCollapsed;
                     if (CheckImmediateEnding()) yield break;
                 }
 
@@ -237,7 +274,105 @@ namespace DepressionDefense
             LogWake(wake);
             if (UnityEngine.Random.value < Config.parentMessageChance)
                 Notify(PhoneApps.Message, PhoneApps.MessageColor, "엄마", PhoneApps.RandomParentMessage());
+            RunMorningEvents();
             OnStateChanged?.Invoke();
+        }
+
+        // ───────── 이벤트 ─────────
+
+        /// <summary>아침: 이벤트 예고 알림, 오늘 생기는 이벤트 시작 (기상 판정 직후, 계획 전).</summary>
+        void RunMorningEvents()
+        {
+            foreach (var ev in _events.GetNotices(State))
+            {
+                string when = Config.FormatDate(State.Day + ev.noticeDaysBefore);
+                if (string.IsNullOrEmpty(ev.noticeSender))
+                    Notify(PhoneApps.Calendar, PhoneApps.CalendarColor, ev.title,
+                        $"{ev.noticeMessage}\n조건: {ev.BuildConditionLabel(State.Stats, false)}");
+                else
+                    Notify(PhoneApps.Message, PhoneApps.MessageColor, ev.noticeSender, ev.noticeMessage);
+                Log($"<color=#C9A8FF>[예고] {when} {ev.title} · {ev.TimeLabel} · 조건: {ev.BuildConditionLabel(State.Stats)}</color>");
+            }
+
+            foreach (var ev in _events.RollTodayEvents(State))
+            {
+                StartEvent(ev);
+                if (Phase == GamePhase.Ended) return;
+            }
+        }
+
+        void StartEvent(GameEventData ev)
+        {
+            State.IncrementEventCount(ev.id);
+            string subtitle = $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}";
+
+            // 시간을 쓰지 않는 이벤트: 바로 판정, 바로 적용
+            if (!ev.HasTime)
+            {
+                ApplyEvent(CurrentHour, ev, ev.ConditionsMet(State), null);
+                CheckImmediateEnding();
+                return;
+            }
+
+            // 늦잠으로 시작 시각에 못 맞춘 경우 (예: 시험 결시)
+            if (ev.failIfLateForStart && State.WakeHour > ev.startHour)
+            {
+                Log($"<color=#FF9C9C>{GameConfig.FormatHour(State.WakeHour)}에 일어나 {GameConfig.FormatHour(ev.startHour)}에 시작하는 {Josa.EulReul(ev.title)} 놓쳤다.</color>");
+                ApplyEvent(CurrentHour, ev, false, "결시");
+                CheckImmediateEnding();
+                return;
+            }
+
+            var item = State.PlaceEvent(ev);
+            if (item == null)
+            {
+                Log($"{ev.title}: 시간이 맞지 않아 이번에는 생기지 않았다.");
+                return;
+            }
+
+            Log($"<color=#C9A8FF>[이벤트] 오늘 {ev.TimeLabel}에 {Josa.IGa(ev.title)} 있다. 그 시간에는 다른 행동을 놓을 수 없다.</color>");
+            var body = $"{ev.description}\n\n" +
+                       $"<b>시간</b>  {ev.TimeLabel} (시간표에 고정)\n" +
+                       $"<b>조건</b>  {ev.BuildConditionLabel(State.Stats)}{(ev.checkTiming == EventCheckTiming.AtEnd ? " · 끝날 때 판정" : " · 시작할 때 판정")}\n" +
+                       $"<b>{ev.successLabel}</b>  {GameEventData.BuildEffectLabel(ev.successEffects)}\n" +
+                       $"<b>{ev.failLabel}</b>  {GameEventData.BuildEffectLabel(ev.failEffects)}";
+            ShowPopup(ev, ev.title, subtitle, body);
+        }
+
+        /// <summary>이벤트 결과 적용 + 로그 + 알림 + 알림 창. 쓰러지면 true.</summary>
+        bool ApplyEvent(int hour, GameEventData ev, bool success, string resultNote)
+        {
+            var result = _resolver.ApplyEventResult(State, ev, success, resultNote);
+            LogResult(hour, result);
+            var record = State.EventHistory[State.EventHistory.Count - 1];
+
+            if (result.MoneyDelta < 0)
+                Notify(PhoneApps.Bank, PhoneApps.BankColor, "체크카드 승인",
+                    $"{ev.title} {-result.MoneyDelta:N0}원 · 잔액 {State.Stats[StatType.Money]:N0}원");
+            else if (result.MoneyDelta > 0)
+                Notify(PhoneApps.Bank, PhoneApps.BankColor, "입금",
+                    $"{ev.title} {result.MoneyDelta:N0}원 · 잔액 {State.Stats[StatType.Money]:N0}원");
+            if (!string.IsNullOrEmpty(ev.resultSender))
+                Notify(PhoneApps.Mail, PhoneApps.MailColor, ev.resultSender, $"{ev.title} 결과: {record.ResultLabel}");
+
+            string message = success ? ev.successMessage : ev.failMessage;
+            ShowPopup(ev, $"{ev.title} · {record.ResultLabel}", $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
+                $"{message}\n\n<size=18>{GameEventData.BuildEffectLabel(success ? ev.successEffects : ev.failEffects)}</size>");
+
+            OnStateChanged?.Invoke();
+            return result.Collapsed;
+        }
+
+        void ShowPopup(GameEventData ev, string title, string subtitle, string body)
+        {
+            OnEventPopup?.Invoke(new EventPopupInfo
+            {
+                Title = title,
+                Subtitle = subtitle,
+                Body = body,
+                Color = ev.placeholderColor,
+                Event = ev,
+            });
         }
 
         void LogWake(ActionResolver.WakeResult wake)
@@ -327,7 +462,9 @@ namespace DepressionDefense
             day = Mathf.Clamp(day, 1, Config.totalDays);
             if (day == State.Day) return;
             State.Day = day;
-            Log($"<color=#8FA8FF>[디버그] 날짜를 {Config.FormatDate(day)} (D-{Config.totalDays - day})로 바꿨다.</color>");
+            State.ClearAll(); // 놓아둔 행동이 이벤트 시간과 겹치지 않게 시간표를 비운다
+            Log($"<color=#8FA8FF>[디버그] 날짜를 {Config.FormatDate(day)} (D-{Config.totalDays - day})로 바꿨다. 그날 아침 이벤트를 다시 판정한다.</color>");
+            RunMorningEvents();
             OnStateChanged?.Invoke();
         }
 

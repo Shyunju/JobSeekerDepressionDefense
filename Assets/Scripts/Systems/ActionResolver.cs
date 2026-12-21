@@ -121,6 +121,34 @@ namespace DepressionDefense
             return result;
         }
 
+        /// <summary>
+        /// 이벤트 결과를 적용한다 (성공/실패 효과, 로그, 달력 기록).
+        /// resultNote: 결시처럼 성공/실패 이름 대신 쓸 말.
+        /// </summary>
+        public ActionResult ApplyEventResult(GameState state, GameEventData ev, bool success, string resultNote = null)
+        {
+            var result = new ActionResult();
+            var stats = state.Stats;
+            var before = stats.Clone();
+            float abilityMult = _cfg.GetGrowthMultiplier(stats[StatType.Motivation], stats[StatType.Depression]);
+
+            var effects = success ? ev.successEffects : ev.failEffects;
+            if (effects != null)
+                foreach (var e in effects)
+                    AddStat(state, e.stat, e.amount, abilityMult);
+
+            var record = new EventRecord { Day = state.Day, Event = ev, Success = success, ResultNote = resultNote };
+            state.RecordEvent(record);
+
+            result.Performed = success;
+            result.MoneyDelta = stats[StatType.Money] - before[StatType.Money];
+            string message = success ? ev.successMessage : ev.failMessage;
+            result.Logs.Add($"<b>[{ev.title} · {record.ResultLabel}]</b> {message}  ({stats.DiffFrom(before)})");
+
+            CheckCollapse(state, result);
+            return result;
+        }
+
         void CheckCollapse(GameState state, ActionResult result)
         {
             if (state.Stats[StatType.Stamina] > 0) return;

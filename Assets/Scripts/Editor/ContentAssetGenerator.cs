@@ -17,6 +17,7 @@ namespace DepressionDefense.EditorTools
         {
             Directory.CreateDirectory(Root + "/Actions");
             Directory.CreateDirectory(Root + "/Endings");
+            Directory.CreateDirectory(Root + "/Events");
             AssetDatabase.Refresh();
 
             int created = 0;
@@ -29,6 +30,9 @@ namespace DepressionDefense.EditorTools
 
             foreach (var e in DefaultContent.CreateEndings())
                 created += CreateIfMissing(e, $"{Root}/Endings/Ending_{e.id}.asset");
+
+            foreach (var ev in DefaultContent.CreateEvents())
+                created += CreateIfMissing(ev, $"{Root}/Events/Event_{ev.id}.asset");
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();

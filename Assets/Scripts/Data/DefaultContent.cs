@@ -182,6 +182,89 @@ namespace DepressionDefense
                 .State(dep: 2, mot: -2);
         }
 
+        // ───────── 이벤트 (기획서 8-3) ─────────
+
+        static GameEventData Ev(string id, string title, GameEventKind kind, string calendarLabel, Color color, string desc)
+        {
+            var e = ScriptableObject.CreateInstance<GameEventData>();
+            e.name = "Event_" + id;
+            e.id = id;
+            e.title = title;
+            e.kind = kind;
+            e.calendarLabel = calendarLabel;
+            e.placeholderColor = color;
+            e.description = desc;
+            return e;
+        }
+
+        static void AddFx(List<StatDelta> list, StatType t, int v)
+        {
+            if (v != 0) list.Add(new StatDelta(t, v));
+        }
+
+        /// <summary>효과: 우울, 의욕, 재력, 개발력, 서류, 자존감, 유대감</summary>
+        static List<StatDelta> EventFx(int dep = 0, int mot = 0, int money = 0, int dev = 0, int documents = 0, int selfEsteem = 0, int bond = 0)
+        {
+            var list = new List<StatDelta>();
+            AddFx(list, StatType.Depression, dep);
+            AddFx(list, StatType.Motivation, mot);
+            AddFx(list, StatType.Money, money);
+            AddFx(list, StatType.DevSkill, dev);
+            AddFx(list, StatType.Documents, documents);
+            AddFx(list, StatType.SelfEsteem, selfEsteem);
+            AddFx(list, StatType.Bond, bond);
+            return list;
+        }
+
+        static GameEventData CertificateExam(string id, string round, int day, int requiredKnowledge)
+        {
+            var e = Ev(id, $"자격증 시험 {round}", GameEventKind.Required, "시험", new Color(0.55f, 0.42f, 0.85f),
+                $"게임 개발 자격증 {round} 시험. 지식 {requiredKnowledge} 이상이면 합격할 수 있다. 늦잠으로 시험 시작에 늦으면 결시 처리된다.");
+            e.occurrence = EventOccurrence.FixedDays;
+            e.fixedDays = new[] { day };
+            e.noticeDaysBefore = 1;
+            e.noticeMessage = $"내일 10:00 자격증 시험 {round}이 있습니다. 늦잠 자지 않게 조심하세요.";
+            e.startHour = 10;
+            e.durationHours = 3;
+            e.failIfLateForStart = true;
+            e.conditions.Add(new StatCondition(StatType.Knowledge, requiredKnowledge));
+            e.checkTiming = EventCheckTiming.AtEnd;
+            e.successEffects = EventFx(dep: -10, mot: 8, dev: 5, documents: 10, selfEsteem: 8);
+            e.failEffects = EventFx(dep: 10, mot: -6, selfEsteem: -8);
+            e.successLabel = "합격";
+            e.failLabel = "불합격";
+            e.successMessage = "합격자 명단에 내 이름이 있다. 그동안 한 공부가 헛되지 않았다.";
+            e.failMessage = "아는 문제였는데 머리가 하얘졌다. 다음엔 더 준비해야겠다.";
+            e.resultSender = "자격시험 센터";
+            return e;
+        }
+
+        public static List<GameEventData> CreateEvents()
+        {
+            var exam1 = CertificateExam("exam_1", "1차", 11, 30);
+            var exam2 = CertificateExam("exam_2", "2차", 21, 50);
+
+            var party = Ev("christmas_party", "크리스마스 파티", GameEventKind.Season, "파티", new Color(0.82f, 0.28f, 0.32f),
+                "친구 집에서 열리는 크리스마스 파티. 회비 50,000원이 있어야 참석할 수 있다.");
+            party.occurrence = EventOccurrence.FixedDays;
+            party.fixedDays = new[] { 24 };
+            party.noticeDaysBefore = 4;
+            party.noticeSender = "친구";
+            party.noticeMessage = "24일에 우리 집에서 크리스마스 파티 하자! 저녁 6시까지 와~ 회비는 5만 원!";
+            party.startHour = 18;
+            party.durationHours = 4;
+            party.conditions.Add(new StatCondition(StatType.Money, 50000));
+            party.checkTiming = EventCheckTiming.AtStart;
+            party.successEffects = EventFx(dep: -20, mot: 8, money: -50000, bond: 25);
+            party.failEffects = EventFx(dep: 10, mot: -6, selfEsteem: -5, bond: -10);
+            party.successLabel = "참석";
+            party.failLabel = "불참";
+            party.successMessage = "올해 처음으로 연말 같다는 생각이 들었다.";
+            party.failMessage = "회비가 없어 못 간다고 했다. SNS 속 파티 사진을 한참 바라봤다.";
+
+            return new List<GameEventData> { exam1, exam2, party };
+        }
+
         // ───────── 엔딩 ─────────
 
         static EndingData E(string id, string title, string body, EndingTiming timing, int priority, bool good, Color color)

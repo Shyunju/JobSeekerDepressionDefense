@@ -1,14 +1,24 @@
 using System.Collections.Generic;
+using UnityEngine;
 
 namespace DepressionDefense
 {
-    /// <summary>시간표에 놓인 행동 하나.</summary>
+    /// <summary>시간표에 놓인 행동 하나, 또는 이벤트 블록 하나 (이벤트 블록은 고정이라 취소할 수 없다).</summary>
     public class ScheduledAction
     {
         public ActionData Action { get; }
+        public GameEventData Event { get; }
         public int StartHour { get; }
-        public int Duration => Action.durationHours;
+        public int Duration => Event != null ? Event.durationHours : Action.durationHours;
         public int EndHour => StartHour + Duration;
+
+        /// <summary>이벤트 블록인지.</summary>
+        public bool IsEvent => Event != null;
+        /// <summary>플레이어가 옮기거나 취소할 수 없는 블록인지.</summary>
+        public bool IsFixed => IsEvent;
+        public string Id => IsEvent ? "event_" + Event.id : Action.id;
+        public string DisplayName => IsEvent ? Event.title : Action.displayName;
+        public Color PlaceholderColor => IsEvent ? Event.placeholderColor : Action.category.PlaceholderColor();
 
         public ScheduledAction(ActionData action, int startHour)
         {
@@ -16,7 +26,25 @@ namespace DepressionDefense
             StartHour = startHour;
         }
 
+        public ScheduledAction(GameEventData ev)
+        {
+            Event = ev;
+            StartHour = ev.startHour;
+        }
+
         public bool Contains(int hour) => hour >= StartHour && hour < EndHour;
+    }
+
+    /// <summary>지나간 이벤트 기록 (달력 회고용).</summary>
+    public class EventRecord
+    {
+        public int Day;
+        public GameEventData Event;
+        public bool Success;
+        /// <summary>결시 등 결과 대신 적을 말 (비우면 성공/실패 이름)</summary>
+        public string ResultNote;
+
+        public string ResultLabel => !string.IsNullOrEmpty(ResultNote) ? ResultNote : Success ? Event.successLabel : Event.failLabel;
     }
 
     /// <summary>한 판의 진행 상황 (저장/불러오기 대상).</summary>
@@ -50,6 +78,28 @@ namespace DepressionDefense
         readonly Dictionary<string, int> _actionCounts = new Dictionary<string, int>();
         public IReadOnlyDictionary<string, int> ActionCounts => _actionCounts;
 
+        // ───────── 이벤트 ─────────
+
+        readonly Dictionary<string, int> _eventCounts = new Dictionary<string, int>();
+        readonly List<EventRecord> _eventHistory = new List<EventRecord>();
+        /// <summary>RandomDayOnce 이벤트가 생길 날 (새 게임 시작 때 미리 정함). 플레이어에게는 보여주지 않는다.</summary>
+        public Dictionary<string, int> PlannedEventDays { get; } = new Dictionary<string, int>();
+        public IReadOnlyList<EventRecord> EventHistory => _eventHistory;
+
+        public int GetEventCount(string id) => _eventCounts.TryGetValue(id, out var c) ? c : 0;
+
+        public void RecordEvent(EventRecord record)
+        {
+            _eventHistory.Add(record);
+        }
+
+        public void IncrementEventCount(string id)
+        {
+            _eventCounts[id] = GetEventCount(id) + 1;
+        }
+
+        public List<EventRecord> GetEventRecords(int day) => _eventHistory.FindAll(r => r.Day == day);
+
         public GameState(GameConfig config)
         {
             WakeHour = config.wakeHour;
@@ -78,6 +128,18 @@ namespace DepressionDefense
             {
                 int sum = 0;
                 foreach (var s in _schedule) sum += s.Duration;
+                return sum;
+            }
+        }
+
+        /// <summary>이벤트 블록이 차지한 시간.</summary>
+        public int EventHours
+        {
+            get
+            {
+                int sum = 0;
+                foreach (var s in _schedule)
+                    if (s.IsEvent) sum += s.Duration;
                 return sum;
             }
         }
@@ -126,8 +188,29 @@ namespace DepressionDefense
             return -1;
         }
 
-        public bool Remove(ScheduledAction item) => _schedule.Remove(item);
+        /// <summary>이벤트 블록을 놓는다. 그 시간이 비어 있지 않거나 하루 범위를 벗어나면 null.</summary>
+        public ScheduledAction PlaceEvent(GameEventData ev)
+        {
+            if (ev == null || !ev.HasTime) return null;
+            if (ev.startHour < WakeHour || ev.EndHour > SleepHour) return null;
+            for (int h = ev.startHour; h < ev.EndHour; h++)
+                if (GetAt(h) != null) return null;
+            var item = new ScheduledAction(ev);
+            _schedule.Add(item);
+            _schedule.Sort((a, b) => a.StartHour.CompareTo(b.StartHour));
+            return item;
+        }
 
-        public void ClearSchedule() => _schedule.Clear();
+        /// <summary>플레이어가 놓은 행동을 뺀다. 이벤트 블록(고정)은 뺄 수 없다.</summary>
+        public bool Remove(ScheduledAction item) => item != null && !item.IsFixed && _schedule.Remove(item);
+
+        /// <summary>플레이어가 놓은 행동을 모두 뺀다. 이벤트 블록은 남는다.</summary>
+        public void ClearSchedule() => _schedule.RemoveAll(s => !s.IsFixed);
+
+        /// <summary>이벤트 블록까지 모두 지운다 (새 아침).</summary>
+        public void ClearAll() => _schedule.Clear();
+
+        /// <summary>이벤트 블록만 지운다 (디버그로 날짜를 바꿀 때).</summary>
+        public void ClearEvents() => _schedule.RemoveAll(s => s.IsEvent);
     }
 }

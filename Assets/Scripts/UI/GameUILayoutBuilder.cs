@@ -15,6 +15,8 @@ namespace DepressionDefense
     ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Info, Phone(휴대폰: 시각 + 최신 알림)
     ///  ├─ SchedulePanel ─ Header, RemainingTime, Hint, ScrollView(시간표 08~24시), ClearButton, StartButton
     ///  ├─ LogPanel ─ Log
+    ///  ├─ CalendarPanel (비활성, 상단 바의 날짜를 클릭하면 열림)
+    ///  ├─ EventPopup (비활성, 이벤트 알림 창)
     ///  ├─ EndingPanel (비활성)
     ///  └─ DragGhost (비활성, 드래그 중 표시)
     /// </summary>
@@ -36,6 +38,8 @@ namespace DepressionDefense
             BuildCharacterPanel(ui, root);
             BuildSchedulePanel(ui, root, config);
             BuildLogPanel(ui, root);
+            BuildCalendar(ui, root, config);
+            BuildEventPopup(ui, root);
             BuildEndingPanel(ui, root);
             BuildDragGhost(ui, root);
         }
@@ -66,6 +70,7 @@ namespace DepressionDefense
             var left = UIFactory.CreateRect("Left", bar).Place(new Vector2(0, 0), new Vector2(0.16f, 1), 4);
             ui.dayText = UIFactory.CreateText("Day", left, "<b>D-30</b>", 30, TextAnchor.MiddleCenter);
             ui.dayText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 1));
+            AddCalendarButton(ui);
 
             var bank = UIFactory.CreatePanel("Bank", left, new Color(0.13f, 0.14f, 0.18f)).rectTransform;
             bank.Place(new Vector2(0, 0), new Vector2(1, 0.5f), 2);
@@ -566,6 +571,135 @@ namespace DepressionDefense
             ui.dragGhostLabel = UIFactory.CreateText("Label", rt, "", 20, TextAnchor.MiddleCenter);
             ui.dragGhostLabel.rectTransform.Stretch(4);
             ghost.gameObject.SetActive(false);
+        }
+
+        /// <summary>상단 바의 날짜(D-day) 글자를 눌러 달력을 열 수 있게 버튼을 붙인다.</summary>
+        public static Button AddCalendarButton(GameUI ui)
+        {
+            if (ui.dayText == null) return null;
+            var go = ui.dayText.gameObject;
+            var button = go.GetComponent<Button>();
+            if (button == null) button = go.AddComponent<Button>();
+            button.targetGraphic = ui.dayText;
+            ui.dayText.raycastTarget = true;
+            var colors = button.colors;
+            colors.highlightedColor = new Color(1f, 0.92f, 0.6f);
+            button.colors = colors;
+            ui.calendarButton = button;
+            return button;
+        }
+
+        /// <summary>
+        /// 달력 팝업 (12월 한 달).
+        /// CalendarPanel ─ Box/(Title, CloseButton, Weekdays/(일~토), Grid/(Day_01 ~ Day_31), Detail)
+        /// </summary>
+        public static RectTransform BuildCalendar(GameUI ui, Transform root, GameConfig config)
+        {
+            var dim = UIFactory.CreatePanel("CalendarPanel", root, new Color(0, 0, 0, 0.6f));
+            dim.rectTransform.Stretch();
+            var view = dim.gameObject.AddComponent<CalendarView>();
+
+            var box = UIFactory.CreatePanel("Box", dim.transform, PanelColor).rectTransform;
+            box.Place(new Vector2(0.2f, 0.06f), new Vector2(0.8f, 0.94f));
+
+            view.titleText = UIFactory.CreateText("Title", box, "<b>2026년 12월</b>", 30, TextAnchor.MiddleLeft);
+            view.titleText.rectTransform.Place(new Vector2(0, 0.91f), new Vector2(0.85f, 1), 14);
+
+            view.closeButton = UIFactory.CreateButton("CloseButton", box, "닫기", 22, new Color(0.4f, 0.4f, 0.46f));
+            ((RectTransform)view.closeButton.transform).Place(new Vector2(0.86f, 0.92f), new Vector2(1, 0.99f), 8);
+
+            string[] weekdays = { "일", "월", "화", "수", "목", "금", "토" };
+            var weekRow = UIFactory.CreateRect("Weekdays", box).Place(new Vector2(0, 0.86f), new Vector2(1, 0.91f), 8);
+            for (int i = 0; i < 7; i++)
+            {
+                var color = i == 0 ? new Color(1f, 0.6f, 0.6f) : i == 6 ? new Color(0.6f, 0.75f, 1f) : new Color(0.8f, 0.8f, 0.85f);
+                var t = UIFactory.CreateText("Weekday_" + i, weekRow, weekdays[i], 18, TextAnchor.MiddleCenter, color);
+                t.rectTransform.Place(new Vector2(i / 7f, 0), new Vector2((i + 1) / 7f, 1));
+            }
+
+            var grid = UIFactory.CreateRect("Grid", box).Place(new Vector2(0, 0.3f), new Vector2(1, 0.86f), 8);
+            int offset = (int)config.GetDate(1).DayOfWeek;
+            int rows = Mathf.CeilToInt((offset + config.totalDays) / 7f);
+            var cells = new List<CalendarDayCellView>();
+            for (int day = 1; day <= config.totalDays; day++)
+            {
+                int index = offset + day - 1;
+                int col = index % 7;
+                int row = index / 7;
+                var cellBg = UIFactory.CreatePanel($"Day_{day:00}", grid, new Color(0.22f, 0.23f, 0.29f));
+                cellBg.rectTransform.Place(new Vector2(col / 7f, 1f - (row + 1) / (float)rows), new Vector2((col + 1) / 7f, 1f - row / (float)rows), 3);
+                var cell = cellBg.gameObject.AddComponent<CalendarDayCellView>();
+                cell.day = day;
+                cell.background = cellBg;
+                cell.button = cellBg.gameObject.AddComponent<Button>();
+                cell.button.targetGraphic = cellBg;
+
+                var selected = UIFactory.CreatePanel("SelectedMark", cellBg.transform, new Color(1f, 0.85f, 0.4f, 0.25f));
+                selected.rectTransform.Stretch();
+                selected.raycastTarget = false;
+                selected.gameObject.SetActive(false);
+                cell.selectedMark = selected.gameObject;
+
+                var today = UIFactory.CreatePanel("TodayMark", cellBg.transform, new Color(1f, 0.85f, 0.4f));
+                today.rectTransform.anchorMin = new Vector2(0, 0);
+                today.rectTransform.anchorMax = new Vector2(1, 0);
+                today.rectTransform.offsetMin = Vector2.zero;
+                today.rectTransform.offsetMax = new Vector2(0, 5);
+                today.raycastTarget = false;
+                today.gameObject.SetActive(false);
+                cell.todayMark = today.gameObject;
+
+                var dayColor = col == 0 ? new Color(1f, 0.6f, 0.6f) : col == 6 ? new Color(0.6f, 0.75f, 1f) : Color.white;
+                cell.dayLabel = UIFactory.CreateText("DayLabel", cellBg.transform, day.ToString(), 18, TextAnchor.UpperLeft, dayColor);
+                cell.dayLabel.rectTransform.Stretch(6);
+                cell.dayLabel.raycastTarget = false;
+                cell.eventLabel = UIFactory.CreateText("EventLabel", cellBg.transform, "", 15, TextAnchor.LowerRight);
+                cell.eventLabel.rectTransform.Stretch(6);
+                cell.eventLabel.raycastTarget = false;
+                cells.Add(cell);
+            }
+            view.cells = cells.ToArray();
+
+            var detailBg = UIFactory.CreatePanel("Detail", box, new Color(0.13f, 0.14f, 0.18f)).rectTransform;
+            detailBg.Place(new Vector2(0, 0), new Vector2(1, 0.3f), 10);
+            view.detailText = UIFactory.CreateText("Text", detailBg, "", 18, TextAnchor.UpperLeft, new Color(0.9f, 0.9f, 0.93f));
+            view.detailText.rectTransform.Stretch(12);
+
+            dim.gameObject.SetActive(false);
+            ui.calendar = view;
+            return dim.rectTransform;
+        }
+
+        /// <summary>
+        /// 이벤트 알림 창.
+        /// EventPopup ─ Box/(ColorBar, Title, Subtitle, Body, ConfirmButton)
+        /// </summary>
+        public static RectTransform BuildEventPopup(GameUI ui, Transform root)
+        {
+            var dim = UIFactory.CreatePanel("EventPopup", root, new Color(0, 0, 0, 0.55f));
+            dim.rectTransform.Stretch();
+            var view = dim.gameObject.AddComponent<EventPopupView>();
+
+            var box = UIFactory.CreatePanel("Box", dim.transform, PanelColor).rectTransform;
+            box.Place(new Vector2(0.3f, 0.24f), new Vector2(0.7f, 0.76f));
+
+            view.colorBar = UIFactory.CreatePanel("ColorBar", box, new Color(0.8f, 0.45f, 0.7f));
+            view.colorBar.rectTransform.Place(new Vector2(0, 0.97f), new Vector2(1, 1));
+
+            view.subtitleText = UIFactory.CreateText("Subtitle", box, "필수 이벤트 · 12월 11일 (금)", 17, TextAnchor.LowerLeft, new Color(0.75f, 0.77f, 0.85f));
+            view.subtitleText.rectTransform.Place(new Vector2(0, 0.86f), new Vector2(1, 0.95f), 18);
+            view.titleText = UIFactory.CreateText("Title", box, "<b>이벤트</b>", 32, TextAnchor.UpperLeft);
+            view.titleText.rectTransform.Place(new Vector2(0, 0.74f), new Vector2(1, 0.87f), 18);
+            view.bodyText = UIFactory.CreateText("Body", box, "", 20, TextAnchor.UpperLeft, new Color(0.9f, 0.9f, 0.93f));
+            view.bodyText.rectTransform.Place(new Vector2(0, 0.17f), new Vector2(1, 0.74f), 18);
+
+            view.confirmButton = UIFactory.CreateButton("ConfirmButton", box, "확인", 24, new Color(0.35f, 0.55f, 0.85f), out var label);
+            ((RectTransform)view.confirmButton.transform).Place(new Vector2(0.3f, 0.03f), new Vector2(0.7f, 0.15f));
+            view.confirmLabel = label;
+
+            dim.gameObject.SetActive(false);
+            ui.eventPopup = view;
+            return dim.rectTransform;
         }
 
         static void BuildLogPanel(GameUI ui, Transform root)

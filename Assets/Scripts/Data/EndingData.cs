@@ -25,10 +25,23 @@ namespace DepressionDefense
             this.max = max;
         }
 
-        public bool IsMet(GameState s)
+        public bool IsMet(GameState s) => IsMet(s.Stats);
+
+        public bool IsMet(StatBlock stats)
         {
-            int v = s.Stats.Get(stat);
+            int v = stats.Get(stat);
             return v >= min && v <= max;
+        }
+
+        /// <summary>예: "지식 30 이상", "재력 50,000원 이상", "우울도 40 이하"</summary>
+        public string Describe()
+        {
+            bool hasMin = min > 0;
+            bool hasMax = max != int.MaxValue;
+            string name = stat.DisplayName();
+            if (hasMin && hasMax) return $"{name} {stat.FormatValue(min)}~{stat.FormatValue(max)}";
+            if (hasMax) return $"{name} {stat.FormatValue(max)} 이하";
+            return $"{name} {stat.FormatValue(min)} 이상";
         }
     }
 

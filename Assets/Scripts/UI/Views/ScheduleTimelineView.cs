@@ -107,7 +107,7 @@ namespace DepressionDefense
             foreach (var item in state.Schedule)
             {
                 var block = Instantiate(blockTemplate, blockLayer);
-                block.name = $"Block_{item.Action.id}_{item.StartHour:00}";
+                block.name = $"Block_{item.Id}_{item.StartHour:00}";
                 block.gameObject.SetActive(true);
                 PlaceInLayer((RectTransform)block.transform, item.StartHour, item.Duration);
                 block.Setup(item, onBlockClick, onRemove);

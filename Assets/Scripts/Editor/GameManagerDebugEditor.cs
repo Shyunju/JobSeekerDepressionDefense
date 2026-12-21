@@ -50,7 +50,30 @@ namespace DepressionDefense.EditorTools
                     int day = EditorGUILayout.IntSlider(new GUIContent("날짜 (일차)", "계획 중에만 바꿀 수 있어요"), state.Day, 1, cfg.totalDays);
                     if (EditorGUI.EndChangeCheck()) gm.DebugSetDay(day);
                     EditorGUILayout.LabelField(" ", $"{cfg.FormatDate(state.Day)} · D-{cfg.totalDays - state.Day}");
+
+                    // 달력 이벤트가 있는 날로 바로 가기 (그날 아침 이벤트를 다시 판정한다)
+                    if (gm.Events != null)
+                    {
+                        using (new EditorGUILayout.HorizontalScope())
+                        {
+                            EditorGUILayout.PrefixLabel("이벤트 날로");
+                            for (int d = 1; d <= cfg.totalDays; d++)
+                            {
+                                var evs = gm.Events.GetAnnouncedOn(d);
+                                if (evs.Count == 0) continue;
+                                string label = string.IsNullOrEmpty(evs[0].calendarLabel) ? evs[0].title : evs[0].calendarLabel;
+                                if (GUILayout.Button($"{d}일 {label}")) gm.DebugSetDay(d);
+                            }
+                        }
+                    }
                 }
+
+                var todayEvents = new System.Text.StringBuilder();
+                foreach (var item in state.Schedule)
+                    if (item.IsEvent) todayEvents.Append($"{item.DisplayName} {GameConfig.FormatHour(item.StartHour)}~{GameConfig.FormatHour(item.EndHour)}  ");
+                foreach (var r in state.GetEventRecords(state.Day))
+                    todayEvents.Append($"{r.Event.title}: {r.ResultLabel}  ");
+                EditorGUILayout.LabelField("오늘 이벤트", todayEvents.Length > 0 ? todayEvents.ToString() : "없음");
             }
 
             using (new EditorGUI.DisabledScope(gm.Phase == GamePhase.Ended))

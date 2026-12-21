@@ -16,6 +16,7 @@ namespace DepressionDefense
         public List<ActionData> Actions { get; private set; }
         public ActionData IdleAction { get; private set; }
         public List<EndingData> Endings { get; private set; }
+        public List<GameEventData> Events { get; private set; }
 
         public static GameDatabase Load()
         {
@@ -33,6 +34,10 @@ namespace DepressionDefense
             var endings = Resources.LoadAll<EndingData>($"{ResourceRoot}/Endings").ToList();
             if (endings.Count == 0) endings = DefaultContent.CreateEndings();
             db.Endings = endings.OrderByDescending(e => e.priority).ToList();
+
+            var events = Resources.LoadAll<GameEventData>($"{ResourceRoot}/Events").ToList();
+            if (events.Count == 0) events = DefaultContent.CreateEvents();
+            db.Events = events;
 
             return db;
         }
