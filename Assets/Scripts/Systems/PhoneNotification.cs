@@ -23,30 +23,19 @@ namespace DepressionDefense
         }
     }
 
-    /// <summary>알림 앱 종류와 문구 모음. (가상의 앱 이름 사용)</summary>
+    /// <summary>알림 앱 종류. 앱 이름은 texts.json 의 phone.app 에서 바꿀 수 있다 (가상의 앱 이름 사용).</summary>
     public static class PhoneApps
     {
-        public const string Bank = "가나은행";
-        public const string Message = "메시지";
-        public const string Mail = "메일";
-        public const string Alarm = "시계";
-        public const string Calendar = "캘린더";
+        public static string Bank => GameText.Get("phone.app.bank");
+        public static string Message => GameText.Get("phone.app.message");
+        public static string Mail => GameText.Get("phone.app.mail");
+        public static string Alarm => GameText.Get("phone.app.alarm");
+        public static string Calendar => GameText.Get("phone.app.calendar");
 
         public static readonly Color BankColor = new Color(0.2f, 0.45f, 0.95f);
         public static readonly Color MessageColor = new Color(0.3f, 0.75f, 0.35f);
         public static readonly Color MailColor = new Color(0.85f, 0.3f, 0.3f);
         public static readonly Color AlarmColor = new Color(0.95f, 0.6f, 0.2f);
         public static readonly Color CalendarColor = new Color(0.6f, 0.45f, 0.9f);
-
-        public static readonly string[] ParentMessages =
-        {
-            "밥은 잘 챙겨 먹고 있지? 무리하지 말고.",
-            "엄마는 너 믿는다. 천천히 해도 돼.",
-            "날 추워졌다. 따뜻하게 입고 다녀.",
-            "주말에 반찬 보내줄게. 힘내!",
-            "아빠가 너 요즘 어떻게 지내냐고 묻더라. 잘 지내지?",
-        };
-
-        public static string RandomParentMessage() => ParentMessages[Random.Range(0, ParentMessages.Length)];
     }
 }

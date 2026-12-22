@@ -579,16 +579,18 @@ namespace DepressionDefense
         string InvalidReason(ActionData action, int hour)
         {
             var s = _gm.State;
-            if (!_gm.IsUnlocked(action)) return $"{action.UnlockConditionLabel} 필요";
+            if (!_gm.IsUnlocked(action)) return GameText.Get("ui.invalid.locked", ("condition", action.UnlockConditionLabel));
             if (hour < s.WakeHour)
-                return hour >= s.NormalWakeHour && !string.IsNullOrEmpty(s.WakeNote) ? $"{s.WakeNote}으로 못 쓰는 시간" : "기상 전이에요";
-            if (hour + action.durationHours > s.SleepHour) return "24시를 넘겨요";
+                return hour >= s.NormalWakeHour && !string.IsNullOrEmpty(s.WakeNote)
+                    ? GameText.Get("ui.invalid.lateWake", ("note", s.WakeNote))
+                    : GameText.Get("ui.invalid.beforeWake");
+            if (hour + action.durationHours > s.SleepHour) return GameText.Get("ui.invalid.pastMidnight");
             for (int h = hour; h < hour + action.durationHours; h++)
             {
                 var other = s.GetAt(h);
-                if (other != null && other.IsEvent) return $"{other.DisplayName} 시간이에요";
+                if (other != null && other.IsEvent) return GameText.Get("ui.invalid.event", ("title", other.DisplayName));
             }
-            return "다른 일정과 겹쳐요";
+            return GameText.Get("ui.invalid.overlap");
         }
 
         // ───────────────────────── Refresh ─────────────────────────
@@ -653,20 +655,20 @@ namespace DepressionDefense
         static string StatusTags(StatBlock stats, GameConfig cfg)
         {
             var tags = new List<string>();
-            if (stats[StatType.Fullness] < cfg.hungryThreshold) tags.Add("<color=#FFC27A>배고픔</color>");
-            if (stats[StatType.Stamina] <= 20) tags.Add("<color=#FFC27A>체력 부족</color>");
-            if (stats[StatType.Bond] <= cfg.isolationThreshold) tags.Add("<color=#FF9C9C>고립</color>");
-            if (stats[StatType.SelfEsteem] <= cfg.lowSelfEsteemThreshold) tags.Add("<color=#FF9C9C>자존감 낮음</color>");
-            else if (stats[StatType.SelfEsteem] >= cfg.highSelfEsteemThreshold) tags.Add("<color=#9BE59B>자신감</color>");
+            if (stats[StatType.Fullness] < cfg.hungryThreshold) tags.Add($"<color=#FFC27A>{GameText.Get("ui.status.hungry")}</color>");
+            if (stats[StatType.Stamina] <= 20) tags.Add($"<color=#FFC27A>{GameText.Get("ui.status.lowStamina")}</color>");
+            if (stats[StatType.Bond] <= cfg.isolationThreshold) tags.Add($"<color=#FF9C9C>{GameText.Get("ui.status.isolated")}</color>");
+            if (stats[StatType.SelfEsteem] <= cfg.lowSelfEsteemThreshold) tags.Add($"<color=#FF9C9C>{GameText.Get("ui.status.lowSelfEsteem")}</color>");
+            else if (stats[StatType.SelfEsteem] >= cfg.highSelfEsteemThreshold) tags.Add($"<color=#9BE59B>{GameText.Get("ui.status.confident")}</color>");
             return tags.Count == 0 ? "" : $"\n<size=16>{string.Join(" · ", tags)}</size>";
         }
 
         static string MoodLabel(int depression)
         {
-            if (depression < 30) return "<color=#9BE59B>씩씩함</color>";
-            if (depression < 60) return "<color=#E5D99B>조금 지침</color>";
-            if (depression < 85) return "<color=#E5A77B>우울함</color>";
-            return "<color=#FF6B6B><b>위험! 잠식 직전</b></color>";
+            if (depression < 30) return $"<color=#9BE59B>{GameText.Get("ui.mood.good")}</color>";
+            if (depression < 60) return $"<color=#E5D99B>{GameText.Get("ui.mood.tired")}</color>";
+            if (depression < 85) return $"<color=#E5A77B>{GameText.Get("ui.mood.depressed")}</color>";
+            return $"<color=#FF6B6B><b>{GameText.Get("ui.mood.danger")}</b></color>";
         }
 
         void ShowNotification(PhoneNotification n)

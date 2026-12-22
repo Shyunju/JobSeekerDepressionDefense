@@ -64,7 +64,7 @@ namespace DepressionDefense
             var result = new ActionResult();
             var before = state.Stats.Clone();
             AddDepression(state, _cfg.cannotAffordDepressionPenalty);
-            result.Logs.Add($"돈이 부족해서 {Josa.EulReul(action.displayName)} 하지 못했다… ({state.Stats.DiffFrom(before)})");
+            result.Logs.Add(GameText.Get("action.cannotAfford", ("action", action.displayName), ("diff", state.Stats.DiffFrom(before))));
             return result;
         }
 
@@ -78,12 +78,12 @@ namespace DepressionDefense
             if (stats[StatType.Fullness] < _cfg.hungryThreshold)
             {
                 int d = AddDepression(state, _cfg.hungryDepressionPerHour);
-                result.Logs.Add($"배가 고파서 기분이 가라앉는다. (우울 +{d})");
+                result.Logs.Add(GameText.Get("hourly.hungry", ("amount", d)));
             }
             if (stats[StatType.Fullness] <= 0)
             {
                 stats.Add(StatType.Stamina, -_cfg.starvingStaminaPerHour);
-                result.Logs.Add($"너무 굶었다. 몸에 힘이 없다. (체력 -{_cfg.starvingStaminaPerHour})");
+                result.Logs.Add(GameText.Get("hourly.starving", ("amount", _cfg.starvingStaminaPerHour)));
             }
 
             CheckCollapse(state, result);
@@ -108,14 +108,14 @@ namespace DepressionDefense
                 state.CareerHoursToday += action.durationHours;
             if (action.enablesFreshMorning)
                 state.FreshMorningActionDone = true;
-            if (action.id != DefaultContent.IdleActionId)
+            if (action.id != GameDatabase.IdleActionId)
                 state.IncrementActionCount(action.id);
 
             result.Performed = true;
             result.MoneyDelta = stats[StatType.Money] - before[StatType.Money];
 
             string flavor = action.RandomFlavor();
-            result.Logs.Add($"[{action.displayName}] {(flavor ?? action.description)}  ({stats.DiffFrom(before)})");
+            result.Logs.Add(GameText.Get("action.done", ("action", action.displayName), ("text", flavor ?? action.description), ("diff", stats.DiffFrom(before))));
 
             CheckCollapse(state, result);
             return result;
@@ -143,20 +143,20 @@ namespace DepressionDefense
             result.Performed = success;
             result.MoneyDelta = stats[StatType.Money] - before[StatType.Money];
             string message = success ? ev.successMessage : ev.failMessage;
-            string diff = stats.DiffFrom(before);
-            result.Logs.Add($"<b>[{GameEventData.TitleWithResult(ev.title, record.ResultLabel)}]</b> {message}{(string.IsNullOrEmpty(diff) ? "" : $"  ({diff})")}");
+            result.Logs.Add(GameText.Get("event.result", ("title", GameEventData.TitleWithResult(ev.title, record.ResultLabel)),
+                ("message", message), ("diff", stats.DiffFrom(before))));
 
             // 특수 효과 (감기 몸살: 늦잠, 수면 회복 감소)
             if (success && ev.lateWakeHours > 0)
             {
-                int delayed = state.DelayWake(ev.lateWakeHours, _cfg.latestWakeHour, ev.calendarLabel);
+                int delayed = state.DelayWake(ev.lateWakeHours, _cfg.latestWakeHour, string.IsNullOrEmpty(ev.calendarLabel) ? ev.title : ev.calendarLabel);
                 if (delayed > 0)
-                    result.Logs.Add($"{delayed}시간 더 누워 있었다. 오늘은 {GameConfig.FormatHour(state.WakeHour)}에 일어났다.");
+                    result.Logs.Add(GameText.Get("event.lateWake", ("hours", delayed), ("time", GameConfig.FormatHour(state.WakeHour))));
             }
             if (success && ev.sleepRecoveryMultiplier < 1f)
             {
                 state.SleepRecoveryMultiplier = Mathf.Min(state.SleepRecoveryMultiplier, ev.sleepRecoveryMultiplier);
-                result.Logs.Add($"오늘 밤에는 푹 자지 못할 것 같다. (수면 회복 {Mathf.RoundToInt(state.SleepRecoveryMultiplier * 100)}%)");
+                result.Logs.Add(GameText.Get("event.poorSleepAhead", ("percent", Mathf.RoundToInt(state.SleepRecoveryMultiplier * 100))));
             }
 
             CheckCollapse(state, result);
@@ -168,7 +168,7 @@ namespace DepressionDefense
             if (state.Stats[StatType.Stamina] > 0) return;
             int d = AddDepression(state, _cfg.collapseDepressionPenalty);
             result.Collapsed = true;
-            result.Logs.Add($"체력이 바닥나 쓰러졌다. 남은 일정은 취소된다. (우울 +{d})");
+            result.Logs.Add(GameText.Get("collapse", ("amount", d)));
         }
 
         public class WakeResult
@@ -177,8 +177,8 @@ namespace DepressionDefense
             /// <summary>늦잠 시간 (0이면 늦잠 아님)</summary>
             public int LateHours;
             public bool FreshMorning;
-            /// <summary>시간표 막힌 칸에 표시할 설명 (예: "늦잠 (몸살 · 불면)")</summary>
-            public string Note = "";
+            /// <summary>늦잠 이유 (예: 몸살, 불면). 시간표에는 "늦잠 (몸살 · 불면)" 처럼 표시된다.</summary>
+            public readonly List<string> Reasons = new List<string>();
             public readonly List<string> Logs = new List<string>();
         }
 
@@ -191,39 +191,37 @@ namespace DepressionDefense
         {
             var result = new WakeResult();
             var stats = state.Stats;
-            var reasons = new List<string>();
 
             if (stats[StatType.Stamina] <= _cfg.sickLateStaminaThreshold)
             {
                 result.LateHours += _cfg.sickLateHours;
-                reasons.Add("몸살");
-                result.Logs.Add("몸이 무거워 일어나지 못했다…");
+                result.Reasons.Add(GameText.Get("wake.sickReason"));
+                result.Logs.Add(GameText.Get("wake.sickLog"));
             }
 
             int dep = stats[StatType.Depression];
             if (_cfg.severeInsomniaEnabled && dep >= _cfg.severeInsomniaDepressionThreshold)
             {
                 result.LateHours += _cfg.severeInsomniaLateHours;
-                reasons.Add("심한 불면");
-                result.Logs.Add("새벽 4시까지 천장만 봤다.");
+                result.Reasons.Add(GameText.Get("wake.severeInsomniaReason"));
+                result.Logs.Add(GameText.Get("wake.severeInsomniaLog"));
             }
             else if (dep >= _cfg.insomniaDepressionThreshold)
             {
                 result.LateHours += _cfg.insomniaLateHours;
-                reasons.Add("불면");
-                result.Logs.Add("밤새 뒤척이다 늦게 잠들었다.");
+                result.Reasons.Add(GameText.Get("wake.insomniaReason"));
+                result.Logs.Add(GameText.Get("wake.insomniaLog"));
             }
 
             if (result.LateHours > 0)
             {
                 result.WakeHour = Mathf.Min(_cfg.wakeHour + result.LateHours, Mathf.Max(_cfg.wakeHour, _cfg.latestWakeHour));
-                result.Note = $"늦잠 ({string.Join(" · ", reasons)})";
             }
             else if (state.FreshMorningActionDone && dep <= _cfg.freshMorningMaxDepression)
             {
                 result.WakeHour = Mathf.Clamp(_cfg.freshMorningWakeHour, _cfg.timelineFirstHour, _cfg.wakeHour);
                 result.FreshMorning = result.WakeHour < _cfg.wakeHour;
-                if (result.FreshMorning) result.Logs.Add("알람보다 먼저 눈이 떠졌다. 개운하다!");
+                if (result.FreshMorning) result.Logs.Add(GameText.Get("wake.freshLog"));
             }
             else
             {
@@ -260,18 +258,18 @@ namespace DepressionDefense
                 stats.Set(StatType.Money, 0);
                 AddDepression(state, _cfg.brokeDepressionPenalty);
                 night.Broke = true;
-                night.Logs.Add("생활비가 부족하다. 통장 잔고를 보니 한숨이 나온다.");
+                night.Logs.Add(GameText.Get("night.broke"));
             }
 
             int recovery = _cfg.sleepStaminaRecovery + state.PendingSleepBonus;
             if (state.SleepRecoveryMultiplier < 1f)
             {
                 recovery = Mathf.RoundToInt(recovery * state.SleepRecoveryMultiplier);
-                night.Logs.Add("몸이 아파서 자다 깨다를 반복했다. (수면 회복 감소)");
+                night.Logs.Add(GameText.Get("night.poorSleep"));
             }
             else if (state.PendingSleepBonus > 0)
             {
-                night.Logs.Add("몸이 적당히 피곤해서 푹 잤다.");
+                night.Logs.Add(GameText.Get("night.goodSleep"));
             }
             stats.Add(StatType.Stamina, recovery);
             state.PendingSleepBonus = 0;
@@ -286,18 +284,18 @@ namespace DepressionDefense
             {
                 AddDepression(state, _cfg.isolationDepression);
                 night.Isolated = true;
-                night.Logs.Add("하루 종일 아무와도 이야기하지 않았다. 세상에 혼자인 것 같다. (고립)");
+                night.Logs.Add(GameText.Get("night.isolated"));
             }
 
             // 자존감: 그날 취업 준비를 한 시간도 안 했으면 죄책감
             if (state.CareerHoursToday == 0)
             {
                 stats.Add(StatType.SelfEsteem, -_cfg.noCareerSelfEsteemPenalty);
-                night.Logs.Add("오늘은 취업 준비를 하나도 못 했다. 괜히 마음이 무겁다.");
+                night.Logs.Add(GameText.Get("night.noCareer"));
             }
             state.CareerHoursToday = 0;
 
-            night.Logs.Add($"── {_cfg.FormatDate(state.Day)} 밤: 잠자리에 들었다. ({stats.DiffFrom(before)})");
+            night.Logs.Add(GameText.Get("night.summary", ("date", _cfg.FormatDate(state.Day)), ("diff", stats.DiffFrom(before))));
             return night;
         }
     }

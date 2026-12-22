@@ -44,7 +44,7 @@ namespace DepressionDefense
         {
             Item = null;
             if (label != null)
-                label.text = $"<b>{text}</b>  <size=16>{GameConfig.FormatHour(startHour)}~{GameConfig.FormatHour(startHour + hours)} · {hours}시간 · 사용 불가</size>";
+                label.text = $"<b>{text}</b>  <size=16>{GameConfig.FormatHour(startHour)}~{GameConfig.FormatHour(startHour + hours)} · {hours}시간 · {GameText.Get("ui.timeline.lateBlock")}</size>";
             if (autoColor && background != null) background.color = color;
             if (button != null) button.enabled = false;
             SetRemoveVisible(false);

@@ -32,6 +32,11 @@ namespace DepressionDefense.EditorTools
             var state = gm.State;
             var cfg = gm.Config;
 
+            // JSON(행동, 이벤트, 엔딩, 문구)을 고친 뒤 Play 를 멈추지 않고 바로 확인
+            if (GUILayout.Button(new GUIContent("JSON 다시 불러오기",
+                    "Resources/DepressionDefense/Data 의 JSON 을 다시 읽는다. 문구와 수치는 바로 바뀌고, 새로 추가한 행동은 Play 를 다시 시작해야 나타난다.")))
+                gm.DebugReloadData();
+
             // 진행 상황
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {

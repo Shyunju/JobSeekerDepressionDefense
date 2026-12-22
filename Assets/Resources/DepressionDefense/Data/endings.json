@@ -1,0 +1,73 @@
+{
+  "endings": [
+    {
+      "id": "swallowed",
+      "title": "우울에 잠식되다",
+      "body": "어느 날부터 침대에서 일어날 수 없었다.\n노트북은 먼지가 쌓여갔다.\n\n…괜찮아요. 쉬어가도 돼요. 다시 시작할 수 있어요.",
+      "timing": "즉시",
+      "priority": 100,
+      "good": false,
+      "color": "#1F1F33",
+      "condition": "우울 >= 100"
+    },
+    {
+      "id": "dream_company",
+      "title": "꿈의 게임사 합격",
+      "body": "모두가 아는 그 게임사에서 연락이 왔다.\n\"함께 일하게 되어 기쁩니다.\"\n버텨온 날들이 전부 의미가 있었다.",
+      "timing": "최종",
+      "priority": 50,
+      "good": true,
+      "color": "#F2CC4C",
+      "condition": "개발력 >= 80, 포트폴리오 >= 80, 서류 >= 80, 우울 <= 40, 자존감 >= 60"
+    },
+    {
+      "id": "mid_company",
+      "title": "게임 회사 합격",
+      "body": "작지만 단단한 게임 회사에 합격했다.\n첫 출근 날, 사원증을 몇 번이고 다시 봤다.",
+      "timing": "최종",
+      "priority": 40,
+      "good": true,
+      "color": "#8CCC80",
+      "condition": "개발력 >= 60, 포트폴리오 >= 50, 서류 >= 50, 우울 <= 70"
+    },
+    {
+      "id": "indie",
+      "title": "인디 개발자의 길",
+      "body": "취업 대신 만들던 게임을 스토어에 올렸다.\n리뷰 하나가 달렸다. \"재밌어요!\"\n그걸로 충분했다. 아직은.",
+      "timing": "최종",
+      "priority": 30,
+      "good": true,
+      "color": "#9980D9",
+      "condition": "개발력 >= 50, 포트폴리오 >= 70, 서류 <= 49"
+    },
+    {
+      "id": "burnout",
+      "title": "번아웃",
+      "body": "실력은 늘었지만, 아무것도 느껴지지 않았다.\n이게 내가 원하던 건가?",
+      "timing": "최종",
+      "priority": 20,
+      "good": false,
+      "color": "#735959",
+      "condition": "개발력 >= 60, 우울 >= 71"
+    },
+    {
+      "id": "slow_life",
+      "title": "쉬어가는 청춘",
+      "body": "취업은 아직이다. 하지만 마음은 꽤 건강하고, 곁에 사람들이 있다.\n조급해하지 않기로 했다. 내 속도로 가면 된다.",
+      "timing": "최종",
+      "priority": 10,
+      "good": false,
+      "color": "#80BFD9",
+      "condition": "우울 <= 30, 유대감 >= 60"
+    },
+    {
+      "id": "retry",
+      "title": "다시, 내년 봄",
+      "body": "이번 시즌은 아쉽게 끝났다.\n그래도 작년의 나보다는 확실히 성장했다.\n다음엔 꼭.",
+      "timing": "최종",
+      "priority": 0,
+      "good": false,
+      "color": "#8C8C99"
+    }
+  ]
+}

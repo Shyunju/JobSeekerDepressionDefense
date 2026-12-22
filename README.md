@@ -16,8 +16,26 @@
    - 씬에 UI가 없어도 Play하면 실행 중에 기본 UI가 만들어진다.
    - **씬 UI 자동 업데이트:** 코드가 바뀌어 씬의 UI가 예전 구성이 되면, 스크립트 컴파일 후·씬을 열 때·Play 직전에 예전 구성인 패널만 새로 만들어 씬에 넣고 저장한다. 씬에 없는 행동 버튼도 만들어 넣는다. Ctrl+Z로 되돌릴 수 있고, 메뉴 `씬 UI 자동 업데이트`로 끄고 켤 수 있다.
 3. **Play**를 누른다.
-4. (선택) 메뉴 `Tools > 취준생 우울증 디펜스 > 기본 데이터 에셋 생성`을 실행한다.
-   `Assets/Resources/DepressionDefense/`에 행동·엔딩·설정 에셋이 만들어지고, 그 뒤로는 인스펙터에서 수치를 조정할 수 있다.
+4. (선택) 메뉴 `Tools > 취준생 우울증 디펜스 > 게임 설정 에셋 생성 (GameConfig)`을 실행하면 밸런스 수치(시작 스탯, 기상 조건 등)를 인스펙터에서 조정할 수 있다.
+
+## 데이터 (JSON)
+행동, 이벤트, 엔딩, 로그·알림 문구는 `Assets/Resources/DepressionDefense/Data/`의 JSON 파일에서 관리한다. Play를 시작하면 JSON을 읽어 ScriptableObject로 만들어 쓴다.
+
+| 파일 | 내용 |
+|---|---|
+| `actions.json` | 행동: 이름, 카테고리, 시간, 설명, 효과, 해금 재력, 행동 후 로그 멘트(`logs`, 무작위). `idle`은 빈 시간의 멍때리기 |
+| `events.json` | 이벤트: 제목, 설명, 발생 방식, 예고·발생 메시지, 시간, 판정 조건, 성공/실패 효과와 멘트, 결시 안내 |
+| `endings.json` | 엔딩: 제목, 본문, 판정 시점, 우선순위, 조건 |
+| `texts.json` | 시스템 문구: 하루 시작, 배고픔, 쓰러짐, 기상, 밤 처리, 휴대폰 알림, 이벤트 알림 창, 기분 표시, 배치 불가 사유 |
+
+쓰는 법
+- 효과: `"effects": "우울 +4, 의욕 -6, 재력 -50,000"` (스탯 이름은 우울도/우울/Depression 모두 가능)
+- 조건: `"condition": "지식 >= 30, 우울 <= 40"`, `"재력 < 50000"` (`>=`, `<=`, `>`, `<`, `=`)
+- 종류: 카테고리 `취업 준비/휴식/생활`, 이벤트 `돌발/시즌/필수`, 발생 `날짜 고정/매일 확률/무작위 하루`, 판정 `시작/끝`, 엔딩 `즉시/최종`
+- texts.json: `{amount}` 같은 자리에는 코드가 값을 넣는다. `[ "문장1", "문장2" ]` 배열은 무작위로 하나. `을(를)`, `이(가)`, `은(는)`, `과(와)`, `으로(로)`는 앞 글자에 맞게 자동으로 바뀐다.
+- 쉼표 빠뜨림, 모르는 스탯 이름, 오타 난 항목 이름은 Play할 때 콘솔에 "몇 번째 항목의 무엇이 틀렸는지" 경고가 뜨고, 그 부분만 건너뛴다. 문법 오류는 몇 번째 줄인지 알려준다.
+- Play 중에 JSON을 고친 뒤 디버그 인스펙터의 `JSON 다시 불러오기`를 누르면 바로 반영된다 (새로 추가한 행동은 Play를 다시 시작해야 버튼이 생긴다).
+- 화면 버튼 이름 같은 짧은 UI 글자는 코드(`GameUILayoutBuilder`)에 남아 있다.
 
 ## 테스트 (디버그 인스펙터)
 - Play 중에 Hierarchy의 `GameManager`를 선택하면(메뉴 `디버그: GameManager 선택`) 인스펙터 아래에 주인공 스탯 11개가 나온다. 슬라이더나 숫자 칸으로 바꾸면 화면에 바로 반영된다.
@@ -50,21 +68,22 @@
 - 시간표: `ScheduleTimelineView`(스크롤 뷰). 시간 줄은 `ScheduleHourRowView`, 행동 블록은 `BlockTemplate`(`ScheduleBlockView`)을 복제해서 만든다. 블록 모양을 바꾸려면 `BlockTemplate`을 꾸미면 된다. `Row Height`로 한 시간의 높이를 정한다.
 - 휴대폰: `PhoneView`(CharacterPanel > Phone). 상태 표시줄(시각·날짜)과 알림 카드(앱 아이콘, 앱 이름, 시각, 제목, 내용).
 - 이벤트 알림 창: `EventPopup`(평소 비활성, `EventPopupView`). 달력: `CalendarPanel`(평소 비활성, `CalendarView`, 날짜 칸은 `CalendarDayCellView`).
-- 이벤트 데이터: `GameEventData`(ScriptableObject). `기본 데이터 에셋 생성`을 실행하면 `Resources/DepressionDefense/Events/`에 만들어진다.
+- 이벤트 데이터: `events.json` → 실행 시 `GameEventData`(ScriptableObject)로 변환.
 - 엔딩: `EndingPanel`(평소 비활성).
 - 한글 폰트: 편집 화면에서는 Unity 기본 폰트로 표시된다. 실행 시에는 GameUI의 `Korean Font`(비어 있으면 맑은 고딕)로 바뀐다.
 
 ## 구조
 ```
 Assets/Scripts
-├─ Core/     StatType, StatBlock(스탯 보관·제한), Josa(을/를 처리)
-├─ Data/     ActionData, EndingData, GameConfig (ScriptableObject), DefaultContent(기본값)
+├─ Core/     StatType, StatBlock(스탯 보관·제한), Josa(조사 자동 선택), GameText(texts.json 문구)
+├─ Data/     ActionData, EndingData, GameEventData, GameConfig (ScriptableObject)
+│  └─ Json/  MiniJson(JSON 파서), ContentParser(효과·조건 글자 해석), ContentLoader(JSON → ScriptableObject)
 ├─ Systems/  GameManager(흐름), GameState(진행 상황·시간표), ActionResolver(규칙), GameDatabase(로딩),
 │            PhoneNotification(휴대폰 알림)
 ├─ UI/       GameUI(메인 화면), GameUILayoutBuilder(기본 레이아웃), UIFactory(도형 생성 헬퍼)
 │  └─ Views/ StatView, ActionButtonView, ActionCategoryTabView, ActionCategorySectionView,
 │            ScheduleTimelineView, ScheduleHourRowView, ScheduleBlockView, PhoneView, EndingPanelView
-└─ Editor/   ContentAssetGenerator(기본 에셋 생성 메뉴), SceneSetupMenu(씬 구성 메뉴)
+└─ Editor/   ContentAssetGenerator(GameConfig 에셋 생성), SceneSetupMenu(씬 구성 메뉴), GameManagerDebugEditor(디버그 인스펙터)
 ```
 
 한글 텍스트는 OS 폰트(맑은 고딕)를 동적으로 불러와 표시한다. 정식 아트를 적용할 때 TextMeshPro와 한글 폰트 에셋으로 바꿀 예정이다.

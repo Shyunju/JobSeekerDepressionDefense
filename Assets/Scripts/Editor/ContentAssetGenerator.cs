@@ -5,49 +5,42 @@ using UnityEngine;
 namespace DepressionDefense.EditorTools
 {
     /// <summary>
-    /// DefaultContent 의 기본 데이터를 ScriptableObject 에셋으로 만들어
-    /// 인스펙터에서 밸런스를 조정할 수 있게 한다. 이미 있는 에셋은 덮어쓰지 않는다.
+    /// 밸런스 수치(GameConfig)를 에셋으로 만들어 인스펙터에서 조정할 수 있게 한다.
+    /// 행동·이벤트·엔딩·문구는 Resources/DepressionDefense/Data/ 의 JSON 파일에서 관리한다.
     /// </summary>
     public static class ContentAssetGenerator
     {
         const string Root = "Assets/Resources/" + GameDatabase.ResourceRoot;
 
-        [MenuItem("Tools/취준생 우울증 디펜스/기본 데이터 에셋 생성")]
+        [MenuItem("Tools/취준생 우울증 디펜스/게임 설정 에셋 생성 (GameConfig)")]
         public static void Generate()
         {
-            Directory.CreateDirectory(Root + "/Actions");
-            Directory.CreateDirectory(Root + "/Endings");
-            Directory.CreateDirectory(Root + "/Events");
+            Directory.CreateDirectory(Root);
             AssetDatabase.Refresh();
-
-            int created = 0;
-            created += CreateIfMissing(GameConfig.CreateDefault(), $"{Root}/GameConfig.asset");
-
-            foreach (var a in DefaultContent.CreateActions())
-                created += CreateIfMissing(a, $"{Root}/Actions/Action_{a.id}.asset");
-            var idle = DefaultContent.CreateIdleAction();
-            created += CreateIfMissing(idle, $"{Root}/Actions/Action_{idle.id}.asset");
-
-            foreach (var e in DefaultContent.CreateEndings())
-                created += CreateIfMissing(e, $"{Root}/Endings/Ending_{e.id}.asset");
-
-            foreach (var ev in DefaultContent.CreateEvents())
-                created += CreateIfMissing(ev, $"{Root}/Events/Event_{ev.id}.asset");
-
+            string path = $"{Root}/GameConfig.asset";
+            if (AssetDatabase.LoadAssetAtPath<GameConfig>(path) != null)
+            {
+                Debug.Log($"[DepressionDefense] 이미 있어요 → {path}");
+                Selection.activeObject = AssetDatabase.LoadAssetAtPath<GameConfig>(path);
+                return;
+            }
+            var config = GameConfig.CreateDefault();
+            AssetDatabase.CreateAsset(config, path);
             AssetDatabase.SaveAssets();
-            AssetDatabase.Refresh();
-            Debug.Log($"[DepressionDefense] 에셋 {created}개 생성 완료 → {Root}");
+            Selection.activeObject = config;
+            Debug.Log($"[DepressionDefense] GameConfig 에셋 생성 → {path}");
         }
 
-        static int CreateIfMissing(ScriptableObject obj, string path)
+        [MenuItem("Tools/취준생 우울증 디펜스/데이터 폴더 열기 (JSON)")]
+        public static void RevealDataFolder()
         {
-            if (AssetDatabase.LoadAssetAtPath<ScriptableObject>(path) != null)
+            var asset = AssetDatabase.LoadAssetAtPath<Object>($"{Root}/Data");
+            if (asset != null)
             {
-                Object.DestroyImmediate(obj);
-                return 0;
+                Selection.activeObject = asset;
+                EditorGUIUtility.PingObject(asset);
             }
-            AssetDatabase.CreateAsset(obj, path);
-            return 1;
+            else Debug.LogWarning($"[DepressionDefense] {Root}/Data 폴더가 없어요.");
         }
     }
 }

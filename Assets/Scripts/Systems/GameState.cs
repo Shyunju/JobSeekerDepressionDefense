@@ -59,8 +59,11 @@ namespace DepressionDefense
         public int SleepHour { get; set; }
         /// <summary>기상 이벤트가 없을 때의 기상 시각 (09시). 이보다 늦게 일어나면 늦잠이다.</summary>
         public int NormalWakeHour { get; set; }
-        /// <summary>오늘 아침의 기상 이벤트 설명 (예: "늦잠 (몸살)"). 시간표의 막힌 칸에 표시된다. 없으면 빈 문자열.</summary>
-        public string WakeNote { get; set; } = "";
+        /// <summary>오늘 늦잠의 이유 (예: 몸살, 불면, 감기). 새 아침마다 다시 정해진다.</summary>
+        public List<string> WakeReasons { get; } = new List<string>();
+
+        /// <summary>오늘 아침의 늦잠 설명 (예: "늦잠 (몸살 · 감기)"). 시간표의 막힌 칸에 표시된다. 늦잠이 아니면 빈 문자열.</summary>
+        public string WakeNote => WakeReasons.Count == 0 ? "" : GameText.Get("wake.lateNote", ("reasons", string.Join(" · ", WakeReasons)));
 
         /// <summary>오늘 상쾌한 아침 조건이 되는 행동(운동, 일기)을 했는지. 다음 날 아침 판정 후 초기화된다.</summary>
         public bool FreshMorningActionDone { get; set; }
@@ -120,9 +123,7 @@ namespace DepressionDefense
             int delayed = target - WakeHour;
             WakeHour = target;
 
-            if (string.IsNullOrEmpty(WakeNote)) WakeNote = $"늦잠 ({reason})";
-            else if (WakeNote.EndsWith(")")) WakeNote = $"{WakeNote.Substring(0, WakeNote.Length - 1)} · {reason})";
-            else WakeNote = $"{WakeNote} · {reason}";
+            if (!string.IsNullOrEmpty(reason)) WakeReasons.Add(reason);
 
             // 새 기상 시각보다 이른 칸에 놓인 행동은 뺀다 (이벤트 블록은 그대로)
             _schedule.RemoveAll(s => !s.IsFixed && s.StartHour < WakeHour);

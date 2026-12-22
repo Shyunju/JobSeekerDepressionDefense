@@ -100,7 +100,7 @@ namespace DepressionDefense
                     bool available = row.hour >= state.WakeHour && row.hour < state.SleepHour;
                     // 원래 기상 시각 이후인데 막힌 칸은 늦잠 때문 → 이유 표시
                     bool lateBlocked = row.hour >= state.NormalWakeHour && row.hour < state.WakeHour;
-                    string reason = lateBlocked && !string.IsNullOrEmpty(state.WakeNote) ? state.WakeNote : "기상 전";
+                    string reason = lateBlocked && !string.IsNullOrEmpty(state.WakeNote) ? state.WakeNote : GameText.Get("ui.timeline.beforeWake");
                     row.SetState(available, row.hour < state.WakeHour ? reason : "");
                 }
 
