@@ -202,12 +202,15 @@ namespace DepressionDefense
             if (v != 0) list.Add(new StatDelta(t, v));
         }
 
-        /// <summary>효과: 우울, 의욕, 재력, 개발력, 서류, 자존감, 유대감</summary>
-        static List<StatDelta> EventFx(int dep = 0, int mot = 0, int money = 0, int dev = 0, int documents = 0, int selfEsteem = 0, int bond = 0)
+        /// <summary>효과: 우울, 의욕, 재력, 개발력, 서류, 자존감, 유대감, 포만, 체력</summary>
+        static List<StatDelta> EventFx(int dep = 0, int mot = 0, int money = 0, int dev = 0, int documents = 0, int selfEsteem = 0, int bond = 0,
+            int full = 0, int sta = 0)
         {
             var list = new List<StatDelta>();
             AddFx(list, StatType.Depression, dep);
             AddFx(list, StatType.Motivation, mot);
+            AddFx(list, StatType.Fullness, full);
+            AddFx(list, StatType.Stamina, sta);
             AddFx(list, StatType.Money, money);
             AddFx(list, StatType.DevSkill, dev);
             AddFx(list, StatType.Documents, documents);
@@ -262,7 +265,102 @@ namespace DepressionDefense
             party.successMessage = "올해 처음으로 연말 같다는 생각이 들었다.";
             party.failMessage = "회비가 없어 못 간다고 했다. SNS 속 파티 사진을 한참 바라봤다.";
 
-            return new List<GameEventData> { exam1, exam2, party };
+            // ── 돌발 이벤트 ──
+
+            var birthday = Ev("friend_birthday", "친구 생일", GameEventKind.Random, "생일", new Color(0.95f, 0.55f, 0.72f),
+                "오늘은 친구 생일이다. 선물과 케이크값으로 30,000원이 있어야 축하하러 갈 수 있다. (시간은 쓰지 않는다)");
+            birthday.occurrence = EventOccurrence.DailyChance;
+            birthday.dailyChance = 0.10f;
+            birthday.maxOccurrences = 3;
+            birthday.latestDay = 31;
+            birthday.startSender = "친구";
+            birthday.startMessage = "오늘 내 생일인 거 알지? 얼굴 좀 보자~";
+            birthday.conditions.Add(new StatCondition(StatType.Money, 30000));
+            birthday.successEffects = EventFx(dep: -8, mot: 5, money: -30000, selfEsteem: 3, bond: 10);
+            birthday.failEffects = EventFx(dep: 6, mot: -4, selfEsteem: -3, bond: -8);
+            birthday.successLabel = "축하함";
+            birthday.failLabel = "못 감";
+            birthday.successMessage = "케이크에 초를 꽂으며 오랜만에 크게 웃었다.";
+            birthday.failMessage = "축하 메시지만 보냈다. 지갑 사정이 미안했다.";
+
+            var friendPass = Ev("friend_pass", "친구의 합격 소식", GameEventKind.Random, "합격 소식", new Color(0.55f, 0.7f, 0.95f),
+                "친구가 먼저 취업에 성공했다. 유대감이 60 이상이면 진심으로 축하해 줄 여유가 있다.");
+            friendPass.occurrence = EventOccurrence.RandomDayOnce;
+            friendPass.earliestDay = 5;
+            friendPass.latestDay = 28;
+            friendPass.startSender = "대학 동기 단톡방";
+            friendPass.startMessage = "[합격 인증] 나 드디어 최종 합격했다!! 다들 고마워 ㅠㅠ";
+            friendPass.conditions.Add(new StatCondition(StatType.Bond, 60));
+            friendPass.successEffects = EventFx(dep: 2, mot: 3, selfEsteem: -5);
+            friendPass.failEffects = EventFx(dep: 5, selfEsteem: -5);
+            friendPass.successLabel = "진심으로 축하";
+            friendPass.failLabel = "씁쓸함";
+            friendPass.successMessage = "축하 전화를 걸었다. 나도 곧 그럴 수 있을 것 같았다.";
+            friendPass.failMessage = "축하한다고 쓰고 한참 화면을 꺼두었다.";
+
+            var comment = Ev("portfolio_comment", "포트폴리오 칭찬 댓글", GameEventKind.Random, "칭찬 댓글", new Color(0.45f, 0.82f, 0.6f),
+                "포트폴리오 완성도가 50 이상이 되면 가끔 생긴다.");
+            comment.occurrence = EventOccurrence.DailyChance;
+            comment.dailyChance = 0.10f;
+            comment.maxOccurrences = 1;
+            comment.latestDay = 31;
+            comment.triggerConditions.Add(new StatCondition(StatType.Portfolio, 50));
+            comment.successEffects = EventFx(dep: -3, mot: 5, selfEsteem: 5);
+            comment.successLabel = "";
+            comment.successMessage = "올려둔 플레이 영상에 댓글이 달렸다. '이거 혼자 만드신 거예요? 대단해요!'";
+
+            var parentCall = Ev("parent_call", "부모님의 전화", GameEventKind.Random, "엄마 전화", new Color(0.95f, 0.75f, 0.45f),
+                "엄마에게서 전화가 왔다. 통장 잔고가 50,000원보다 적으면 용돈을 보내 주시고, 넉넉하면 잔소리를 듣는다.");
+            parentCall.occurrence = EventOccurrence.RandomDayOnce;
+            parentCall.earliestDay = 3;
+            parentCall.latestDay = 28;
+            parentCall.conditions.Add(new StatCondition(StatType.Money, 0, 49999));
+            parentCall.successEffects = EventFx(dep: -3, money: 100000);
+            parentCall.failEffects = EventFx(dep: 4, mot: -2);
+            parentCall.successLabel = "용돈";
+            parentCall.failLabel = "잔소리";
+            parentCall.successMessage = "\"밥은 잘 챙겨 먹니? 조금 보냈다.\"";
+            parentCall.failMessage = "\"그래서 취업은 언제 하니?\"";
+
+            var cover = Ev("parttime_cover", "알바 대타 요청", GameEventKind.Random, "알바 대타", new Color(0.85f, 0.6f, 0.3f),
+                "알바 사장님의 급한 대타 요청. 거절할 수 없다. 18~22시에 일하고, 효과는 '알바하기'와 같다. 체력이 낮으면 쓰러질 수 있다.");
+            cover.occurrence = EventOccurrence.RandomDayOnce;
+            cover.earliestDay = 3;
+            cover.latestDay = 28;
+            cover.startSender = "사장님";
+            cover.startMessage = "오늘 저녁만 좀 부탁해… 정말 급해서 그래.";
+            cover.startHour = 18;
+            cover.durationHours = 4;
+            cover.successEffects = EventFx(dep: 5, mot: -5, money: 60000, bond: 2, full: -5, sta: -20);
+            cover.successLabel = "근무 완료";
+            cover.failLabel = "중도 포기";
+            cover.successMessage = "정신없이 일하다 보니 마감 시간이었다. 사장님이 고맙다며 웃었다.";
+            cover.failMessage = "일하다 쓰러졌다. 사장님께 너무 죄송하다.";
+
+            var cold = Ev("cold", "감기 몸살", GameEventKind.Random, "감기", new Color(0.6f, 0.75f, 0.8f),
+                "체력이 바닥나 감기에 걸렸다. 1시간 늦게 일어나고, 오늘 밤 수면 체력 회복이 절반이 된다.");
+            cold.occurrence = EventOccurrence.DailyChance;
+            cold.dailyChance = 0.30f;
+            cold.maxOccurrences = 99;
+            cold.cooldownDays = 3;
+            cold.latestDay = 31;
+            cold.triggerConditions.Add(new StatCondition(StatType.Stamina, 0, 30));
+            cold.successEffects = EventFx(dep: 3);
+            cold.lateWakeHours = 1;
+            cold.sleepRecoveryMultiplier = 0.5f;
+            cold.successLabel = "";
+            cold.successMessage = "목이 따갑고 온몸이 쑤신다. 오늘은 무리하면 안 될 것 같다.";
+
+            var snow = Ev("first_snow", "첫눈 오는 날", GameEventKind.Random, "첫눈", new Color(0.85f, 0.92f, 1f),
+                "올겨울 첫눈이 내렸다.");
+            snow.occurrence = EventOccurrence.RandomDayOnce;
+            snow.earliestDay = 5;
+            snow.latestDay = 28;
+            snow.successEffects = EventFx(dep: -5, mot: 2);
+            snow.successLabel = "";
+            snow.successMessage = "창밖에 첫눈이 내린다. 잠깐 아무 생각 없이 바라봤다.";
+
+            return new List<GameEventData> { exam1, exam2, party, birthday, friendPass, comment, parentCall, cover, cold, snow };
         }
 
         // ───────── 엔딩 ─────────

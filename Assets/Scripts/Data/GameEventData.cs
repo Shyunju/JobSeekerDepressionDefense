@@ -70,6 +70,13 @@ namespace DepressionDefense
         public int latestDay = 30;
         [Tooltip("이 조건을 만족할 때만 발생한다 (예: 포트폴리오 50 이상)")]
         public List<StatCondition> triggerConditions = new List<StatCondition>();
+        [Tooltip("한 번 생긴 뒤 이 일수 동안은 다시 생기지 않는다 (예: 감기 몸살 3일). 0이면 제한 없음")]
+        [Min(0)] public int cooldownDays;
+
+        [Header("발생 알림 (돌발 이벤트)")]
+        [Tooltip("이벤트가 생길 때 휴대폰 메시지를 보내는 사람 (비우면 메시지 없음). 예: 사장님")]
+        public string startSender;
+        [TextArea] public string startMessage;
 
         [Header("예고 (달력 이벤트)")]
         [Tooltip("며칠 전 아침에 미리 알릴지. 0이면 예고 없음")]
@@ -101,11 +108,42 @@ namespace DepressionDefense
         [Tooltip("결과를 휴대폰으로 알려주는 곳 (비우면 휴대폰 알림 없음). 예: 자격시험 센터")]
         public string resultSender;
 
+        [Header("특수 효과 (성공했을 때)")]
+        [Tooltip("그날 기상이 이만큼 늦어진다 (기상 이벤트와 누적, 최대 기상 시각까지). 예: 감기 몸살 1")]
+        [Min(0)] public int lateWakeHours;
+        [Tooltip("그날 밤 수면 체력 회복 배율. 1이면 그대로, 0.5면 절반 (예: 감기 몸살)")]
+        [Range(0, 1)] public float sleepRecoveryMultiplier = 1f;
+
         public bool HasTime => durationHours > 0;
         public int EndHour => startHour + durationHours;
         /// <summary>달력에 미리 표시되는 이벤트인지 (시즌, 필수).</summary>
         public bool IsAnnounced => kind != GameEventKind.Random;
         public bool HasConditions => conditions != null && conditions.Count > 0;
+        public bool HasSpecialEffects => lateWakeHours > 0 || sleepRecoveryMultiplier < 1f;
+
+        /// <summary>예: "기상 +1시간, 오늘 밤 수면 회복 50%". 특수 효과가 없으면 빈 문자열.</summary>
+        public string SpecialEffectLabel
+        {
+            get
+            {
+                var parts = new List<string>();
+                if (lateWakeHours > 0) parts.Add($"기상 +{lateWakeHours}시간");
+                if (sleepRecoveryMultiplier < 1f) parts.Add($"오늘 밤 수면 회복 {Mathf.RoundToInt(sleepRecoveryMultiplier * 100)}%");
+                return string.Join(", ", parts);
+            }
+        }
+
+        /// <summary>성공 효과 + 특수 효과 (알림 창, 달력용).</summary>
+        public string BuildSuccessEffectLabel()
+        {
+            string label = BuildEffectLabel(successEffects);
+            if (!HasSpecialEffects) return label;
+            return label == "없음" ? SpecialEffectLabel : $"{label}, {SpecialEffectLabel}";
+        }
+
+        /// <summary>"제목 · 결과 이름". 결과 이름이 비어 있으면 제목만.</summary>
+        public static string TitleWithResult(string title, string resultLabel) =>
+            string.IsNullOrEmpty(resultLabel) ? title : $"{title} · {resultLabel}";
 
         public string TimeLabel => HasTime
             ? $"{GameConfig.FormatHour(startHour)}~{GameConfig.FormatHour(EndHour)} ({durationHours}시간)"

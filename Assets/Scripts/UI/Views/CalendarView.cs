@@ -87,7 +87,7 @@ namespace DepressionDefense
             foreach (var r in records)
             {
                 recorded.Add(r.Event);
-                AppendLine(sb, r.Event, $"{Label(r.Event)} {r.ResultLabel}");
+                AppendLine(sb, r.Event, $"{Label(r.Event)} {r.ResultLabel}".TrimEnd());
             }
             foreach (var ev in _gm.Events.GetAnnouncedOn(day))
                 if (!recorded.Contains(ev)) AppendLine(sb, ev, Label(ev));
@@ -116,7 +116,8 @@ namespace DepressionDefense
             foreach (var r in records)
             {
                 recorded.Add(r.Event);
-                sb.Append($"\n• <b>{r.Event.title}</b> ({r.Event.kind.DisplayName()}) — 결과: <b>{r.ResultLabel}</b>");
+                sb.Append($"\n• <b>{r.Event.title}</b> ({r.Event.kind.DisplayName()})");
+                if (!string.IsNullOrEmpty(r.ResultLabel)) sb.Append($" — 결과: <b>{r.ResultLabel}</b>");
             }
 
             var upcoming = new List<GameEventData>();

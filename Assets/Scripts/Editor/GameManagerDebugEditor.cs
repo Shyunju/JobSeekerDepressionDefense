@@ -43,6 +43,8 @@ namespace DepressionDefense.EditorTools
                 EditorGUILayout.LabelField("오늘 기상", wakeInfo);
                 EditorGUILayout.LabelField("내일 상쾌한 아침 조건", state.FreshMorningActionDone ? "운동/일기 함" : "아직 안 함");
                 EditorGUILayout.LabelField("오늘 취업 준비", $"{state.CareerHoursToday}시간");
+                if (state.SleepRecoveryMultiplier < 1f)
+                    EditorGUILayout.LabelField("오늘 밤 수면 회복", $"{Mathf.RoundToInt(state.SleepRecoveryMultiplier * 100)}% (감기 몸살)");
 
                 using (new EditorGUI.DisabledScope(gm.Phase != GamePhase.Planning))
                 {
@@ -65,6 +67,24 @@ namespace DepressionDefense.EditorTools
                                 if (GUILayout.Button($"{d}일 {label}")) gm.DebugSetDay(d);
                             }
                         }
+
+                        // 돌발 이벤트를 지금 바로 일으키기 (조건, 횟수 제한 무시)
+                        var randoms = new System.Collections.Generic.List<GameEventData>();
+                        foreach (var ev in gm.Events.All)
+                            if (ev != null && ev.kind == GameEventKind.Random) randoms.Add(ev);
+                        for (int i = 0; i < randoms.Count; i += 4)
+                        {
+                            using (new EditorGUILayout.HorizontalScope())
+                            {
+                                EditorGUILayout.PrefixLabel(i == 0 ? new GUIContent("돌발 이벤트", "지금 바로 일으킨다 (조건·횟수 무시)") : new GUIContent(" "));
+                                for (int j = i; j < Mathf.Min(i + 4, randoms.Count); j++)
+                                {
+                                    var ev = randoms[j];
+                                    string label = string.IsNullOrEmpty(ev.calendarLabel) ? ev.title : ev.calendarLabel;
+                                    if (GUILayout.Button(new GUIContent(label, ev.title))) gm.DebugTriggerEvent(ev);
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -72,7 +92,7 @@ namespace DepressionDefense.EditorTools
                 foreach (var item in state.Schedule)
                     if (item.IsEvent) todayEvents.Append($"{item.DisplayName} {GameConfig.FormatHour(item.StartHour)}~{GameConfig.FormatHour(item.EndHour)}  ");
                 foreach (var r in state.GetEventRecords(state.Day))
-                    todayEvents.Append($"{r.Event.title}: {r.ResultLabel}  ");
+                    todayEvents.Append($"{GameEventData.TitleWithResult(r.Event.title, r.ResultLabel)}  ");
                 EditorGUILayout.LabelField("오늘 이벤트", todayEvents.Length > 0 ? todayEvents.ToString() : "없음");
             }
 

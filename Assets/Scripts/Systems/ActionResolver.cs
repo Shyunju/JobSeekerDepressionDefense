@@ -143,7 +143,21 @@ namespace DepressionDefense
             result.Performed = success;
             result.MoneyDelta = stats[StatType.Money] - before[StatType.Money];
             string message = success ? ev.successMessage : ev.failMessage;
-            result.Logs.Add($"<b>[{ev.title} · {record.ResultLabel}]</b> {message}  ({stats.DiffFrom(before)})");
+            string diff = stats.DiffFrom(before);
+            result.Logs.Add($"<b>[{GameEventData.TitleWithResult(ev.title, record.ResultLabel)}]</b> {message}{(string.IsNullOrEmpty(diff) ? "" : $"  ({diff})")}");
+
+            // 특수 효과 (감기 몸살: 늦잠, 수면 회복 감소)
+            if (success && ev.lateWakeHours > 0)
+            {
+                int delayed = state.DelayWake(ev.lateWakeHours, _cfg.latestWakeHour, ev.calendarLabel);
+                if (delayed > 0)
+                    result.Logs.Add($"{delayed}시간 더 누워 있었다. 오늘은 {GameConfig.FormatHour(state.WakeHour)}에 일어났다.");
+            }
+            if (success && ev.sleepRecoveryMultiplier < 1f)
+            {
+                state.SleepRecoveryMultiplier = Mathf.Min(state.SleepRecoveryMultiplier, ev.sleepRecoveryMultiplier);
+                result.Logs.Add($"오늘 밤에는 푹 자지 못할 것 같다. (수면 회복 {Mathf.RoundToInt(state.SleepRecoveryMultiplier * 100)}%)");
+            }
 
             CheckCollapse(state, result);
             return result;
@@ -249,9 +263,19 @@ namespace DepressionDefense
                 night.Logs.Add("생활비가 부족하다. 통장 잔고를 보니 한숨이 나온다.");
             }
 
-            stats.Add(StatType.Stamina, _cfg.sleepStaminaRecovery + state.PendingSleepBonus);
-            if (state.PendingSleepBonus > 0) night.Logs.Add("몸이 적당히 피곤해서 푹 잤다.");
+            int recovery = _cfg.sleepStaminaRecovery + state.PendingSleepBonus;
+            if (state.SleepRecoveryMultiplier < 1f)
+            {
+                recovery = Mathf.RoundToInt(recovery * state.SleepRecoveryMultiplier);
+                night.Logs.Add("몸이 아파서 자다 깨다를 반복했다. (수면 회복 감소)");
+            }
+            else if (state.PendingSleepBonus > 0)
+            {
+                night.Logs.Add("몸이 적당히 피곤해서 푹 잤다.");
+            }
+            stats.Add(StatType.Stamina, recovery);
             state.PendingSleepBonus = 0;
+            state.SleepRecoveryMultiplier = 1f;
 
             int motivationDelta = Mathf.RoundToInt((_cfg.nightMotivationPivot - stats[StatType.Depression]) / (float)_cfg.nightMotivationDivisor);
             stats.Add(StatType.Motivation, motivationDelta);

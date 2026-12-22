@@ -294,7 +294,11 @@ namespace DepressionDefense
                 Log($"<color=#C9A8FF>[예고] {when} {ev.title} · {ev.TimeLabel} · 조건: {ev.BuildConditionLabel(State.Stats)}</color>");
             }
 
-            foreach (var ev in _events.RollTodayEvents(State))
+            // 기상을 늦추는 이벤트(감기 몸살)를 먼저 적용해야 시험 결시 판정이 맞는다
+            var today = _events.RollTodayEvents(State);
+            var ordered = today.FindAll(e => e.lateWakeHours > 0);
+            ordered.AddRange(today.FindAll(e => e.lateWakeHours <= 0));
+            foreach (var ev in ordered)
             {
                 StartEvent(ev);
                 if (Phase == GamePhase.Ended) return;
@@ -305,6 +309,9 @@ namespace DepressionDefense
         {
             State.IncrementEventCount(ev.id);
             string subtitle = $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}";
+
+            if (!string.IsNullOrEmpty(ev.startSender) && !string.IsNullOrEmpty(ev.startMessage))
+                Notify(PhoneApps.Message, PhoneApps.MessageColor, ev.startSender, ev.startMessage);
 
             // 시간을 쓰지 않는 이벤트: 바로 판정, 바로 적용
             if (!ev.HasTime)
@@ -334,7 +341,7 @@ namespace DepressionDefense
             var body = $"{ev.description}\n\n" +
                        $"<b>시간</b>  {ev.TimeLabel} (시간표에 고정)\n" +
                        $"<b>조건</b>  {ev.BuildConditionLabel(State.Stats)}{(ev.checkTiming == EventCheckTiming.AtEnd ? " · 끝날 때 판정" : " · 시작할 때 판정")}\n" +
-                       $"<b>{ev.successLabel}</b>  {GameEventData.BuildEffectLabel(ev.successEffects)}\n" +
+                       $"<b>{(string.IsNullOrEmpty(ev.successLabel) ? "효과" : ev.successLabel)}</b>  {ev.BuildSuccessEffectLabel()}\n" +
                        $"<b>{ev.failLabel}</b>  {GameEventData.BuildEffectLabel(ev.failEffects)}";
             ShowPopup(ev, ev.title, subtitle, body);
         }
@@ -343,6 +350,7 @@ namespace DepressionDefense
         bool ApplyEvent(int hour, GameEventData ev, bool success, string resultNote)
         {
             var result = _resolver.ApplyEventResult(State, ev, success, resultNote);
+            if (Phase == GamePhase.Planning) CurrentHour = State.WakeHour; // 감기 몸살로 기상이 늦어졌을 수 있다
             LogResult(hour, result);
             var record = State.EventHistory[State.EventHistory.Count - 1];
 
@@ -356,8 +364,11 @@ namespace DepressionDefense
                 Notify(PhoneApps.Mail, PhoneApps.MailColor, ev.resultSender, $"{ev.title} 결과: {record.ResultLabel}");
 
             string message = success ? ev.successMessage : ev.failMessage;
-            ShowPopup(ev, $"{ev.title} · {record.ResultLabel}", $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
-                $"{message}\n\n<size=18>{GameEventData.BuildEffectLabel(success ? ev.successEffects : ev.failEffects)}</size>");
+            string effects = success ? ev.BuildSuccessEffectLabel() : GameEventData.BuildEffectLabel(ev.failEffects);
+            // 시간을 쓰지 않는 이벤트는 이 창이 첫 알림이라 설명도 함께 보여준다
+            string intro = !ev.HasTime && !string.IsNullOrEmpty(ev.description) ? $"<size=17>{ev.description}</size>\n\n" : "";
+            ShowPopup(ev, GameEventData.TitleWithResult(ev.title, record.ResultLabel), $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
+                $"{intro}{message}\n\n<size=18>{effects}</size>");
 
             OnStateChanged?.Invoke();
             return result.Collapsed;
@@ -465,6 +476,19 @@ namespace DepressionDefense
             State.ClearAll(); // 놓아둔 행동이 이벤트 시간과 겹치지 않게 시간표를 비운다
             Log($"<color=#8FA8FF>[디버그] 날짜를 {Config.FormatDate(day)} (D-{Config.totalDays - day})로 바꿨다. 그날 아침 이벤트를 다시 판정한다.</color>");
             RunMorningEvents();
+            OnStateChanged?.Invoke();
+        }
+
+        /// <summary>
+        /// 테스트용: 이벤트를 지금 바로 일으킨다 (계획 중에만). 돌발 이벤트 확인용.
+        /// 시간을 쓰는 이벤트면 놓아둔 행동을 먼저 비운다. 발생 횟수 제한과 조건은 무시한다.
+        /// </summary>
+        public void DebugTriggerEvent(GameEventData ev)
+        {
+            if (State == null || ev == null || Phase != GamePhase.Planning) return;
+            if (ev.HasTime) State.ClearSchedule();
+            Log($"<color=#8FA8FF>[디버그] {Josa.EulReul(ev.title)} 바로 일으킨다.</color>");
+            StartEvent(ev);
             OnStateChanged?.Invoke();
         }
 

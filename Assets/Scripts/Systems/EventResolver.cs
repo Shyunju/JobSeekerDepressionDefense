@@ -69,6 +69,7 @@ namespace DepressionDefense
             {
                 if (ev == null || ev.occurrence == EventOccurrence.FixedDays) continue;
                 if (state.GetEventCount(ev.id) >= ev.maxOccurrences) continue;
+                if (InCooldown(ev, state)) continue;
 
                 if (ev.occurrence == EventOccurrence.RandomDayOnce)
                 {
@@ -84,8 +85,15 @@ namespace DepressionDefense
                 }
             }
 
-            // 돌발 이벤트는 하루 최대 1개
-            Shuffle(candidates);
+            // 돌발 이벤트는 하루 최대 1개.
+            // 확률 이벤트를 먼저 고른다 (무작위 날짜 이벤트는 못 생겨도 다음 날로 미뤄지므로).
+            var daily = candidates.FindAll(e => e.occurrence == EventOccurrence.DailyChance);
+            var once = candidates.FindAll(e => e.occurrence == EventOccurrence.RandomDayOnce);
+            Shuffle(daily);
+            Shuffle(once);
+            candidates.Clear();
+            candidates.AddRange(daily);
+            candidates.AddRange(once);
             GameEventData picked = null;
             foreach (var ev in candidates)
             {
@@ -99,6 +107,12 @@ namespace DepressionDefense
                 if (state.Day + 1 <= _cfg.totalDays) state.PlannedEventDays[ev.id] = state.Day + 1;
 
             return today;
+        }
+
+        static bool InCooldown(GameEventData ev, GameState state)
+        {
+            if (ev.cooldownDays <= 0 || state.GetEventCount(ev.id) == 0) return false;
+            return state.Day - state.GetEventLastDay(ev.id) <= ev.cooldownDays;
         }
 
         static bool OverlapsTime(GameEventData ev, List<GameEventData> others)

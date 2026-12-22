@@ -75,6 +75,9 @@ namespace DepressionDefense
         /// <summary>오늘 취업 준비 행동을 한 시간. 0이면 밤에 자존감이 줄어든다.</summary>
         public int CareerHoursToday { get; set; }
 
+        /// <summary>오늘 밤 수면 체력 회복 배율 (감기 몸살이면 0.5). 밤 처리 후 1로 돌아간다.</summary>
+        public float SleepRecoveryMultiplier { get; set; } = 1f;
+
         readonly Dictionary<string, int> _actionCounts = new Dictionary<string, int>();
         public IReadOnlyDictionary<string, int> ActionCounts => _actionCounts;
 
@@ -96,6 +99,34 @@ namespace DepressionDefense
         public void IncrementEventCount(string id)
         {
             _eventCounts[id] = GetEventCount(id) + 1;
+            _eventLastDays[id] = Day;
+        }
+
+        readonly Dictionary<string, int> _eventLastDays = new Dictionary<string, int>();
+
+        /// <summary>그 이벤트가 마지막으로 생긴 날. 한 번도 안 생겼으면 0.</summary>
+        public int GetEventLastDay(string id) => _eventLastDays.TryGetValue(id, out var d) ? d : 0;
+
+        /// <summary>
+        /// 기상을 늦춘다 (감기 몸살 등). 기상 이벤트와 누적되고, latestHour 를 넘지 않는다.
+        /// 상쾌한 아침으로 일찍 일어난 날이면 평소 기상 시각부터 센다. 실제로 늦어진 시간을 반환한다.
+        /// </summary>
+        public int DelayWake(int hours, int latestHour, string reason)
+        {
+            if (hours <= 0) return 0;
+            int from = Mathf.Max(WakeHour, NormalWakeHour);
+            int target = Mathf.Min(from + hours, Mathf.Max(NormalWakeHour, latestHour));
+            if (target <= WakeHour) return 0;
+            int delayed = target - WakeHour;
+            WakeHour = target;
+
+            if (string.IsNullOrEmpty(WakeNote)) WakeNote = $"늦잠 ({reason})";
+            else if (WakeNote.EndsWith(")")) WakeNote = $"{WakeNote.Substring(0, WakeNote.Length - 1)} · {reason})";
+            else WakeNote = $"{WakeNote} · {reason}";
+
+            // 새 기상 시각보다 이른 칸에 놓인 행동은 뺀다 (이벤트 블록은 그대로)
+            _schedule.RemoveAll(s => !s.IsFixed && s.StartHour < WakeHour);
+            return delayed;
         }
 
         public List<EventRecord> GetEventRecords(int day) => _eventHistory.FindAll(r => r.Day == day);
