@@ -321,11 +321,10 @@ namespace DepressionDefense
                 return;
             }
 
-            // 늦잠으로 시작 시각에 못 맞춘 경우 (예: 시험 결시)
+            // 늦잠으로 시작 시각에 못 맞춘 경우 (예: 시험 결시). 블록을 놓지 않으므로 그 시간은 자유롭게 쓸 수 있다.
             if (ev.failIfLateForStart && State.WakeHour > ev.startHour)
             {
-                Log($"<color=#FF9C9C>{GameConfig.FormatHour(State.WakeHour)}에 일어나 {GameConfig.FormatHour(ev.startHour)}에 시작하는 {Josa.EulReul(ev.title)} 놓쳤다.</color>");
-                ApplyEvent(CurrentHour, ev, false, "결시");
+                MissByOversleep(ev);
                 CheckImmediateEnding();
                 return;
             }
@@ -346,9 +345,36 @@ namespace DepressionDefense
             ShowPopup(ev, ev.title, subtitle, body);
         }
 
-        /// <summary>이벤트 결과 적용 + 로그 + 알림 + 알림 창. 쓰러지면 true.</summary>
-        bool ApplyEvent(int hour, GameEventData ev, bool success, string resultNote)
+        /// <summary>
+        /// 늦잠으로 시작 시각을 넘겨 이벤트를 놓쳤다 (시험 결시). 알림 창에는 안내만, 페널티는 로그에만 표시한다.
+        /// </summary>
+        void MissByOversleep(GameEventData ev)
         {
+            Log($"<color=#FF9C9C>{GameConfig.FormatHour(State.WakeHour)}에 일어나 {GameConfig.FormatHour(ev.startHour)}에 시작하는 {Josa.EulReul(ev.title)} 놓쳤다.</color>");
+            ApplyEvent(CurrentHour, ev, false, "결시", false);
+
+            string message = !string.IsNullOrEmpty(ev.missedMessage) ? ev.missedMessage : $"오늘 {Josa.EulReul(ev.title)} 늦잠으로 인해 치르지 못했다.";
+            string wake = string.IsNullOrEmpty(State.WakeNote) ? "" : $" ({State.WakeNote})";
+            ShowPopup(ev, GameEventData.TitleWithResult(ev.title, "결시"), $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
+                $"{message}\n\n<size=17>{GameConfig.FormatHour(State.WakeHour)}에 일어났다{wake}. 원래 시험 시간({ev.TimeLabel})에는 다른 행동을 해도 된다.</size>");
+        }
+
+        /// <summary>기상이 늦어져 이미 시간표에 놓인 이벤트의 시작 시각을 넘겼으면 결시 처리한다.</summary>
+        void CheckMissedEvents()
+        {
+            foreach (var item in new List<ScheduledAction>(State.Schedule))
+            {
+                if (!item.IsEvent || !item.Event.failIfLateForStart || item.StartHour >= State.WakeHour) continue;
+                State.RemoveEvent(item);
+                MissByOversleep(item.Event);
+                if (Phase == GamePhase.Ended) return;
+            }
+        }
+
+        /// <summary>이벤트 결과 적용 + 로그 + 알림 + 알림 창(showPopup). 쓰러지면 true.</summary>
+        bool ApplyEvent(int hour, GameEventData ev, bool success, string resultNote, bool showPopup = true)
+        {
+            int wakeBefore = State.WakeHour;
             var result = _resolver.ApplyEventResult(State, ev, success, resultNote);
             if (Phase == GamePhase.Planning) CurrentHour = State.WakeHour; // 감기 몸살로 기상이 늦어졌을 수 있다
             LogResult(hour, result);
@@ -363,12 +389,18 @@ namespace DepressionDefense
             if (!string.IsNullOrEmpty(ev.resultSender))
                 Notify(PhoneApps.Mail, PhoneApps.MailColor, ev.resultSender, $"{ev.title} 결과: {record.ResultLabel}");
 
-            string message = success ? ev.successMessage : ev.failMessage;
-            string effects = success ? ev.BuildSuccessEffectLabel() : GameEventData.BuildEffectLabel(ev.failEffects);
-            // 시간을 쓰지 않는 이벤트는 이 창이 첫 알림이라 설명도 함께 보여준다
-            string intro = !ev.HasTime && !string.IsNullOrEmpty(ev.description) ? $"<size=17>{ev.description}</size>\n\n" : "";
-            ShowPopup(ev, GameEventData.TitleWithResult(ev.title, record.ResultLabel), $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
-                $"{intro}{message}\n\n<size=18>{effects}</size>");
+            if (showPopup)
+            {
+                string message = success ? ev.successMessage : ev.failMessage;
+                string effects = success ? ev.BuildSuccessEffectLabel() : GameEventData.BuildEffectLabel(ev.failEffects);
+                // 시간을 쓰지 않는 이벤트는 이 창이 첫 알림이라 설명도 함께 보여준다
+                string intro = !ev.HasTime && !string.IsNullOrEmpty(ev.description) ? $"<size=17>{ev.description}</size>\n\n" : "";
+                ShowPopup(ev, GameEventData.TitleWithResult(ev.title, record.ResultLabel), $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
+                    $"{intro}{message}\n\n<size=18>{effects}</size>");
+            }
+
+            // 감기 몸살 등으로 기상이 늦어졌으면, 이미 놓인 시험이 결시가 되는지 확인
+            if (Phase == GamePhase.Planning && State.WakeHour > wakeBefore) CheckMissedEvents();
 
             OnStateChanged?.Invoke();
             return result.Collapsed;

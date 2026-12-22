@@ -232,6 +232,9 @@ namespace DepressionDefense
             return item;
         }
 
+        /// <summary>이벤트 블록을 뺀다 (늦잠으로 결시한 시험 등). 그 시간은 다시 비게 된다.</summary>
+        public bool RemoveEvent(ScheduledAction item) => item != null && item.IsEvent && _schedule.Remove(item);
+
         /// <summary>플레이어가 놓은 행동을 뺀다. 이벤트 블록(고정)은 뺄 수 없다.</summary>
         public bool Remove(ScheduledAction item) => item != null && !item.IsFixed && _schedule.Remove(item);
 

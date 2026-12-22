@@ -222,14 +222,15 @@ namespace DepressionDefense
         static GameEventData CertificateExam(string id, string round, int day, int requiredKnowledge)
         {
             var e = Ev(id, $"자격증 시험 {round}", GameEventKind.Required, "시험", new Color(0.55f, 0.42f, 0.85f),
-                $"게임 개발 자격증 {round} 시험. 지식 {requiredKnowledge} 이상이면 합격할 수 있다. 늦잠으로 시험 시작에 늦으면 결시 처리된다.");
+                $"게임 개발 자격증 {round} 시험. 지식 {requiredKnowledge} 이상이면 합격할 수 있다. 09시에 시작하므로 늦잠을 자면 결시 처리된다.");
             e.occurrence = EventOccurrence.FixedDays;
             e.fixedDays = new[] { day };
             e.noticeDaysBefore = 1;
-            e.noticeMessage = $"내일 10:00 자격증 시험 {round}이 있습니다. 늦잠 자지 않게 조심하세요.";
-            e.startHour = 10;
+            e.noticeMessage = $"내일 09:00 자격증 시험 {round}이 있습니다. 늦잠 자지 않게 조심하세요.";
+            e.startHour = 9;
             e.durationHours = 3;
             e.failIfLateForStart = true;
+            e.missedMessage = $"오늘 {round} 자격증 시험을 늦잠으로 인해 치르지 못했다.";
             e.conditions.Add(new StatCondition(StatType.Knowledge, requiredKnowledge));
             e.checkTiming = EventCheckTiming.AtEnd;
             e.successEffects = EventFx(dep: -10, mot: 8, dev: 5, documents: 10, selfEsteem: 8);

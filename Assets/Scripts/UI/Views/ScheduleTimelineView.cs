@@ -34,6 +34,11 @@ namespace DepressionDefense
         public float blockLeftInset = 86f;
         public float blockRightInset = 6f;
 
+        [Header("늦잠 블록")]
+        [Tooltip("늦잠으로 못 쓰는 시간을 블록으로 표시한다 (예: 늦잠 (감기))")]
+        public bool showLateWakeBlock = true;
+        public Color lateWakeBlockColor = new Color(0.36f, 0.33f, 0.42f);
+
         [Header("미리보기 색")]
         public Color validColor = new Color(0.3f, 0.85f, 0.4f, 0.45f);
         public Color invalidColor = new Color(0.95f, 0.3f, 0.3f, 0.45f);
@@ -114,6 +119,18 @@ namespace DepressionDefense
                 block.SetInteractable(interactable);
                 block.SetExecuting(item == executing);
                 _blocks.Add(block);
+            }
+
+            // 늦잠으로 못 쓰는 시간 (평소 기상 시각 ~ 오늘 기상 시각)
+            int lateHours = state.WakeHour - state.NormalWakeHour;
+            if (showLateWakeBlock && lateHours > 0 && !string.IsNullOrEmpty(state.WakeNote))
+            {
+                var late = Instantiate(blockTemplate, blockLayer);
+                late.name = "Block_LateWake";
+                late.gameObject.SetActive(true);
+                PlaceInLayer((RectTransform)late.transform, state.NormalWakeHour, lateHours);
+                late.SetupNote(state.NormalWakeHour, lateHours, state.WakeNote, lateWakeBlockColor);
+                _blocks.Add(late);
             }
 
             if (dropPreview != null) dropPreview.transform.SetAsLastSibling();

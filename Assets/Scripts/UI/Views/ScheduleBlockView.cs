@@ -39,6 +39,18 @@ namespace DepressionDefense
             SetExecuting(false);
         }
 
+        /// <summary>행동이 아닌 안내 블록 (예: 늦잠으로 못 쓰는 시간). 클릭되지 않는다.</summary>
+        public void SetupNote(int startHour, int hours, string text, Color color)
+        {
+            Item = null;
+            if (label != null)
+                label.text = $"<b>{text}</b>  <size=16>{GameConfig.FormatHour(startHour)}~{GameConfig.FormatHour(startHour + hours)} · {hours}시간 · 사용 불가</size>";
+            if (autoColor && background != null) background.color = color;
+            if (button != null) button.enabled = false;
+            SetRemoveVisible(false);
+            SetExecuting(false);
+        }
+
         public void SetRemoveVisible(bool visible)
         {
             if (removeButton != null) removeButton.gameObject.SetActive(visible);

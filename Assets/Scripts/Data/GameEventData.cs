@@ -90,6 +90,8 @@ namespace DepressionDefense
         [Min(0)] public int durationHours;
         [Tooltip("켜면 기상 시각이 시작 시각보다 늦을 때 결시(실패)로 처리한다 (예: 시험)")]
         public bool failIfLateForStart;
+        [Tooltip("늦잠으로 결시했을 때 알림 창에 보여줄 말. 결시 페널티는 로그에만 표시된다")]
+        [TextArea] public string missedMessage;
 
         [Header("판정")]
         [Tooltip("모두 만족하면 성공. 비우면 항상 성공")]
