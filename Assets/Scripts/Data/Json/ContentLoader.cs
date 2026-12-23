@@ -166,6 +166,7 @@ namespace DepressionDefense
                 // 발생 알림 (돌발 이벤트가 생길 때 휴대폰 메시지)
                 var alert = o.Obj("alert");
                 e.startSender = alert.Str("sender");
+                e.startApp = alert.Str("app");
                 e.startMessage = alert.Str("message");
 
                 // 시간

@@ -145,6 +145,15 @@
     "timeline": {
       "beforeWake": "기상 전",
       "lateBlock": "사용 불가"
+    },
+    "start": {
+      "_설명": "하루 시작 버튼. 하루 진행 중에는 같은 자리가 속도 2배 버튼이 된다.",
+      "fastOff": "<b>▶▶ 속도 2배</b>  <size=18>꺼짐</size>",
+      "fastOn": "<b>▶▶ 속도 2배</b>  <size=18>켜짐</size>",
+      "confirmTitle": "하루를 시작할까요?",
+      "confirmBody": "이대로 하루를 진행할까요?\n시작하면 시간표를 바꿀 수 없어요.\n\n계획한 일정 {count}개 · 빈 시간 {idle}시간 (멍때리기)",
+      "confirmAccept": "시작한다",
+      "confirmDecline": "다시 계획한다"
     }
   }
 }

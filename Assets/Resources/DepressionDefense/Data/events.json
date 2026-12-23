@@ -170,6 +170,11 @@
       "maxCount": 1,
       "latestDay": 31,
       "trigger": "포트폴리오 >= 50",
+      "alert": {
+        "app": "포트폴리오 사이트",
+        "sender": "새 댓글이 달렸습니다",
+        "message": "이거 혼자 만드신 거예요? 대단해요!"
+      },
       "success": {
         "label": "",
         "effects": "우울 -3, 의욕 +5, 자존감 +5",

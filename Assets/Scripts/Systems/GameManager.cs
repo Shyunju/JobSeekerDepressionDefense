@@ -52,6 +52,36 @@ namespace DepressionDefense
         bool _callCollapsed;
         public bool IsRinging { get; private set; }
 
+        /// <summary>하루 진행을 빠르게 (배속은 GameConfig.fastForwardMultiplier). 끄기 전까지 다음 날에도 유지된다.</summary>
+        public bool FastForward { get; private set; }
+        float SpeedMultiplier => FastForward ? Mathf.Max(0.1f, Config.fastForwardMultiplier) : 1f;
+
+        /// <summary>속도 2배 켜기/끄기 (하루 진행 중 시작 버튼 자리의 버튼).</summary>
+        public void ToggleFastForward()
+        {
+            FastForward = !FastForward;
+            OnStateChanged?.Invoke();
+        }
+
+        /// <summary>연출 대기. 진행 중에 배속을 바꾸면 바로 반영된다.</summary>
+        IEnumerator Wait(float seconds)
+        {
+            float t = 0;
+            while (t < seconds)
+            {
+                t += Time.deltaTime * SpeedMultiplier;
+                yield return null;
+            }
+        }
+
+        /// <summary>hour 부터 이어지는 빈 시간(멍때리기) 수.</summary>
+        int CountEmptyHours(int hour)
+        {
+            int h = hour;
+            while (h < State.SleepHour && State.GetStartingAt(h) == null) h++;
+            return Mathf.Max(1, h - hour);
+        }
+
         ActionResolver _resolver;
         EventResolver _events;
         /// <summary>이벤트 규칙 (달력 UI 에서 날짜별 이벤트를 조회할 때 사용).</summary>
@@ -182,7 +212,9 @@ namespace DepressionDefense
         {
             Phase = GamePhase.Executing;
             Log(GameText.Get("game.dayStart", ("date", Config.FormatDate(State.Day))));
-            var wait = new WaitForSeconds(Config.secondsPerHour);
+            float itemSeconds = Mathf.Max(0f, Config.secondsPerScheduleItem);
+            int idleLeft = 0;          // 지금 이어지는 빈 시간 중 남은 시간
+            float idleHourSeconds = 0; // 빈 시간 한 시간당 연출 시간
             bool collapsed = false;
             int callHour = RollCallHour();
 
@@ -225,6 +257,24 @@ namespace DepressionDefense
                     ExecutingItem = item != null && afford ? item : null;
                 }
 
+                // 연출 시간: 일정 하나 = secondsPerScheduleItem 초. 이어진 빈 시간은 묶어서 한 일정으로 친다.
+                float hourSeconds;
+                if (item == null)
+                {
+                    if (idleLeft <= 0)
+                    {
+                        idleLeft = CountEmptyHours(hour);
+                        idleHourSeconds = itemSeconds / idleLeft;
+                    }
+                    idleLeft--;
+                    hourSeconds = idleHourSeconds;
+                }
+                else
+                {
+                    idleLeft = 0;
+                    hourSeconds = itemSeconds / Mathf.Max(1, duration);
+                }
+
                 for (int i = 0; i < duration && !collapsed; i++)
                 {
                     CurrentHour = hour + i;
@@ -244,7 +294,7 @@ namespace DepressionDefense
                         }
                     }
 
-                    yield return wait;
+                    yield return Wait(hourSeconds);
 
                     var upkeep = _resolver.ApplyHourlyUpkeep(State);
                     LogResult(CurrentHour, upkeep);
@@ -279,7 +329,7 @@ namespace DepressionDefense
             ExecutingItem = null;
             CurrentHour = State.SleepHour;
             OnStateChanged?.Invoke();
-            yield return wait;
+            yield return Wait(Config.nightSeconds);
 
             var night = _resolver.EndDay(State);
             foreach (var line in night.Logs) Log(line);
@@ -341,7 +391,11 @@ namespace DepressionDefense
             string subtitle = $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}";
 
             if (!string.IsNullOrEmpty(ev.startSender) && !string.IsNullOrEmpty(ev.startMessage))
-                Notify(PhoneApps.Message, PhoneApps.MessageColor, ev.startSender, ev.startMessage);
+            {
+                // alert.app 이 있으면 그 앱(이벤트 색)으로, 없으면 메시지 앱으로 알린다
+                bool customApp = !string.IsNullOrEmpty(ev.startApp);
+                Notify(customApp ? ev.startApp : PhoneApps.Message, customApp ? ev.placeholderColor : PhoneApps.MessageColor, ev.startSender, ev.startMessage);
+            }
 
             // 시간을 쓰지 않는 이벤트: 바로 판정, 바로 적용
             if (!ev.HasTime)
@@ -562,13 +616,13 @@ namespace DepressionDefense
             {
                 var call = caller.RandomCall();
                 Log(Paint(GameText.Get("call.answered", ("time", time), ("name", name)), CallColor));
-                var lineWait = new WaitForSeconds(Database.Calls.LineSeconds);
+                float lineSeconds = Database.Calls.LineSeconds;
                 foreach (var line in call.lines)
                 {
-                    yield return lineWait;
+                    yield return Wait(lineSeconds);
                     Log(GameText.Get("call.line", ("line", FormatCallLine(line))));
                 }
-                yield return lineWait;
+                yield return Wait(lineSeconds);
                 Log(Paint(GameText.Get("call.ended", ("name", name)), CallColor));
                 result = _resolver.ApplyHiddenEffects(State, call.effects);
             }

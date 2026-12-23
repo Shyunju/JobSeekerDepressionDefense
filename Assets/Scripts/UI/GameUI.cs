@@ -199,6 +199,11 @@ namespace DepressionDefense
                 created?.Invoke(GameUILayoutBuilder.BuildEventPopup(this, root).gameObject);
                 changes.Add("이벤트 알림 창");
             }
+            if (eventPopup != null && eventPopup.layoutVersion < EventPopupView.CurrentLayoutVersion)
+            {
+                ReplacePanel(root, "EventPopup", () => GameUILayoutBuilder.BuildEventPopup(this, root), destroy, created);
+                changes.Add("이벤트 알림 창(작은 크기)");
+            }
             if (eventPopup != null && eventPopup.choiceGroup == null)
             {
                 var choices = GameUILayoutBuilder.AddEventPopupChoices(eventPopup);
@@ -272,22 +277,7 @@ namespace DepressionDefense
                 var parent = FindSectionContainer(a.category);
                 if (parent == null) continue;
 
-                ActionButtonView view;
-                if (actionButtonPrefab != null)
-                {
-#if UNITY_EDITOR
-                    if (!Application.isPlaying)
-                        view = (ActionButtonView)UnityEditor.PrefabUtility.InstantiatePrefab(actionButtonPrefab, parent);
-                    else
-#endif
-                        view = Instantiate(actionButtonPrefab, parent);
-                    view.name = "Action_" + a.id;
-                    view.actionId = a.id;
-                }
-                else
-                {
-                    view = GameUILayoutBuilder.CreateActionButton(parent, a);
-                }
+                var view = GameUILayoutBuilder.CreateActionButton(parent, a, actionButtonPrefab);
 
                 // 같은 묶음 안에서 sortOrder 가 더 큰 첫 버튼 앞에 둔다
                 int index = parent.childCount - 1;
@@ -372,7 +362,14 @@ namespace DepressionDefense
                 if (first != null) SelectTab(first);
             }
 
-            if (startButton != null) startButton.onClick.AddListener(_gm.StartDay);
+            if (startButton != null)
+            {
+                startButton.onClick.AddListener(OnStartButton);
+                // 하루 진행 중에는 속도 2배 버튼이 되므로, 계획 중 모습(글자, 색)을 기억해 둔다
+                _startLabel = startButton.GetComponentInChildren<Text>(true);
+                _startLabelText = _startLabel != null ? _startLabel.text : null;
+                _startColor = startButton.image != null ? startButton.image.color : Color.white;
+            }
             if (clearButton != null) clearButton.onClick.AddListener(_gm.ClearSchedule);
 
             if (endingPanel != null)
@@ -642,7 +639,7 @@ namespace DepressionDefense
             _resetStatViews = false;
 
             foreach (var b in _actionButtons) b.SetState(planning, _gm.IsUnlocked(b.Action));
-            if (startButton != null) startButton.interactable = planning;
+            RefreshStartButton(planning, executing);
             if (clearButton != null) clearButton.interactable = planning;
 
             // 시간표
@@ -697,6 +694,61 @@ namespace DepressionDefense
         void ShowNotification(PhoneNotification n)
         {
             if (phoneView != null) phoneView.ShowNotification(n, true);
+        }
+
+        // ───────── 하루 시작 / 속도 2배 버튼 ─────────
+
+        [Header("속도 2배 버튼 (하루 진행 중 시작 버튼 자리)")]
+        [SerializeField] internal Color fastForwardOffColor = new Color(0.35f, 0.4f, 0.5f);
+        [SerializeField] internal Color fastForwardOnColor = new Color(0.95f, 0.6f, 0.2f);
+
+        Text _startLabel;
+        string _startLabelText;
+        Color _startColor;
+
+        /// <summary>계획 중: 확인 창을 띄운다. 하루 진행 중: 속도 2배 켜기/끄기.</summary>
+        void OnStartButton()
+        {
+            if (_gm.Phase == GamePhase.Executing)
+            {
+                _gm.ToggleFastForward();
+                return;
+            }
+            if (_gm.Phase != GamePhase.Planning) return;
+
+            // 실수로 누르는 일을 막기 위해 한 번 더 묻는다
+            if (eventPopup == null)
+            {
+                _gm.StartDay();
+                return;
+            }
+            if (eventPopup.IsShowing) return;
+
+            var state = _gm.State;
+            int planned = 0;
+            foreach (var item in state.Schedule)
+                if (!item.IsFixed) planned++;
+            eventPopup.Enqueue(new EventPopupInfo
+            {
+                Title = GameText.Get("ui.start.confirmTitle"),
+                Subtitle = _gm.Config.FormatDate(state.Day),
+                Body = GameText.Get("ui.start.confirmBody", ("count", planned), ("idle", state.FreeHours)),
+                Color = _startColor,
+                AcceptLabel = GameText.Get("ui.start.confirmAccept"),
+                DeclineLabel = GameText.Get("ui.start.confirmDecline"),
+                OnAccept = _gm.StartDay,
+                OnDecline = () => { },
+            });
+        }
+
+        void RefreshStartButton(bool planning, bool executing)
+        {
+            if (startButton == null) return;
+            startButton.interactable = planning || executing;
+            if (_startLabel != null)
+                _startLabel.text = executing ? GameText.Get(_gm.FastForward ? "ui.start.fastOn" : "ui.start.fastOff") : _startLabelText;
+            if (startButton.image != null)
+                startButton.image.color = executing ? (_gm.FastForward ? fastForwardOnColor : fastForwardOffColor) : _startColor;
         }
 
         void ShowIncomingCall(string callerName)

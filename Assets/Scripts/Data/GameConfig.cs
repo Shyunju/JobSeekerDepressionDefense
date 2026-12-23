@@ -114,8 +114,12 @@ namespace DepressionDefense
         [Range(0, 1)] public float parentMessageChance = 0.15f;
 
         [Header("연출")]
-        [Tooltip("하루 진행 시 1시간당 연출 시간(초)")]
-        public float secondsPerHour = 0.35f;
+        [Tooltip("하루 진행 시 일정 하나에 걸리는 시간(초). 3시간짜리 행동도, 이어진 빈 시간(멍때리기)도 한 일정으로 친다.")]
+        public float secondsPerScheduleItem = 7f;
+        [Tooltip("하루가 끝나고 밤 처리 전에 잠깐 쉬는 시간(초)")]
+        public float nightSeconds = 1.5f;
+        [Tooltip("하루 진행 중 '속도 2배' 버튼을 켰을 때의 배속")]
+        public float fastForwardMultiplier = 2f;
 
         public int TimelineHourCount => sleepHour - timelineFirstHour;
 

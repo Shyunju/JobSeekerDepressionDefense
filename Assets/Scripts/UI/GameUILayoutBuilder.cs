@@ -188,7 +188,7 @@ namespace DepressionDefense
                 foreach (var a in actions)
                 {
                     if (a.category != c) continue;
-                    CreateActionButton(section.buttonContainer, a);
+                    CreateActionButton(section.buttonContainer, a, ui.actionButtonPrefab);
                     count++;
                 }
                 section.Refresh(count);
@@ -272,7 +272,33 @@ namespace DepressionDefense
             return bar;
         }
 
-        public static ActionButtonView CreateActionButton(Transform parent, ActionData action)
+        /// <summary>
+        /// 행동 버튼 하나를 만든다. prefab(GameUI.actionButtonPrefab)이 있으면 그 프리팹으로 만들고,
+        /// 없으면 코드로 기본 모양을 만든다. 에디터(편집 중)에서는 프리팹 연결을 유지한다.
+        /// </summary>
+        public static ActionButtonView CreateActionButton(Transform parent, ActionData action, ActionButtonView prefab = null)
+        {
+            if (prefab != null)
+            {
+                ActionButtonView view;
+#if UNITY_EDITOR
+                if (!Application.isPlaying)
+                    view = (ActionButtonView)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, parent);
+                else
+#endif
+                    view = Object.Instantiate(prefab, parent);
+                view.name = "Action_" + action.id;
+                view.actionId = action.id;
+                if (view.label != null) view.label.text = ActionButtonView.BuildLabel(action);
+                if (view.autoColor && view.background != null) view.background.color = action.category.PlaceholderColor();
+                view.gameObject.SetActive(true);
+                return view;
+            }
+            return CreateDefaultActionButton(parent, action);
+        }
+
+        /// <summary>코드로 만드는 기본 행동 버튼 (프리팹이 없을 때, 프리팹을 처음 만들 때).</summary>
+        public static ActionButtonView CreateDefaultActionButton(Transform parent, ActionData action)
         {
             var btn = UIFactory.CreateButton("Action_" + action.id, parent, ActionButtonView.BuildLabel(action), 24,
                 action.category.PlaceholderColor(), out var label);
@@ -705,24 +731,32 @@ namespace DepressionDefense
             dim.rectTransform.Stretch();
             var view = dim.gameObject.AddComponent<EventPopupView>();
 
+            // 화면 가운데 작은 창 (예전 크기의 50%: 가로 20%, 세로 26%)
             var box = UIFactory.CreatePanel("Box", dim.transform, PanelColor).rectTransform;
-            box.Place(new Vector2(0.3f, 0.24f), new Vector2(0.7f, 0.76f));
+            box.Place(new Vector2(0.4f, 0.37f), new Vector2(0.6f, 0.63f));
 
             view.colorBar = UIFactory.CreatePanel("ColorBar", box, new Color(0.8f, 0.45f, 0.7f));
             view.colorBar.rectTransform.Place(new Vector2(0, 0.97f), new Vector2(1, 1));
 
-            view.subtitleText = UIFactory.CreateText("Subtitle", box, "필수 이벤트 · 12월 11일 (금)", 17, TextAnchor.LowerLeft, new Color(0.75f, 0.77f, 0.85f));
-            view.subtitleText.rectTransform.Place(new Vector2(0, 0.86f), new Vector2(1, 0.95f), 18);
-            view.titleText = UIFactory.CreateText("Title", box, "<b>이벤트</b>", 32, TextAnchor.UpperLeft);
-            view.titleText.rectTransform.Place(new Vector2(0, 0.74f), new Vector2(1, 0.87f), 18);
-            view.bodyText = UIFactory.CreateText("Body", box, "", 20, TextAnchor.UpperLeft, new Color(0.9f, 0.9f, 0.93f));
-            view.bodyText.rectTransform.Place(new Vector2(0, 0.17f), new Vector2(1, 0.74f), 18);
+            view.subtitleText = UIFactory.CreateText("Subtitle", box, "필수 이벤트 · 12월 11일 (금)", 12, TextAnchor.LowerLeft, new Color(0.75f, 0.77f, 0.85f));
+            view.subtitleText.rectTransform.Place(new Vector2(0, 0.85f), new Vector2(1, 0.95f), 10);
+            view.titleText = UIFactory.CreateText("Title", box, "<b>이벤트</b>", 19, TextAnchor.UpperLeft);
+            view.titleText.rectTransform.Place(new Vector2(0, 0.73f), new Vector2(1, 0.86f), 10);
+            view.titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
+            view.bodyText = UIFactory.CreateText("Body", box, "", 13, TextAnchor.UpperLeft, new Color(0.9f, 0.9f, 0.93f));
+            view.bodyText.rectTransform.Place(new Vector2(0, 0.19f), new Vector2(1, 0.73f), 10);
+            // 내용이 길면 글자를 줄여서 창 안에 맞춘다
+            view.bodyText.resizeTextForBestFit = true;
+            view.bodyText.resizeTextMinSize = 9;
+            view.bodyText.resizeTextMaxSize = 13;
+            view.sizeTagScale = 13f / 20f;
 
-            view.confirmButton = UIFactory.CreateButton("ConfirmButton", box, "확인", 24, new Color(0.35f, 0.55f, 0.85f), out var label);
-            ((RectTransform)view.confirmButton.transform).Place(new Vector2(0.3f, 0.03f), new Vector2(0.7f, 0.15f));
+            view.confirmButton = UIFactory.CreateButton("ConfirmButton", box, "확인", 15, new Color(0.35f, 0.55f, 0.85f), out var label);
+            ((RectTransform)view.confirmButton.transform).Place(new Vector2(0.3f, 0.04f), new Vector2(0.7f, 0.16f));
             view.confirmLabel = label;
 
             AddEventPopupChoices(view);
+            view.layoutVersion = EventPopupView.CurrentLayoutVersion;
             dim.gameObject.SetActive(false);
             ui.eventPopup = view;
             return dim.rectTransform;
@@ -738,13 +772,13 @@ namespace DepressionDefense
             if (box == null) return null;
 
             var group = UIFactory.CreateRect("Choices", box);
-            group.Place(new Vector2(0.06f, 0.03f), new Vector2(0.94f, 0.15f));
+            group.Place(new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.16f));
 
-            view.declineButton = UIFactory.CreateButton("DeclineButton", group, "거절한다", 24, new Color(0.45f, 0.45f, 0.52f), out var declineLabel);
+            view.declineButton = UIFactory.CreateButton("DeclineButton", group, "거절한다", 15, new Color(0.45f, 0.45f, 0.52f), out var declineLabel);
             ((RectTransform)view.declineButton.transform).Place(new Vector2(0, 0), new Vector2(0.47f, 1));
             view.declineLabel = declineLabel;
 
-            view.acceptButton = UIFactory.CreateButton("AcceptButton", group, "받아들인다", 24, new Color(0.35f, 0.55f, 0.85f), out var acceptLabel);
+            view.acceptButton = UIFactory.CreateButton("AcceptButton", group, "받아들인다", 15, new Color(0.35f, 0.55f, 0.85f), out var acceptLabel);
             ((RectTransform)view.acceptButton.transform).Place(new Vector2(0.53f, 0), new Vector2(1, 1));
             view.acceptLabel = acceptLabel;
 

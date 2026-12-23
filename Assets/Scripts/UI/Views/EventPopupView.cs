@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Text.RegularExpressions;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,6 +22,12 @@ namespace DepressionDefense
         public Text confirmLabel;
         [Tooltip("켜면 이벤트 색으로 colorBar 를 칠한다.")]
         public bool autoColor = true;
+        [Tooltip("본문 속 <size=N> 글자 크기에 곱하는 값 (작은 창에 맞추기 위해). 1이면 그대로.")]
+        public float sizeTagScale = 1f;
+
+        /// <summary>씬 자동 업데이트용: 이 값보다 낮으면 알림 창을 새 레이아웃(작은 창)으로 다시 만든다.</summary>
+        public const int CurrentLayoutVersion = 2;
+        [HideInInspector] public int layoutVersion;
 
         [Header("선택 (받기 / 거절)")]
         [Tooltip("두 버튼을 묶은 오브젝트. 선택이 필요한 알림에서만 켜지고, 그때는 확인 버튼이 꺼진다.")]
@@ -83,7 +90,7 @@ namespace DepressionDefense
             transform.SetAsLastSibling();
             if (titleText != null) titleText.text = $"<b>{info.Title}</b>";
             if (subtitleText != null) subtitleText.text = info.Subtitle;
-            if (bodyText != null) bodyText.text = info.Body;
+            if (bodyText != null) bodyText.text = ScaleSizeTags(info.Body);
             if (autoColor && colorBar != null) colorBar.color = info.Color;
 
             // 선택이 필요한 알림: 확인 버튼 대신 두 버튼 (선택 버튼이 씬에 없으면 확인 = 받아들이기)
@@ -106,7 +113,16 @@ namespace DepressionDefense
                 if (confirmLabel != null) confirmLabel.text = string.IsNullOrEmpty(_current.AcceptLabel) ? GameText.Get("event.popup.accept") : _current.AcceptLabel;
                 return;
             }
-            if (confirmLabel != null) confirmLabel.text = _queue.Count > 0 ? $"다음 (남은 알림 {_queue.Count})" : "확인";
+            if (confirmLabel != null) confirmLabel.text = _queue.Count > 0 ? $"다음 ({_queue.Count})" : "확인";
+        }
+
+        static readonly Regex SizeTag = new Regex(@"<size=(\d+)>");
+
+        /// <summary>문구 속 &lt;size=N&gt; 을 sizeTagScale 만큼 줄인다.</summary>
+        string ScaleSizeTags(string text)
+        {
+            if (string.IsNullOrEmpty(text) || Mathf.Approximately(sizeTagScale, 1f)) return text;
+            return SizeTag.Replace(text, m => $"<size={Mathf.Max(8, Mathf.RoundToInt(int.Parse(m.Groups[1].Value) * sizeTagScale))}>");
         }
 
         public void Clear()

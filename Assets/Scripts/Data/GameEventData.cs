@@ -76,6 +76,8 @@ namespace DepressionDefense
         [Header("발생 알림 (돌발 이벤트)")]
         [Tooltip("이벤트가 생길 때 휴대폰 메시지를 보내는 사람 (비우면 메시지 없음). 예: 사장님")]
         public string startSender;
+        [Tooltip("발생 알림을 보내는 앱 이름 (비우면 메시지). 예: 포트폴리오 사이트")]
+        public string startApp;
         [TextArea] public string startMessage;
 
         [Header("예고 (달력 이벤트)")]

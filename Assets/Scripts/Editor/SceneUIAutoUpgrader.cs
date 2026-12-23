@@ -84,6 +84,14 @@ namespace DepressionDefense.EditorTools
                 go => Undo.DestroyObjectImmediate(go),
                 go => Undo.RegisterCreatedObjectUndo(go, "씬 UI 자동 업데이트"));
 
+            // 행동 버튼 프리팹이 연결되지 않은 씬: 프리팹을 만들고 씬의 행동 버튼을 인스턴스로 바꾼다 (한 번만)
+            if (ActionButtonPrefabTool.NeedsSetup(ui))
+            {
+                int replaced = ActionButtonPrefabTool.Apply(ui, out bool createdPrefab);
+                if (createdPrefab || replaced > 0)
+                    changes.Add($"행동 버튼 프리팹({ActionButtonPrefabTool.PrefabPath}, 버튼 {replaced}개 연결)");
+            }
+
             Undo.CollapseUndoOperations(group);
             if (changes.Count == 0) return;
 
