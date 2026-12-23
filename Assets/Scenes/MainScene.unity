@@ -19255,6 +19255,8 @@ MonoBehaviour:
   rowHeight: 56
   blockLeftInset: 86
   blockRightInset: 6
+  showLateWakeBlock: 1
+  lateWakeBlockColor: {r: 0.36, g: 0.33, b: 0.42, a: 1}
   validColor: {r: 0.3, g: 0.85, b: 0.4, a: 0.45}
   invalidColor: {r: 0.95, g: 0.3, b: 0.3, a: 0.45}
 --- !u!1 &1007584453
