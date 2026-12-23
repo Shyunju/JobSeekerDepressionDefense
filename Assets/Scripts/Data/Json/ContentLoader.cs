@@ -187,10 +187,119 @@ namespace DepressionDefense
                 e.failMessage = fail.Str("message");
                 e.resultSender = o.Str("resultSender");
 
+                // 거절 (선택): "declinable": true 면 알림 창에서 거절할 수 있다. "decline" 이 없으면 실패 효과를 받는다.
+                var decline = o.Obj("decline");
+                e.declinable = o.Bool("declinable");
+                e.declineLabel = decline.Str("label");
+                string declineEffects = decline.Str("effects");
+                e.hasDeclineEffects = !string.IsNullOrWhiteSpace(declineEffects);
+                e.declineEffects = ContentParser.ParseEffects(declineEffects, err, "decline.effects");
+                e.declineMessage = decline.Str("message");
+                e.acceptButton = decline.Str("acceptButton");
+                e.declineButton = decline.Str("declineButton");
+
                 // 특수 효과
                 e.lateWakeHours = Mathf.Max(0, o.Int("lateWakeHours"));
                 e.sleepRecoveryMultiplier = Mathf.Clamp01(o.Float("sleepRecovery", 1f));
             });
+        }
+
+        // ───────── 전화 (일정 도중 돌발) ─────────
+
+        public const string CallsFile = "calls";
+
+        /// <summary>calls.json 의 전체 설정 (전화가 올 확률, 대화 줄 간격) 과 전화 상대 목록.</summary>
+        public class CallBook
+        {
+            public float DailyChance;
+            public float LineSeconds = 0.9f;
+            public List<PhoneCallerData> Callers = new List<PhoneCallerData>();
+        }
+
+        /// <summary>calls.json 을 읽는다. existing 을 넘기면 이름이 같은 상대의 내용을 새로 채운다.</summary>
+        public static CallBook LoadCalls(IList<PhoneCallerData> existing = null)
+        {
+            var book = new CallBook();
+            var asset = Resources.Load<TextAsset>(DataFolder + CallsFile);
+            if (asset == null)
+            {
+                Debug.LogWarning($"[DepressionDefense] Resources/{DataFolder}{CallsFile}.json 파일이 없어서 일정 도중 전화가 오지 않아요.");
+                return book;
+            }
+
+            Dictionary<string, object> rootDict;
+            try
+            {
+                rootDict = MiniJson.Parse(asset.text) as Dictionary<string, object>;
+            }
+            catch (JsonParseException e)
+            {
+                Debug.LogError($"[DepressionDefense] {CallsFile}.json 문법 오류 · {e.Message}");
+                return book;
+            }
+            if (rootDict == null)
+            {
+                Debug.LogError($"[DepressionDefense] {CallsFile}.json: 전체가 {{ }} 로 감싸져 있어야 해요.");
+                return book;
+            }
+
+            var root = new JsonObj(rootDict);
+            book.DailyChance = Mathf.Clamp01(root.Float("dailyChance", 0.3f));
+            book.LineSeconds = Mathf.Max(0f, root.Float("lineSeconds", 0.9f));
+            var items = root.ObjList("callers");
+            foreach (var e in root.Errors) Debug.LogError($"[DepressionDefense] {CallsFile}.json: {e}");
+            foreach (var k in root.UnusedKeys) Debug.LogWarning($"[DepressionDefense] {CallsFile}.json: 쓰지 않는 항목 \"{k}\" (오타인지 확인하세요)");
+
+            var names = new HashSet<string>();
+            for (int i = 0; i < items.Count; i++)
+            {
+                var o = new JsonObj(items[i]);
+                string name = o.Str("name").Trim();
+                if (string.IsNullOrEmpty(name))
+                {
+                    Debug.LogWarning($"[DepressionDefense] {CallsFile}.json {i + 1}번째 상대: \"name\" 이 없어서 건너뛰어요.");
+                    continue;
+                }
+                if (!names.Add(name))
+                {
+                    Debug.LogWarning($"[DepressionDefense] {CallsFile}.json {i + 1}번째 상대: \"{name}\" 이 앞에도 있어요. 통화 내용은 한 사람 안의 \"calls\" 에 모아 주세요.");
+                    continue;
+                }
+
+                PhoneCallerData caller = null;
+                if (existing != null)
+                    foreach (var c in existing)
+                        if (c != null && c.callerName == name) { caller = c; break; }
+                if (caller == null)
+                {
+                    caller = ScriptableObject.CreateInstance<PhoneCallerData>();
+                    caller.name = "Caller_" + name;
+                }
+
+                caller.callerName = name;
+                caller.weight = Mathf.Max(0f, o.Float("weight", 1f));
+                caller.declineLog = o.Str("declineLog");
+                caller.declineEffects = ContentParser.ParseEffects(o.Str("declineEffects"), o.Errors, "declineEffects");
+                caller.calls = new List<PhoneCallScript>();
+                var calls = o.ObjList("calls");
+                for (int j = 0; j < calls.Count; j++)
+                {
+                    var c = new JsonObj(calls[j], o.Errors);
+                    var script = new PhoneCallScript
+                    {
+                        lines = c.StrArray("lines"),
+                        effects = ContentParser.ParseEffects(c.Str("effects"), o.Errors, $"calls[{j + 1}].effects"),
+                    };
+                    if (script.lines.Length == 0) o.Errors.Add($"{j + 1}번째 통화에 \"lines\" 가 없어요");
+                    foreach (var k in c.UnusedKeys) o.Errors.Add($"{j + 1}번째 통화: 쓰지 않는 항목 \"{k}\" (오타인지 확인하세요)");
+                    caller.calls.Add(script);
+                }
+                if (caller.calls.Count == 0) o.Errors.Add("\"calls\" 에 통화 내용이 하나도 없어요");
+
+                Report(CallsFile, i, name, o);
+                book.Callers.Add(caller);
+            }
+            return book;
         }
 
         // ───────── 엔딩 ─────────

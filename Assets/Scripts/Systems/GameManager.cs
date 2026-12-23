@@ -41,6 +41,16 @@ namespace DepressionDefense
         public event Action<PhoneNotification> OnNotification;
         /// <summary>이벤트 알림 창을 띄울 때 (아침 이벤트 발생, 이벤트 결과).</summary>
         public event Action<EventPopupInfo> OnEventPopup;
+        /// <summary>일정 도중 전화가 왔다 (걸어온 사람 이름). 받을지 고를 때까지 휴대폰이 울린다.</summary>
+        public event Action<string> OnIncomingCall;
+        /// <summary>전화를 받거나 거절했다 (휴대폰 수신 화면과 진동을 멈춘다).</summary>
+        public event Action OnCallEnded;
+
+        /// <summary>테스트용: 다음 시간(또는 다음 하루의 첫 시간)에 전화가 오게 한다.</summary>
+        bool _debugCallPending;
+        /// <summary>통화 결과로 쓰러졌는지 (PhoneCall 코루틴의 결과).</summary>
+        bool _callCollapsed;
+        public bool IsRinging { get; private set; }
 
         ActionResolver _resolver;
         EventResolver _events;
@@ -84,6 +94,8 @@ namespace DepressionDefense
         public void NewGame()
         {
             StopAllCoroutines();
+            EndRinging();
+            _debugCallPending = false;
             State = new GameState(Config);
             Ending = null;
             ExecutingItem = null;
@@ -172,6 +184,7 @@ namespace DepressionDefense
             Log(GameText.Get("game.dayStart", ("date", Config.FormatDate(State.Day))));
             var wait = new WaitForSeconds(Config.secondsPerHour);
             bool collapsed = false;
+            int callHour = RollCallHour();
 
             int hour = State.WakeHour;
             while (hour < State.SleepHour && !collapsed)
@@ -216,6 +229,21 @@ namespace DepressionDefense
                 {
                     CurrentHour = hour + i;
                     OnStateChanged?.Invoke();
+
+                    // 일정 도중 걸려 오는 전화 (하루 최대 1번, 이벤트 블록 중에는 끝날 때까지 미룬다)
+                    if (ev == null && ((callHour >= 0 && CurrentHour >= callHour) || _debugCallPending))
+                    {
+                        callHour = -1;
+                        _debugCallPending = false;
+                        yield return StartCoroutine(PhoneCall());
+                        if (CheckImmediateEnding()) yield break;
+                        if (_callCollapsed)
+                        {
+                            collapsed = true;
+                            break;
+                        }
+                    }
+
                     yield return wait;
 
                     var upkeep = _resolver.ApplyHourlyUpkeep(State);
@@ -318,6 +346,19 @@ namespace DepressionDefense
             // 시간을 쓰지 않는 이벤트: 바로 판정, 바로 적용
             if (!ev.HasTime)
             {
+                if (ev.declinable)
+                {
+                    // 거절할 수 있으면 먼저 고르게 한다. 받아들이면 그때 판정한다.
+                    ShowChoicePopup(ev, ev.title, subtitle, BuildEventBody(ev),
+                        () =>
+                        {
+                            if (Phase != GamePhase.Planning) return;
+                            ApplyEvent(CurrentHour, ev, ev.ConditionsMet(State), null);
+                            CheckImmediateEnding();
+                        },
+                        () => DeclineEvent(ev, null));
+                    return;
+                }
                 ApplyEvent(CurrentHour, ev, ev.ConditionsMet(State), null);
                 CheckImmediateEnding();
                 return;
@@ -339,15 +380,48 @@ namespace DepressionDefense
             }
 
             Log(Paint(GameText.Get("event.started", ("time", ev.TimeLabel), ("title", ev.title)), EventColor));
-            string checkAt = GameText.Get(ev.checkTiming == EventCheckTiming.AtEnd ? "event.popup.checkAtEnd" : "event.popup.checkAtStart");
+            if (ev.declinable)
+                ShowChoicePopup(ev, ev.title, subtitle, BuildEventBody(ev), null, () => DeclineEvent(ev, item));
+            else
+                ShowPopup(ev, ev.title, subtitle, BuildEventBody(ev));
+        }
+
+        /// <summary>이벤트가 생길 때 알림 창 본문: 설명, 시간, 조건, 성공/실패(/거절) 효과.</summary>
+        string BuildEventBody(GameEventData ev)
+        {
             string successName = string.IsNullOrEmpty(ev.successLabel) ? GameText.Get("event.popup.effect") : ev.successLabel;
-            var body = $"{ev.description}\n\n" +
-                       $"<b>{GameText.Get("event.popup.time")}</b>  {ev.TimeLabel} ({GameText.Get("event.popup.fixed")})\n" +
-                       $"<b>{GameText.Get("event.popup.condition")}</b>  {ev.BuildConditionLabel(State.Stats)} · {checkAt}\n" +
-                       $"<b>{successName}</b>  {ev.BuildSuccessEffectLabel()}";
+            var body = $"{ev.description}\n\n";
+            if (ev.HasTime)
+            {
+                string checkAt = GameText.Get(ev.checkTiming == EventCheckTiming.AtEnd ? "event.popup.checkAtEnd" : "event.popup.checkAtStart");
+                body += $"<b>{GameText.Get("event.popup.time")}</b>  {ev.TimeLabel} ({GameText.Get("event.popup.fixed")})\n" +
+                        $"<b>{GameText.Get("event.popup.condition")}</b>  {ev.BuildConditionLabel(State.Stats)} · {checkAt}\n";
+            }
+            else if (ev.HasConditions)
+            {
+                body += $"<b>{GameText.Get("event.popup.condition")}</b>  {ev.BuildConditionLabel(State.Stats)}\n";
+            }
+            body += $"<b>{successName}</b>  {ev.BuildSuccessEffectLabel()}";
             if (ev.HasConditions || ev.failEffects.Count > 0)
                 body += $"\n<b>{ev.failLabel}</b>  {GameEventData.BuildEffectLabel(ev.failEffects)}";
-            ShowPopup(ev, ev.title, subtitle, body);
+            if (ev.declinable)
+                body += $"\n<b>{DeclineLabel(ev)}</b>  {GameEventData.BuildEffectLabel(ev.DeclineEffects)}";
+            return body;
+        }
+
+        static string DeclineLabel(GameEventData ev) =>
+            string.IsNullOrEmpty(ev.declineLabel) ? GameText.Get("event.declineLabel") : ev.declineLabel;
+
+        /// <summary>
+        /// 플레이어가 이벤트를 거절했다 (기획서 8-2의 4번). 시간표에서 이벤트 블록을 빼고, 거절 효과(없으면 실패 효과)를 받는다.
+        /// </summary>
+        void DeclineEvent(GameEventData ev, ScheduledAction item)
+        {
+            if (State == null || Phase != GamePhase.Planning) return;
+            State.RemoveEvent(item); // 없으면 아무 일도 없다
+            Log(Paint(GameText.Get("event.declinedLog", ("title", ev.title)), EventColor));
+            ApplyEvent(CurrentHour, ev, false, DeclineLabel(ev), true, true);
+            CheckImmediateEnding();
         }
 
         /// <summary>
@@ -379,10 +453,12 @@ namespace DepressionDefense
         }
 
         /// <summary>이벤트 결과 적용 + 로그 + 알림 + 알림 창(showPopup). 쓰러지면 true.</summary>
-        bool ApplyEvent(int hour, GameEventData ev, bool success, string resultNote, bool showPopup = true)
+        /// <param name="declined">플레이어가 거절했다 (거절 효과와 메시지)</param>
+        bool ApplyEvent(int hour, GameEventData ev, bool success, string resultNote, bool showPopup = true, bool declined = false)
         {
             int wakeBefore = State.WakeHour;
-            var result = _resolver.ApplyEventResult(State, ev, success, resultNote);
+            if (declined) success = false;
+            var result = _resolver.ApplyEventResult(State, ev, success, resultNote, declined);
             if (Phase == GamePhase.Planning) CurrentHour = State.WakeHour; // 감기 몸살로 기상이 늦어졌을 수 있다
             LogResult(hour, result);
             var record = State.EventHistory[State.EventHistory.Count - 1];
@@ -394,10 +470,11 @@ namespace DepressionDefense
 
             if (showPopup)
             {
-                string message = success ? ev.successMessage : ev.failMessage;
-                string effects = success ? ev.BuildSuccessEffectLabel() : GameEventData.BuildEffectLabel(ev.failEffects);
-                // 시간을 쓰지 않는 이벤트는 이 창이 첫 알림이라 설명도 함께 보여준다
-                string intro = !ev.HasTime && !string.IsNullOrEmpty(ev.description) ? $"<size=17>{ev.description}</size>\n\n" : "";
+                string message = declined ? ev.DeclineMessage : success ? ev.successMessage : ev.failMessage;
+                string effects = declined ? GameEventData.BuildEffectLabel(ev.DeclineEffects)
+                    : success ? ev.BuildSuccessEffectLabel() : GameEventData.BuildEffectLabel(ev.failEffects);
+                // 시간을 쓰지 않는 이벤트는 이 창이 첫 알림이라 설명도 함께 보여준다 (거절할 수 있는 이벤트는 앞 창에서 이미 보여줬다)
+                string intro = !ev.HasTime && !ev.declinable && !string.IsNullOrEmpty(ev.description) ? $"<size=17>{ev.description}</size>\n\n" : "";
                 ShowPopup(ev, GameEventData.TitleWithResult(ev.title, record.ResultLabel), $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
                     $"{intro}{message}\n\n<size=18>{effects}</size>");
             }
@@ -419,6 +496,107 @@ namespace DepressionDefense
                 Color = ev.placeholderColor,
                 Event = ev,
             });
+        }
+
+        /// <summary>두 버튼(받아들이기 / 거절) 중 하나를 골라야 닫히는 알림 창.</summary>
+        void ShowChoicePopup(GameEventData ev, string title, string subtitle, string body, Action onAccept, Action onDecline)
+        {
+            OnEventPopup?.Invoke(new EventPopupInfo
+            {
+                Title = title,
+                Subtitle = subtitle,
+                Body = body,
+                Color = ev.placeholderColor,
+                Event = ev,
+                AcceptLabel = string.IsNullOrEmpty(ev.acceptButton) ? GameText.Get("event.popup.accept") : ev.acceptButton,
+                DeclineLabel = string.IsNullOrEmpty(ev.declineButton) ? GameText.Get("event.popup.decline") : ev.declineButton,
+                OnAccept = onAccept ?? (() => { }),
+                OnDecline = onDecline,
+            });
+        }
+
+        // ───────── 일정 도중 걸려 오는 전화 ─────────
+
+        /// <summary>오늘 전화가 올 시각. 안 오면 -1 (calls.json 의 dailyChance).</summary>
+        int RollCallHour()
+        {
+            var calls = Database.Calls;
+            if (calls == null || calls.Callers.Count == 0 || State.SleepHour <= State.WakeHour) return -1;
+            if (UnityEngine.Random.value >= calls.DailyChance) return -1;
+            return UnityEngine.Random.Range(State.WakeHour, State.SleepHour);
+        }
+
+        /// <summary>
+        /// 전화가 온다: 휴대폰이 울리고, 알림 창에서 받을지 고를 때까지 하루 진행이 멈춘다.
+        /// 받으면 대화가 로그에 한 줄씩 나온다. 결과(스탯 변화)는 알려주지 않는다.
+        /// </summary>
+        IEnumerator PhoneCall()
+        {
+            _callCollapsed = false;
+            var caller = Database.PickCaller();
+            if (caller == null) yield break;
+
+            string name = caller.callerName;
+            string time = GameConfig.FormatHour(CurrentHour);
+            bool? answer = null;
+
+            IsRinging = true;
+            OnIncomingCall?.Invoke(name);
+            Log(Paint(GameText.Get("call.incomingLog", ("time", time), ("name", name)), CallColor));
+            OnEventPopup?.Invoke(new EventPopupInfo
+            {
+                Title = GameText.Get("call.popup.title", ("name", name)),
+                Subtitle = GameText.Get("call.popup.subtitle", ("time", time), ("date", Config.FormatDate(State.Day))),
+                Body = GameText.Get("call.popup.body", ("name", name)),
+                Color = CallPopupColor,
+                AcceptLabel = GameText.Get("call.popup.accept"),
+                DeclineLabel = GameText.Get("call.popup.decline"),
+                OnAccept = () => answer = true,
+                OnDecline = () => answer = false,
+            });
+            while (answer == null) yield return null;
+            EndRinging();
+
+            ActionResult result;
+            if (answer.Value)
+            {
+                var call = caller.RandomCall();
+                Log(Paint(GameText.Get("call.answered", ("time", time), ("name", name)), CallColor));
+                var lineWait = new WaitForSeconds(Database.Calls.LineSeconds);
+                foreach (var line in call.lines)
+                {
+                    yield return lineWait;
+                    Log(GameText.Get("call.line", ("line", FormatCallLine(line))));
+                }
+                yield return lineWait;
+                Log(Paint(GameText.Get("call.ended", ("name", name)), CallColor));
+                result = _resolver.ApplyHiddenEffects(State, call.effects);
+            }
+            else
+            {
+                Log(Paint(!string.IsNullOrEmpty(caller.declineLog) ? $"{time} · {caller.declineLog}"
+                    : GameText.Get("call.declined", ("time", time), ("name", name)), CallColor));
+                result = _resolver.ApplyHiddenEffects(State, caller.declineEffects);
+            }
+
+            LogResult(CurrentHour, result); // 쓰러졌을 때만 줄이 있다
+            _callCollapsed = result.Collapsed;
+            OnStateChanged?.Invoke();
+        }
+
+        void EndRinging()
+        {
+            if (!IsRinging) return;
+            IsRinging = false;
+            OnCallEnded?.Invoke();
+        }
+
+        /// <summary>"엄마: 밥은 먹었니?" → 말한 사람 이름을 굵게.</summary>
+        static string FormatCallLine(string line)
+        {
+            int colon = line.IndexOf(':');
+            if (colon <= 0 || colon > 12) return line;
+            return $"<b>{line.Substring(0, colon).Trim()}</b>: {line.Substring(colon + 1).TrimStart()}";
         }
 
         void LogWake(ActionResolver.WakeResult wake)
@@ -534,7 +712,20 @@ namespace DepressionDefense
             OnStateChanged?.Invoke();
         }
 
-        /// <summary>테스트용: JSON(행동, 이벤트, 엔딩, 문구)을 다시 읽어 바로 반영한다.</summary>
+        /// <summary>테스트용: 하루 진행 중이면 다음 시간에, 계획 중이면 하루를 시작하자마자 전화가 오게 한다.</summary>
+        public void DebugQueueCall()
+        {
+            if (State == null || Phase == GamePhase.Ended) return;
+            if (Database.Calls == null || Database.Calls.Callers.Count == 0)
+            {
+                Log("<color=#8FA8FF>[디버그] calls.json 에 전화 상대가 없다.</color>");
+                return;
+            }
+            _debugCallPending = true;
+            Log($"<color=#8FA8FF>[디버그] {(Phase == GamePhase.Executing ? "다음 시간에" : "하루를 시작하면 바로")} 전화가 온다.</color>");
+        }
+
+        /// <summary>테스트용: JSON(행동, 이벤트, 엔딩, 문구, 전화)을 다시 읽어 바로 반영한다.</summary>
         public void DebugReloadData()
         {
             if (Database == null) return;
@@ -546,6 +737,8 @@ namespace DepressionDefense
         const string EventColor = "#C9A8FF";
         const string BadColor = "#FF9C9C";
         const string GoodColor = "#9BE59B";
+        const string CallColor = "#9FD3FF";
+        static readonly Color CallPopupColor = new Color(0.35f, 0.75f, 0.45f);
         static string Paint(string text, string color) => $"<color={color}>{text}</color>";
 
         void Log(string message)

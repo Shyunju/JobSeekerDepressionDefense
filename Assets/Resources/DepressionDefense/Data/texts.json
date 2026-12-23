@@ -51,6 +51,8 @@
     "poorSleepAhead": "오늘 밤에는 푹 자지 못할 것 같다. (수면 회복 {percent}%)",
     "missedLabel": "결시",
     "abandonedLabel": "중도 포기",
+    "declineLabel": "거절",
+    "declinedLog": "{title}을(를) 거절했다.",
     "missedLog": "{wakeTime}에 일어나 {startTime}에 시작하는 {title}을(를) 놓쳤다.",
     "missedMessage": "오늘 {title}을(를) 늦잠으로 인해 치르지 못했다.",
     "missedDetail": "{wakeTime}에 일어났다 ({wakeNote}). 원래 시간({time})에는 다른 행동을 해도 된다.",
@@ -60,7 +62,9 @@
       "condition": "조건",
       "checkAtStart": "시작할 때 판정",
       "checkAtEnd": "끝날 때 판정",
-      "effect": "효과"
+      "effect": "효과",
+      "accept": "받아들인다",
+      "decline": "거절한다"
     }
   },
   "phone": {
@@ -99,6 +103,21 @@
     },
     "mail": {
       "eventResult": "{title} 결과: {result}"
+    }
+  },
+  "call": {
+    "_설명": "일정 도중 걸려 오는 전화. 통화 내용은 calls.json 에 있다.",
+    "incomingLog": "{time} · {name}에게서 전화가 왔다.",
+    "answered": "{time} · {name}의 전화를 받았다.",
+    "line": "<color=#BFD9FF>    {line}</color>",
+    "ended": "    통화가 끝났다.",
+    "declined": "{time} · {name}의 전화를 받지 않았다.",
+    "popup": {
+      "title": "{name}",
+      "subtitle": "전화 수신 · {date} {time}",
+      "body": "{name}에게서 전화가 왔다.\n받을까?",
+      "accept": "받는다",
+      "decline": "받지 않는다"
     }
   },
   "ui": {

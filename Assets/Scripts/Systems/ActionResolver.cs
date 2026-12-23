@@ -131,14 +131,16 @@ namespace DepressionDefense
         /// 이벤트 결과를 적용한다 (성공/실패 효과, 로그, 달력 기록).
         /// resultNote: 결시처럼 성공/실패 이름 대신 쓸 말.
         /// </summary>
-        public ActionResult ApplyEventResult(GameState state, GameEventData ev, bool success, string resultNote = null)
+        /// <param name="declined">플레이어가 거절했다 (실패로 기록, 거절 효과와 메시지를 쓴다)</param>
+        public ActionResult ApplyEventResult(GameState state, GameEventData ev, bool success, string resultNote = null, bool declined = false)
         {
             var result = new ActionResult();
             var stats = state.Stats;
             var before = stats.Clone();
             float abilityMult = _cfg.GetGrowthMultiplier(stats[StatType.Motivation], stats[StatType.Depression]);
 
-            var effects = success ? ev.successEffects : ev.failEffects;
+            if (declined) success = false;
+            var effects = declined ? ev.DeclineEffects : success ? ev.successEffects : ev.failEffects;
             if (effects != null)
                 foreach (var e in effects)
                     AddStat(state, e.stat, e.amount, abilityMult);
@@ -148,7 +150,7 @@ namespace DepressionDefense
 
             result.Performed = success;
             result.MoneyDelta = stats[StatType.Money] - before[StatType.Money];
-            string message = success ? ev.successMessage : ev.failMessage;
+            string message = declined ? ev.DeclineMessage : success ? ev.successMessage : ev.failMessage;
             result.Logs.Add(GameText.Get("event.result", ("title", GameEventData.TitleWithResult(ev.title, record.ResultLabel)),
                 ("message", message), ("diff", stats.DiffFrom(before))));
 
@@ -165,6 +167,24 @@ namespace DepressionDefense
                 result.Logs.Add(GameText.Get("event.poorSleepAhead", ("percent", Mathf.RoundToInt(state.SleepRecoveryMultiplier * 100))));
             }
 
+            CheckCollapse(state, result);
+            return result;
+        }
+
+        /// <summary>
+        /// 통화 결과를 조용히 적용한다 (기획: 전화의 결과는 플레이어가 알 수 없다). 로그에 스탯 변화를 적지 않는다.
+        /// 쓰러지면 Collapsed.
+        /// </summary>
+        public ActionResult ApplyHiddenEffects(GameState state, List<StatDelta> effects)
+        {
+            var result = new ActionResult { Performed = true };
+            if (effects == null || effects.Count == 0) return result;
+            var stats = state.Stats;
+            int moneyBefore = stats[StatType.Money];
+            float abilityMult = _cfg.GetGrowthMultiplier(stats[StatType.Motivation], stats[StatType.Depression]);
+            foreach (var e in effects)
+                AddStat(state, e.stat, e.amount, abilityMult);
+            result.MoneyDelta = stats[StatType.Money] - moneyBefore;
             CheckCollapse(state, result);
             return result;
         }

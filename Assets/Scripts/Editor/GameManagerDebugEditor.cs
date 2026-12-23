@@ -93,6 +93,14 @@ namespace DepressionDefense.EditorTools
                     }
                 }
 
+                // 일정 도중 전화 (calls.json). 진행 중에는 다음 시간에, 계획 중에는 하루를 시작하자마자 온다.
+                using (new EditorGUI.DisabledScope(gm.Phase == GamePhase.Ended || gm.IsRinging))
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.PrefixLabel(new GUIContent("전화", "진행 중이면 다음 시간에, 계획 중이면 하루를 시작하자마자 전화가 온다"));
+                    if (GUILayout.Button(gm.IsRinging ? "울리는 중..." : "전화 오게 하기")) gm.DebugQueueCall();
+                }
+
                 var todayEvents = new System.Text.StringBuilder();
                 foreach (var item in state.Schedule)
                     if (item.IsEvent) todayEvents.Append($"{item.DisplayName} {GameConfig.FormatHour(item.StartHour)}~{GameConfig.FormatHour(item.EndHour)}  ");

@@ -110,6 +110,24 @@ namespace DepressionDefense
         [Tooltip("결과를 휴대폰으로 알려주는 곳 (비우면 휴대폰 알림 없음). 예: 자격시험 센터")]
         public string resultSender;
 
+        [Header("거절 (기획서 8-2의 4번)")]
+        [Tooltip("켜면 이벤트가 생길 때 알림 창에서 받아들일지 거절할지 고른다. 자격증 시험처럼 거절할 수 없는 이벤트는 끈다.")]
+        public bool declinable;
+        [Tooltip("받아들이는 버튼 글자 (비우면 기본 문구)")]
+        public string acceptButton;
+        [Tooltip("거절하는 버튼 글자 (비우면 기본 문구)")]
+        public string declineButton;
+        [Tooltip("거절했을 때 결과 이름 (비우면 '거절')")]
+        public string declineLabel;
+        [Tooltip("거절했을 때 효과를 따로 정할지. 끄면 실패 효과를 받는다.")]
+        public bool hasDeclineEffects;
+        public List<StatDelta> declineEffects = new List<StatDelta>();
+        [Tooltip("거절했을 때 메시지 (비우면 실패 메시지)")]
+        [TextArea] public string declineMessage;
+
+        public List<StatDelta> DeclineEffects => hasDeclineEffects ? declineEffects : failEffects;
+        public string DeclineMessage => !string.IsNullOrEmpty(declineMessage) ? declineMessage : failMessage;
+
         [Header("특수 효과 (성공했을 때)")]
         [Tooltip("그날 기상이 이만큼 늦어진다 (기상 이벤트와 누적, 최대 기상 시각까지). 예: 감기 몸살 1")]
         [Min(0)] public int lateWakeHours;

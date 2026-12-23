@@ -397,7 +397,32 @@ namespace DepressionDefense
             empty.rectTransform.offsetMax = new Vector2(0, -32);
             empty.gameObject.SetActive(false);
             view.emptyState = empty.gameObject;
+
+            AddIncomingCall(view);
             return view;
+        }
+
+        /// <summary>
+        /// 전화 수신 화면: 알림 구역(상태 표시줄 아래)을 덮는 어두운 화면에 걸어온 사람 이름만 크게 보여준다.
+        /// Screen/IncomingCall/(CallerName). 평소에는 꺼져 있다. 만든 오브젝트를 반환한다 (Screen 이 없으면 null).
+        /// </summary>
+        public static GameObject AddIncomingCall(PhoneView view)
+        {
+            var screen = view.transform.Find("Screen") as RectTransform;
+            if (screen == null) return null;
+
+            var panel = UIFactory.CreatePanel("IncomingCall", screen, new Color(0.03f, 0.03f, 0.05f, 0.97f)).rectTransform;
+            panel.Stretch();
+            panel.offsetMin = new Vector2(0, 0);
+            panel.offsetMax = new Vector2(0, -34);
+
+            view.incomingCallerText = UIFactory.CreateText("CallerName", panel, "엄마", 40, TextAnchor.MiddleCenter);
+            view.incomingCallerText.fontStyle = FontStyle.Bold;
+            view.incomingCallerText.rectTransform.Stretch(8);
+
+            panel.gameObject.SetActive(false);
+            view.incomingCallPanel = panel.gameObject;
+            return panel.gameObject;
         }
 
         /// <summary>부모의 왼쪽 위 기준으로 (x, y) 위치에 w×h 크기로 배치.</summary>
@@ -697,9 +722,35 @@ namespace DepressionDefense
             ((RectTransform)view.confirmButton.transform).Place(new Vector2(0.3f, 0.03f), new Vector2(0.7f, 0.15f));
             view.confirmLabel = label;
 
+            AddEventPopupChoices(view);
             dim.gameObject.SetActive(false);
             ui.eventPopup = view;
             return dim.rectTransform;
+        }
+
+        /// <summary>
+        /// 알림 창의 선택 버튼 두 개 (받기 / 거절). Box/Choices/(AcceptButton, DeclineButton). 평소에는 꺼져 있다.
+        /// 만든 오브젝트를 반환한다 (Box 가 없으면 null).
+        /// </summary>
+        public static GameObject AddEventPopupChoices(EventPopupView view)
+        {
+            var box = view.transform.Find("Box") as RectTransform;
+            if (box == null) return null;
+
+            var group = UIFactory.CreateRect("Choices", box);
+            group.Place(new Vector2(0.06f, 0.03f), new Vector2(0.94f, 0.15f));
+
+            view.declineButton = UIFactory.CreateButton("DeclineButton", group, "거절한다", 24, new Color(0.45f, 0.45f, 0.52f), out var declineLabel);
+            ((RectTransform)view.declineButton.transform).Place(new Vector2(0, 0), new Vector2(0.47f, 1));
+            view.declineLabel = declineLabel;
+
+            view.acceptButton = UIFactory.CreateButton("AcceptButton", group, "받아들인다", 24, new Color(0.35f, 0.55f, 0.85f), out var acceptLabel);
+            ((RectTransform)view.acceptButton.transform).Place(new Vector2(0.53f, 0), new Vector2(1, 1));
+            view.acceptLabel = acceptLabel;
+
+            group.gameObject.SetActive(false);
+            view.choiceGroup = group.gameObject;
+            return group.gameObject;
         }
 
         static void BuildLogPanel(GameUI ui, Transform root)

@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace DepressionDefense
@@ -11,5 +12,16 @@ namespace DepressionDefense
         public string Body;
         public Color Color;
         public GameEventData Event;
+
+        // ── 선택 (거절할 수 있는 이벤트, 걸려 온 전화) ──
+        /// <summary>받아들이는 버튼 글자 (예: 참석한다, 받는다)</summary>
+        public string AcceptLabel;
+        /// <summary>거절하는 버튼 글자 (예: 가지 않는다, 받지 않는다)</summary>
+        public string DeclineLabel;
+        public Action OnAccept;
+        public Action OnDecline;
+
+        /// <summary>두 버튼 중 하나를 골라야 닫히는 창인지.</summary>
+        public bool HasChoice => OnAccept != null || OnDecline != null;
     }
 }

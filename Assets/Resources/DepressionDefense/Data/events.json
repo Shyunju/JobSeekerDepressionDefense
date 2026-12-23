@@ -89,6 +89,13 @@
         "label": "불참",
         "effects": "우울 +10, 의욕 -6, 자존감 -5, 유대감 -10",
         "message": "회비가 없어 못 간다고 했다. SNS 속 파티 사진을 한참 바라봤다."
+      },
+      "declinable": true,
+      "decline": {
+        "acceptButton": "참석한다",
+        "declineButton": "가지 않는다",
+        "label": "거절",
+        "message": "이번 파티는 가지 않겠다고 했다. 돈과 시간은 아꼈지만, 마음 한쪽이 허전하다."
       }
     },
     {
@@ -116,6 +123,13 @@
         "label": "축하 메세지 보내기",
         "effects": "우울 +6, 의욕 -4, 자존감 -3, 유대감 -8",
         "message": "축하 메시지만 보냈다. 지갑 사정이 미안했다. 친구는 내 생일 때 좋은 선물을 주었는데..."
+      },
+      "declinable": true,
+      "decline": {
+        "acceptButton": "축하하러 간다",
+        "declineButton": "이번엔 넘긴다",
+        "label": "거절",
+        "message": "오늘은 연락하지 않았다. 친구에게 미안한 마음이 계속 남는다."
       }
     },
     {

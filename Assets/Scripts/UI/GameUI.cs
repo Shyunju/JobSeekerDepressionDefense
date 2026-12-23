@@ -120,6 +120,8 @@ namespace DepressionDefense
             _gm.OnEnding += ShowEnding;
             _gm.OnNotification += ShowNotification;
             _gm.OnEventPopup += ShowEventPopup;
+            _gm.OnIncomingCall += ShowIncomingCall;
+            _gm.OnCallEnded += EndIncomingCall;
         }
 
         void OnDestroy()
@@ -130,6 +132,8 @@ namespace DepressionDefense
             _gm.OnEnding -= ShowEnding;
             _gm.OnNotification -= ShowNotification;
             _gm.OnEventPopup -= ShowEventPopup;
+            _gm.OnIncomingCall -= ShowIncomingCall;
+            _gm.OnCallEnded -= EndIncomingCall;
         }
 
         /// <summary>씬에 예전 구성이 남아 있으면 실행 중에만 새 구성으로 바꾼다 (씬 파일은 그대로).</summary>
@@ -194,6 +198,24 @@ namespace DepressionDefense
             {
                 created?.Invoke(GameUILayoutBuilder.BuildEventPopup(this, root).gameObject);
                 changes.Add("이벤트 알림 창");
+            }
+            if (eventPopup != null && eventPopup.choiceGroup == null)
+            {
+                var choices = GameUILayoutBuilder.AddEventPopupChoices(eventPopup);
+                if (choices != null)
+                {
+                    created?.Invoke(choices);
+                    changes.Add("알림 창 선택 버튼(받기/거절)");
+                }
+            }
+            if (phoneView != null && phoneView.incomingCallPanel == null)
+            {
+                var call = GameUILayoutBuilder.AddIncomingCall(phoneView);
+                if (call != null)
+                {
+                    created?.Invoke(call);
+                    changes.Add("휴대폰 전화 수신 화면");
+                }
             }
             if (calendarButton == null && dayText != null)
             {
@@ -366,6 +388,7 @@ namespace DepressionDefense
 
             if (dragGhostImage != null) dragGhostImage.gameObject.SetActive(false);
             if (phoneView != null) phoneView.ShowNotification(_gm.LatestNotification, false);
+            if (phoneView != null) phoneView.StopIncomingCall();
             if (infoText != null) infoText.text = "";
             if (logText != null) logText.text = "";
         }
@@ -674,6 +697,16 @@ namespace DepressionDefense
         void ShowNotification(PhoneNotification n)
         {
             if (phoneView != null) phoneView.ShowNotification(n, true);
+        }
+
+        void ShowIncomingCall(string callerName)
+        {
+            if (phoneView != null) phoneView.ShowIncomingCall(callerName);
+        }
+
+        void EndIncomingCall()
+        {
+            if (phoneView != null) phoneView.StopIncomingCall();
         }
 
         void AppendLog(string line)
