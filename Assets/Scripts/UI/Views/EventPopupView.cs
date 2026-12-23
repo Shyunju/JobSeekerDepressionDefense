@@ -28,7 +28,7 @@ namespace DepressionDefense
         public float sizeTagReference = 20f;
 
         /// <summary>씬 자동 업데이트용: 이 값보다 낮으면 알림 창을 새 레이아웃(작은 창)으로 다시 만든다.</summary>
-        public const int CurrentLayoutVersion = 3;
+        public const int CurrentLayoutVersion = 4;
         [HideInInspector] public int layoutVersion;
 
         [Header("선택 (받기 / 거절)")]

@@ -80,7 +80,7 @@ namespace DepressionDefense
             bankView.displayNameOverride = "통장 잔고";
             bankView.label = UIFactory.CreateText("Label", bank, "통장 잔고", 15, TextAnchor.MiddleLeft, new Color(0.75f, 0.77f, 0.85f));
             bankView.label.rectTransform.Place(new Vector2(0, 0), new Vector2(0.45f, 1), 8);
-            bankView.valueText = UIFactory.CreateText("Value", bank, "300,000원", 20, TextAnchor.MiddleRight);
+            bankView.valueText = UIFactory.CreateText("Value", bank, "100,000원", 20, TextAnchor.MiddleRight);
             bankView.valueText.rectTransform.Place(new Vector2(0.4f, 0), new Vector2(1, 1), 8);
 
             // 오른쪽: 스탯 10개 (5열 2행)
@@ -732,9 +732,9 @@ namespace DepressionDefense
             dim.rectTransform.Stretch();
             var view = dim.gameObject.AddComponent<EventPopupView>();
 
-            // 화면 가운데 작은 창 (예전 크기의 50%: 가로 20%, 세로 26%)
+            // 화면 가운데 창 (가로 24%, 세로 31.2%)
             var box = UIFactory.CreatePanel("Box", dim.transform, PanelColor).rectTransform;
-            box.Place(new Vector2(0.4f, 0.37f), new Vector2(0.6f, 0.63f));
+            box.Place(new Vector2(0.38f, 0.344f), new Vector2(0.62f, 0.656f));
             box.anchoredPosition += new Vector2(0, 150); // 화면 가운데보다 150px 위
 
             view.colorBar = UIFactory.CreatePanel("ColorBar", box, new Color(0.8f, 0.45f, 0.7f));
