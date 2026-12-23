@@ -66,6 +66,8 @@ namespace DepressionDefense
             _parentScroll = GetComponentInParent<ScrollRect>();
 
             if (button == null) button = GetComponent<Button>();
+            if (label == null) label = FindLabel();
+            if (background == null) background = GetComponent<Image>();
             if (action == null)
             {
                 Debug.LogWarning($"[DepressionDefense] '{name}': actionId '{actionId}' 에 해당하는 행동 데이터가 없어 숨깁니다. " +
@@ -84,6 +86,19 @@ namespace DepressionDefense
                     if (_suppressClick) { _suppressClick = false; return; }
                     onClick?.Invoke(Action);
                 });
+        }
+
+        /// <summary>
+        /// 라벨 연결이 끊겼을 때(예: Text → TMP 변환) 자식에서 라벨 글자를 찾는다. 잠김 표시 안의 글자는 제외.
+        /// </summary>
+        public TMP_Text FindLabel()
+        {
+            foreach (var t in GetComponentsInChildren<TMP_Text>(true))
+            {
+                if (lockMark != null && t.transform.IsChildOf(lockMark.transform)) continue;
+                return t;
+            }
+            return null;
         }
 
         public static string BuildLabel(ActionData action, bool locked = false)

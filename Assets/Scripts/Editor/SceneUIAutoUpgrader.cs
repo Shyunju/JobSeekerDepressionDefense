@@ -79,6 +79,19 @@ namespace DepressionDefense.EditorTools
                 EditorSceneManager.MarkSceneDirty(scene);
                 bool saved = !string.IsNullOrEmpty(scene.path) && EditorSceneManager.SaveScene(scene);
                 Debug.Log($"[DepressionDefense] 씬 '{scene.name}'의 글자 {converted}개(행동 버튼 프리팹 {prefabTexts}개)를 TextMeshPro 로 바꿨어요{(saved ? " (씬 저장됨)" : "")}.");
+                var empty = TmpSetup.FindEmptyTextSlots(scene);
+                if (empty.Count > 0)
+                    Debug.LogWarning("[DepressionDefense] 변환 뒤 비어 있는 글자 칸이 있어요 (연결이 끊겼으면 해당 패널을 메뉴로 다시 만들어 주세요):\n" + string.Join("\n", empty));
+            }
+
+            // 변환 때 끊긴 행동 버튼 라벨 연결을 다시 잇는다
+            foreach (var scene in allUis.Select(u => u.gameObject.scene).Distinct())
+            {
+                int repaired = TmpSetup.RepairActionButtonLabels(scene);
+                if (repaired == 0) continue;
+                EditorSceneManager.MarkSceneDirty(scene);
+                bool saved = !string.IsNullOrEmpty(scene.path) && EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[DepressionDefense] 행동 버튼 라벨 연결 {repaired}개를 다시 이었어요{(saved ? " (씬 저장됨)" : "")}.");
             }
 
             var uis = allUis.Where(u => u != null && u.HasLayout).ToList();

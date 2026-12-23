@@ -38,6 +38,7 @@ namespace DepressionDefense.EditorTools
             int count = ConvertActionButtonPrefab();
             var scene = EditorSceneManager.GetActiveScene();
             count += ConvertScene(scene);
+            count += RepairActionButtonLabels(scene);
             if (count > 0 && !string.IsNullOrEmpty(scene.path)) EditorSceneManager.SaveScene(scene);
             Debug.Log($"[DepressionDefense] TextMeshPro 변환: 글자 {count}개를 바꿨어요.");
         }
@@ -187,6 +188,79 @@ namespace DepressionDefense.EditorTools
                 PrefabUtility.UnloadPrefabContents(contents);
             }
             return count;
+        }
+
+        /// <summary>
+        /// 행동 버튼 프리팹과 씬의 행동 버튼에서 끊긴 라벨 연결을 다시 잇는다 (Text → TMP 변환 때 끊긴 경우).
+        /// 고친 수를 반환한다. 고쳤으면 씬의 행동 버튼 글자도 행동 데이터로 다시 채운다.
+        /// </summary>
+        public static int RepairActionButtonLabels(UnityEngine.SceneManagement.Scene scene)
+        {
+            int fixedCount = 0;
+            string path = ActionButtonPrefabTool.PrefabPath;
+            var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
+            var assetView = asset != null ? asset.GetComponent<ActionButtonView>() : null;
+            if (assetView != null && assetView.label == null)
+            {
+                var contents = PrefabUtility.LoadPrefabContents(path);
+                try
+                {
+                    var view = contents.GetComponent<ActionButtonView>();
+                    if (view != null && view.label == null)
+                    {
+                        view.label = view.FindLabel();
+                        if (view.label != null)
+                        {
+                            PrefabUtility.SaveAsPrefabAsset(contents, path);
+                            fixedCount++;
+                        }
+                    }
+                }
+                finally
+                {
+                    PrefabUtility.UnloadPrefabContents(contents);
+                }
+            }
+
+            if (!scene.IsValid()) return fixedCount;
+            var roots = scene.GetRootGameObjects();
+            foreach (var root in roots)
+                foreach (var view in root.GetComponentsInChildren<ActionButtonView>(true))
+                {
+                    if (view.label != null) continue;
+                    var label = view.FindLabel();
+                    if (label == null) continue;
+                    Undo.RecordObject(view, "행동 버튼 라벨 연결");
+                    view.label = label;
+                    if (PrefabUtility.IsPartOfPrefabInstance(view)) PrefabUtility.RecordPrefabInstancePropertyModifications(view);
+                    fixedCount++;
+                }
+            if (fixedCount > 0) RelabelActionButtons(roots);
+            return fixedCount;
+        }
+
+        /// <summary>
+        /// 이 게임의 컴포넌트 중 비어 있는 글자(TMP_Text) 칸을 찾아 "오브젝트 경로.칸 이름" 목록으로 돌려준다.
+        /// 변환 뒤 연결이 끊긴 곳을 알리기 위한 것. 원래 비워 두는 칸(선택 항목)도 섞여 있을 수 있다.
+        /// </summary>
+        public static List<string> FindEmptyTextSlots(UnityEngine.SceneManagement.Scene scene)
+        {
+            var result = new List<string>();
+            if (!scene.IsValid()) return result;
+            foreach (var root in scene.GetRootGameObjects())
+                foreach (var mb in root.GetComponentsInChildren<MonoBehaviour>(true))
+                {
+                    if (mb == null || mb.GetType().Namespace != "DepressionDefense") continue;
+                    var so = new SerializedObject(mb);
+                    var it = so.GetIterator();
+                    while (it.Next(true))
+                    {
+                        if (it.propertyType != SerializedPropertyType.ObjectReference || it.type != "PPtr<$TMP_Text>") continue;
+                        if (it.objectReferenceValue == null)
+                            result.Add($"{AnimationUtility.CalculateTransformPath(mb.transform, null)}.{it.propertyPath}");
+                    }
+                }
+            return result;
         }
 
         /// <summary>씬이나 프리팹에 예전 Text 가 남아 있는지.</summary>
