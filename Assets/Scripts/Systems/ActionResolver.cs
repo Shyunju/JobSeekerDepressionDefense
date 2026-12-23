@@ -6,6 +6,8 @@ namespace DepressionDefense
     public class ActionResult
     {
         public bool Performed;
+        /// <summary>확률 행동이 성공했는지 (확률 행동이 아니면 항상 true).</summary>
+        public bool Succeeded = true;
         /// <summary>체력이 0이 되어 쓰러졌다. 남은 일정은 취소된다.</summary>
         public bool Collapsed;
         /// <summary>재력 변화량 (휴대폰 은행 알림용).</summary>
@@ -100,8 +102,11 @@ namespace DepressionDefense
             // 역량 성장 효율은 행동이 끝나는 시점의 의욕/우울로 결정
             float abilityMult = _cfg.GetGrowthMultiplier(stats[StatType.Motivation], stats[StatType.Depression]);
 
-            foreach (var e in action.effects)
+            // 확률 행동(공고 찾아보기 등)은 여기서 성공/실패를 정한다
+            bool success = !action.HasChance || Random.value < action.successChance;
+            foreach (var e in success ? action.effects : action.failEffects)
                 AddStat(state, e.stat, e.amount, abilityMult);
+            result.Succeeded = success;
 
             state.PendingSleepBonus += action.sleepStaminaBonus;
             if (action.category == ActionCategory.Career)
@@ -114,8 +119,9 @@ namespace DepressionDefense
             result.Performed = true;
             result.MoneyDelta = stats[StatType.Money] - before[StatType.Money];
 
-            string flavor = action.RandomFlavor();
-            result.Logs.Add(GameText.Get("action.done", ("action", action.displayName), ("text", flavor ?? action.description), ("diff", stats.DiffFrom(before))));
+            string flavor = action.RandomFlavor(success);
+            string name = action.HasChance ? GameEventData.TitleWithResult(action.displayName, success ? action.successLabel : action.failLabel) : action.displayName;
+            result.Logs.Add(GameText.Get("action.done", ("action", name), ("text", flavor ?? action.description), ("diff", stats.DiffFrom(before))));
 
             CheckCollapse(state, result);
             return result;

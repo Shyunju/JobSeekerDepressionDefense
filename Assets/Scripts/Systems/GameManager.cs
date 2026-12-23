@@ -444,6 +444,9 @@ namespace DepressionDefense
             LogResult(hour, result);
 
             NotifyMoney(action.MerchantLabel, result.MoneyDelta);
+            if (action.HasChance && result.Succeeded && !string.IsNullOrEmpty(action.successAlertMessage))
+                Notify(PhoneApps.Mail, PhoneApps.MailColor,
+                    string.IsNullOrEmpty(action.successAlertSender) ? action.displayName : action.successAlertSender, action.successAlertMessage);
 
             OnStateChanged?.Invoke();
             return result.Collapsed;

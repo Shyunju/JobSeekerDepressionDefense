@@ -113,6 +113,17 @@ namespace DepressionDefense
                 a.sleepStaminaBonus = o.Int("sleepBonus");
                 a.enablesFreshMorning = o.Bool("freshMorning");
                 a.flavorTexts = o.StrArray("logs");
+
+                // 확률 결과 (선택): "chance" 가 있으면 실패했을 때 "fail" 의 효과와 로그를 쓴다
+                a.successChance = Mathf.Clamp01(o.Float("chance", 1f));
+                a.successLabel = o.Str("successLabel");
+                var fail = o.Obj("fail");
+                a.failLabel = fail.Str("label");
+                a.failEffects = ContentParser.ParseEffects(fail.Str("effects"), o.Errors, "fail.effects");
+                a.failFlavorTexts = fail.StrArray("logs");
+                var alert = o.Obj("successAlert");
+                a.successAlertSender = alert.Str("sender");
+                a.successAlertMessage = alert.Str("message");
                 a.sortOrder = order++;
             });
         }
