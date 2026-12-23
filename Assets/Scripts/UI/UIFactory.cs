@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -7,36 +8,6 @@ namespace DepressionDefense
     /// <summary>임시 도형 UI 를 코드로 생성하는 헬퍼. 에디터(씬 구성 메뉴)와 실행 중 모두에서 사용한다.</summary>
     public static class UIFactory
     {
-        static Font _osFont;
-        static Font _builtinFont;
-
-        /// <summary>한글 표시용 OS 폰트 (윈도우: 맑은 고딕). 실행 중에만 사용한다 (씬에 저장되지 않음).</summary>
-        public static Font OSKoreanFont
-        {
-            get
-            {
-                if (_osFont == null)
-                {
-                    _osFont = Font.CreateDynamicFontFromOSFont(
-                        new[] { "Malgun Gothic", "맑은 고딕", "Apple SD Gothic Neo", "Noto Sans CJK KR", "NanumGothic", "Arial" }, 24);
-                }
-                return _osFont;
-            }
-        }
-
-        /// <summary>Unity 기본 폰트. 씬에 저장해도 참조가 유지된다.</summary>
-        public static Font BuiltinFont
-        {
-            get
-            {
-                if (_builtinFont == null) _builtinFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
-                return _builtinFont;
-            }
-        }
-
-        /// <summary>새로 만드는 텍스트에 쓸 폰트. 에디터에서는 씬에 저장 가능한 기본 폰트를 쓴다.</summary>
-        public static Font DefaultFont => Application.isPlaying ? OSKoreanFont : BuiltinFont;
-
         public static Canvas CreateCanvas(string name)
         {
             var go = new GameObject(name, typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
@@ -104,25 +75,27 @@ namespace DepressionDefense
             return img;
         }
 
-        public static Text CreateText(string name, Transform parent, string text, int size,
+        /// <summary>TextMeshPro 글자를 만든다. 정렬은 TextAnchor 로 받아 TMP 정렬로 바꾼다. 폰트는 한글 폰트 에셋(KoreanFont).</summary>
+        public static TextMeshProUGUI CreateText(string name, Transform parent, string text, int size,
             TextAnchor align = TextAnchor.MiddleLeft, Color? color = null)
         {
             var rt = CreateRect(name, parent);
-            var t = rt.gameObject.AddComponent<Text>();
-            t.font = DefaultFont;
+            var t = rt.gameObject.AddComponent<TextMeshProUGUI>();
+            var font = KoreanFont.Asset;
+            if (font != null) t.font = font;
             t.text = text;
             t.fontSize = size;
-            t.alignment = align;
+            t.alignment = KoreanFont.ToTmp(align);
             t.color = color ?? Color.white;
-            t.supportRichText = true;
-            t.horizontalOverflow = HorizontalWrapMode.Wrap;
-            t.verticalOverflow = VerticalWrapMode.Truncate;
+            t.richText = true;
+            t.textWrappingMode = TextWrappingModes.Normal;
+            t.overflowMode = TextOverflowModes.Overflow;
             t.raycastTarget = false;
             return t;
         }
 
         public static Button CreateButton(string name, Transform parent, string label, int fontSize, Color color,
-            out Text labelText)
+            out TextMeshProUGUI labelText)
         {
             var img = CreatePanel(name, parent, color);
             var btn = img.gameObject.AddComponent<Button>();

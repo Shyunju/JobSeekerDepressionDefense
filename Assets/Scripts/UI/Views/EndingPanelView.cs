@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,9 +9,9 @@ namespace DepressionDefense
     public class EndingPanelView : MonoBehaviour
     {
         public Image background;
-        public Text title;
-        public Text body;
-        public Text summary;
+        public TMP_Text title;
+        public TMP_Text body;
+        public TMP_Text summary;
         public Button restartButton;
         [Tooltip("켜면 엔딩 데이터의 임시 색으로 배경을 칠한다.")]
         public bool autoColor = true;

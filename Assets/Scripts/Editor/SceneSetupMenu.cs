@@ -22,9 +22,18 @@ namespace DepressionDefense.EditorTools
         const string MenuRoot = "Tools/취준생 우울증 디펜스/";
         const string MainScenePath = "Assets/Scenes/MainScene.unity";
 
+        /// <summary>UI 를 만들기 전에 TextMeshPro(한글 폰트 에셋 포함)가 준비됐는지 확인한다.</summary>
+        static bool TmpReady()
+        {
+            if (TmpSetup.EnsureReady()) return true;
+            EditorUtility.DisplayDialog("TextMeshPro 준비 중", "TMP Essential Resources 를 가져오는 중이에요. 끝난 뒤 메뉴를 다시 실행해 주세요.", "확인");
+            return false;
+        }
+
         [MenuItem(MenuRoot + "씬 구성하기 (GameManager + UI 배치)", priority = 0)]
         public static void SetupCurrentScene()
         {
+            if (!TmpReady()) return;
             var scene = SceneManager.GetActiveScene();
             if (string.IsNullOrEmpty(scene.path))
             {
@@ -51,6 +60,7 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "UI 다시 만들기 (기존 GameCanvas 삭제)", priority = 1)]
         public static void RebuildUI()
         {
+            if (!TmpReady()) return;
             var scene = SceneManager.GetActiveScene();
             Undo.SetCurrentGroupName("UI 다시 만들기");
             int group = Undo.GetCurrentGroup();
@@ -66,6 +76,7 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "행동 패널만 다시 만들기 (스크롤/카테고리)", priority = 2)]
         public static void RebuildActionPanel()
         {
+            if (!TmpReady()) return;
             var ui = Object.FindObjectsByType<GameUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(u => u.HasLayout);
             if (ui == null)
@@ -109,6 +120,7 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "일정·주인공 패널 다시 만들기 (시간표/휴대폰)", priority = 3)]
         public static void RebuildScheduleAndCharacterPanels()
         {
+            if (!TmpReady()) return;
             var ui = Object.FindObjectsByType<GameUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(u => u.HasLayout);
             if (ui == null)
@@ -173,6 +185,7 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "상단 바·주인공 패널 다시 만들기 (스탯)", priority = 4)]
         public static void RebuildStatPanels()
         {
+            if (!TmpReady()) return;
             var ui = Object.FindObjectsByType<GameUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
                 .FirstOrDefault(u => u.HasLayout);
             if (ui == null)
@@ -223,6 +236,7 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "메인 씬 새로 만들기", priority = 5)]
         public static void CreateMainScene()
         {
+            if (!TmpReady()) return;
             if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
 
             if (AssetDatabase.LoadAssetAtPath<SceneAsset>(MainScenePath) != null &&

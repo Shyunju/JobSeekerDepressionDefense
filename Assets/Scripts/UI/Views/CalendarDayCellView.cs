@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -10,8 +11,8 @@ namespace DepressionDefense
         public int day;
         public Button button;
         public Image background;
-        public Text dayLabel;
-        public Text eventLabel;
+        public TMP_Text dayLabel;
+        public TMP_Text eventLabel;
         [Tooltip("오늘에만 켜지는 표시")]
         public GameObject todayMark;
         [Tooltip("선택한 날에만 켜지는 표시")]

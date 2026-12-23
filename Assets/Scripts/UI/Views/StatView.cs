@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,9 +14,9 @@ namespace DepressionDefense
     public class StatView : MonoBehaviour
     {
         public StatType stat;
-        public Text label;
+        public TMP_Text label;
         [Tooltip("(선택) 값만 따로 표시할 텍스트")]
-        public Text valueText;
+        public TMP_Text valueText;
         [Tooltip("채움 막대. anchorMax.x 를 값/100 으로 바꿔 비율을 표시한다. 재력처럼 막대가 없으면 비워둔다.")]
         public RectTransform fill;
         [Tooltip("끄면 스탯 이름을 표시하지 않는다 (스탯 이름을 아이콘 스프라이트로 바꿀 때)")]
@@ -35,7 +36,7 @@ namespace DepressionDefense
         bool _baseColorStored;
         Coroutine _flash;
 
-        Text FlashTarget => valueText != null ? valueText : label;
+        TMP_Text FlashTarget => valueText != null ? valueText : label;
 
         string StatName => string.IsNullOrEmpty(displayNameOverride) ? stat.DisplayName() : displayNameOverride;
 
@@ -83,7 +84,7 @@ namespace DepressionDefense
             _flash = StartCoroutine(FlashRoutine(target, good ? goodColor : badColor));
         }
 
-        IEnumerator FlashRoutine(Text target, Color color)
+        IEnumerator FlashRoutine(TMP_Text target, Color color)
         {
             for (float t = 0; t < flashDuration; t += Time.deltaTime)
             {

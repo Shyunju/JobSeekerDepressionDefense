@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -14,28 +15,29 @@ namespace DepressionDefense
     {
         [Tooltip("이벤트 색으로 칠하는 띠 (비워도 됨)")]
         public Image colorBar;
-        public Text titleText;
-        public Text subtitleText;
-        public Text bodyText;
+        public TMP_Text titleText;
+        public TMP_Text subtitleText;
+        public TMP_Text bodyText;
         public Button confirmButton;
         [Tooltip("확인 버튼 라벨. 남은 알림이 있으면 '다음 (1/3)' 처럼 바뀐다.")]
-        public Text confirmLabel;
+        public TMP_Text confirmLabel;
         [Tooltip("켜면 이벤트 색으로 colorBar 를 칠한다.")]
         public bool autoColor = true;
-        [Tooltip("본문 속 <size=N> 글자 크기에 곱하는 값 (작은 창에 맞추기 위해). 1이면 그대로.")]
-        public float sizeTagScale = 1f;
+        [Tooltip("문구(texts.json, events.json)의 <size=N> 이 기준으로 삼는 글자 크기. " +
+                 "알림 창에서는 <size=N> 을 이 크기에 대한 비율(%)로 바꿔서, 본문 크기와 자동 크기 맞춤을 따라가게 한다. 0이면 바꾸지 않는다.")]
+        public float sizeTagReference = 20f;
 
         /// <summary>씬 자동 업데이트용: 이 값보다 낮으면 알림 창을 새 레이아웃(작은 창)으로 다시 만든다.</summary>
-        public const int CurrentLayoutVersion = 2;
+        public const int CurrentLayoutVersion = 3;
         [HideInInspector] public int layoutVersion;
 
         [Header("선택 (받기 / 거절)")]
         [Tooltip("두 버튼을 묶은 오브젝트. 선택이 필요한 알림에서만 켜지고, 그때는 확인 버튼이 꺼진다.")]
         public GameObject choiceGroup;
         public Button acceptButton;
-        public Text acceptLabel;
+        public TMP_Text acceptLabel;
         public Button declineButton;
-        public Text declineLabel;
+        public TMP_Text declineLabel;
 
         readonly Queue<EventPopupInfo> _queue = new Queue<EventPopupInfo>();
         EventPopupInfo _current;
@@ -118,11 +120,11 @@ namespace DepressionDefense
 
         static readonly Regex SizeTag = new Regex(@"<size=(\d+)>");
 
-        /// <summary>문구 속 &lt;size=N&gt; 을 sizeTagScale 만큼 줄인다.</summary>
+        /// <summary>문구 속 &lt;size=N&gt; 을 기준 크기에 대한 비율(&lt;size=85%&gt;)로 바꾼다.</summary>
         string ScaleSizeTags(string text)
         {
-            if (string.IsNullOrEmpty(text) || Mathf.Approximately(sizeTagScale, 1f)) return text;
-            return SizeTag.Replace(text, m => $"<size={Mathf.Max(8, Mathf.RoundToInt(int.Parse(m.Groups[1].Value) * sizeTagScale))}>");
+            if (string.IsNullOrEmpty(text) || sizeTagReference <= 0f) return text;
+            return SizeTag.Replace(text, m => $"<size={Mathf.RoundToInt(int.Parse(m.Groups[1].Value) / sizeTagReference * 100f)}%>");
         }
 
         public void Clear()

@@ -81,7 +81,7 @@
 - 스탯: `StatView`의 `Stat`, `Fill`(막대), `Label`(이름), `Value Text`(값, 비우면 Label에 이름과 값을 함께 표시), `Display Name Override`(이름 바꾸기, 예: 통장 잔고). 막대는 RectTransform의 너비 비율로 표시된다. StatView는 GameCanvas 아래 어디에 두어도 자동으로 연결된다.
 - 시간표: `ScheduleTimelineView`(스크롤 뷰). 시간 줄은 `ScheduleHourRowView`, 행동 블록은 `BlockTemplate`(`ScheduleBlockView`)을 복제해서 만든다. 블록 모양을 바꾸려면 `BlockTemplate`을 꾸미면 된다. `Row Height`로 한 시간의 높이를 정한다.
 - 휴대폰: `PhoneView`(CharacterPanel > Phone). 상태 표시줄(시각·날짜)과 알림 카드(앱 아이콘, 앱 이름, 시각, 제목, 내용). 전화 수신 화면 `Screen > IncomingCall`(평소 비활성, 이름만 표시). 진동 세기·길이는 PhoneView 인스펙터에서 조절.
-- 이벤트 알림 창: `EventPopup`(평소 비활성, `EventPopupView`). 화면 가운데 작은 창(가로 20%, 세로 26%)이고, 내용이 길면 본문 글자가 자동으로 작아진다. 하루 시작 확인 창도 이 창을 쓴다. 선택 버튼 `Box > Choices > AcceptButton, DeclineButton`(거절할 수 있는 이벤트, 전화에서만 켜짐). 달력: `CalendarPanel`(평소 비활성, `CalendarView`, 날짜 칸은 `CalendarDayCellView`).
+- 이벤트 알림 창: `EventPopup`(평소 비활성, `EventPopupView`). 화면 가운데에서 150px 위에 있는 작은 창(가로 20%, 세로 26%)이다. 본문 글자는 25이고, 내용이 길면 자동으로 작아진다(최소 12). 문구 속 `<size=N>`은 20을 기준으로 한 비율로 바뀌어 본문 크기를 따라간다. 하루 시작 확인 창도 이 창을 쓴다. 선택 버튼 `Box > Choices > AcceptButton, DeclineButton`(거절할 수 있는 이벤트, 전화에서만 켜짐). 달력: `CalendarPanel`(평소 비활성, `CalendarView`, 날짜 칸은 `CalendarDayCellView`).
 - 이벤트 데이터: `events.json` → 실행 시 `GameEventData`(ScriptableObject)로 변환.
 - 엔딩: `EndingPanel`(평소 비활성).
 - 한글 폰트: 편집 화면에서는 Unity 기본 폰트로 표시된다. 실행 시에는 GameUI의 `Korean Font`(비어 있으면 맑은 고딕)로 바뀐다.
@@ -100,6 +100,10 @@ Assets/Scripts
 └─ Editor/   ContentAssetGenerator(GameConfig 에셋 생성), SceneSetupMenu(씬 구성 메뉴), GameManagerDebugEditor(디버그 인스펙터)
 ```
 
-한글 텍스트는 OS 폰트(맑은 고딕)를 동적으로 불러와 표시한다. 정식 아트를 적용할 때 TextMeshPro와 한글 폰트 에셋으로 바꿀 예정이다.
+## 글자 (TextMeshPro)
+- UI 글자는 모두 TextMeshPro(`TextMeshProUGUI`)다. 코드의 글자 필드는 `TMP_Text` 타입이다.
+- 한글 폰트: `Assets/Resources/DepressionDefense/Fonts/KoreanFont SDF` (OS의 맑은 고딕을 참조하는 동적 폰트 에셋). 한글 폰트에 없는 기호는 `SymbolFallback SDF`(Segoe UI Symbol)로 채운다. 폰트 파일은 프로젝트에 넣지 않으므로, 맑은 고딕이 있는 PC(윈도우)에서 실행된다.
+- 처음 열 때(씬 UI 자동 업데이트) 자동으로 준비된다: TMP Essential Resources 가져오기 → 한글 폰트 에셋 만들기(TMP 기본 폰트도 이것으로) → 씬과 행동 버튼 프리팹의 예전 `Text`를 TMP로 바꾸고 참조를 다시 연결. 메뉴 `TextMeshPro 변환 (Text → TMP)`로도 실행할 수 있다.
+- 정식 폰트로 바꾸려면 한글 TTF로 TMP 폰트 에셋을 만들어 GameUI의 `Korean Font`에 넣거나 위 경로의 에셋을 바꾼다.
 
 기획 내용은 `Docs/기획서.md`를 참고한다.

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -386,7 +387,7 @@ namespace DepressionDefense
             status.offsetMin = new Vector2(10, -32);
             status.offsetMax = new Vector2(-10, 0);
             view.clockText = UIFactory.CreateText("Clock", status, "09:00", 20);
-            view.clockText.fontStyle = FontStyle.Bold;
+            view.clockText.fontStyle = FontStyles.Bold;
             view.clockText.rectTransform.Place(new Vector2(0, 0), new Vector2(0.3f, 1));
             view.dateText = UIFactory.CreateText("Date", status, "12월 1일 (화)", 15, TextAnchor.MiddleCenter, new Color(0.8f, 0.82f, 0.9f));
             view.dateText.rectTransform.Place(new Vector2(0.25f, 0), new Vector2(0.75f, 1));
@@ -443,7 +444,7 @@ namespace DepressionDefense
             panel.offsetMax = new Vector2(0, -34);
 
             view.incomingCallerText = UIFactory.CreateText("CallerName", panel, "엄마", 40, TextAnchor.MiddleCenter);
-            view.incomingCallerText.fontStyle = FontStyle.Bold;
+            view.incomingCallerText.fontStyle = FontStyles.Bold;
             view.incomingCallerText.rectTransform.Stretch(8);
 
             panel.gameObject.SetActive(false);
@@ -578,7 +579,7 @@ namespace DepressionDefense
             var view = btn.gameObject.AddComponent<ScheduleBlockView>();
             view.button = btn;
             view.background = btn.image;
-            label.alignment = TextAnchor.MiddleLeft;
+            label.alignment = TextAlignmentOptions.Left;
             label.rectTransform.Stretch();
             label.rectTransform.offsetMin = new Vector2(18, 4);
             label.rectTransform.offsetMax = new Vector2(-48, -4);
@@ -734,6 +735,7 @@ namespace DepressionDefense
             // 화면 가운데 작은 창 (예전 크기의 50%: 가로 20%, 세로 26%)
             var box = UIFactory.CreatePanel("Box", dim.transform, PanelColor).rectTransform;
             box.Place(new Vector2(0.4f, 0.37f), new Vector2(0.6f, 0.63f));
+            box.anchoredPosition += new Vector2(0, 150); // 화면 가운데보다 150px 위
 
             view.colorBar = UIFactory.CreatePanel("ColorBar", box, new Color(0.8f, 0.45f, 0.7f));
             view.colorBar.rectTransform.Place(new Vector2(0, 0.97f), new Vector2(1, 1));
@@ -742,14 +744,12 @@ namespace DepressionDefense
             view.subtitleText.rectTransform.Place(new Vector2(0, 0.85f), new Vector2(1, 0.95f), 10);
             view.titleText = UIFactory.CreateText("Title", box, "<b>이벤트</b>", 19, TextAnchor.UpperLeft);
             view.titleText.rectTransform.Place(new Vector2(0, 0.73f), new Vector2(1, 0.86f), 10);
-            view.titleText.horizontalOverflow = HorizontalWrapMode.Wrap;
-            view.bodyText = UIFactory.CreateText("Body", box, "", 13, TextAnchor.UpperLeft, new Color(0.9f, 0.9f, 0.93f));
+            view.bodyText = UIFactory.CreateText("Body", box, "", 25, TextAnchor.UpperLeft, new Color(0.9f, 0.9f, 0.93f));
             view.bodyText.rectTransform.Place(new Vector2(0, 0.19f), new Vector2(1, 0.73f), 10);
-            // 내용이 길면 글자를 줄여서 창 안에 맞춘다
-            view.bodyText.resizeTextForBestFit = true;
-            view.bodyText.resizeTextMinSize = 9;
-            view.bodyText.resizeTextMaxSize = 13;
-            view.sizeTagScale = 13f / 20f;
+            // 본문은 25. 내용이 창보다 길면 글자를 줄여서 창 안에 맞춘다 (최소 12)
+            view.bodyText.enableAutoSizing = true;
+            view.bodyText.fontSizeMin = 12;
+            view.bodyText.fontSizeMax = 25;
 
             view.confirmButton = UIFactory.CreateButton("ConfirmButton", box, "확인", 15, new Color(0.35f, 0.55f, 0.85f), out var label);
             ((RectTransform)view.confirmButton.transform).Place(new Vector2(0.3f, 0.04f), new Vector2(0.7f, 0.16f));
@@ -796,8 +796,8 @@ namespace DepressionDefense
             // 아래 정렬 + Overflow: 최신 로그가 항상 아래에 보이고, 넘치는 윗줄은 마스크로 잘린다.
             ui.logText = UIFactory.CreateText("Log", panel, "", 19, TextAnchor.LowerLeft, new Color(0.88f, 0.88f, 0.9f));
             ui.logText.rectTransform.Stretch(14);
-            ui.logText.verticalOverflow = VerticalWrapMode.Overflow;
-            ui.logText.lineSpacing = 1.1f;
+            ui.logText.overflowMode = TextOverflowModes.Overflow; // 넘치는 윗줄은 RectMask2D 로 잘린다
+            ui.logText.lineSpacing = 10f;
         }
 
         static void BuildEndingPanel(GameUI ui, Transform root)

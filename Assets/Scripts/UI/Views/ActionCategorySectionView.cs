@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -9,7 +10,7 @@ namespace DepressionDefense
         public ActionCategory category;
         [Tooltip("카테고리 제목 배경")]
         public Image headerBackground;
-        public Text headerLabel;
+        public TMP_Text headerLabel;
         [Tooltip("이 카테고리의 행동 버튼들이 들어가는 부모 (GridLayoutGroup)")]
         public Transform buttonContainer;
         [Tooltip("켜면 실행 시 제목 배경을 카테고리 색으로 칠한다.")]

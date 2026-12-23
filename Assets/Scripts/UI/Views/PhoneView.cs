@@ -1,4 +1,5 @@
 using System.Collections;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,17 +13,17 @@ namespace DepressionDefense
     public class PhoneView : MonoBehaviour
     {
         [Header("상태 표시줄")]
-        public Text clockText;
-        public Text dateText;
-        public Text statusIconsText;
+        public TMP_Text clockText;
+        public TMP_Text dateText;
+        public TMP_Text statusIconsText;
 
         [Header("알림 카드")]
         public RectTransform notificationCard;
         public Image appIcon;
-        public Text appNameText;
-        public Text timeText;
-        public Text titleText;
-        public Text bodyText;
+        public TMP_Text appNameText;
+        public TMP_Text timeText;
+        public TMP_Text titleText;
+        public TMP_Text bodyText;
         [Tooltip("알림이 없을 때 보이는 안내")]
         public GameObject emptyState;
 
@@ -30,7 +31,7 @@ namespace DepressionDefense
         [Tooltip("전화가 오면 알림 구역을 덮는 어두운 화면")]
         public GameObject incomingCallPanel;
         [Tooltip("걸어온 사람 이름 (예: 엄마)")]
-        public Text incomingCallerText;
+        public TMP_Text incomingCallerText;
 
         [Header("연출")]
         [Tooltip("새 알림이 올 때 카드가 튀어나오는 연출")]

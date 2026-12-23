@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,7 +12,7 @@ namespace DepressionDefense
         public ActionCategory category;
         public Button button;
         public Image background;
-        public Text label;
+        public TMP_Text label;
         [Tooltip("선택된 탭에만 켜지는 표시 오브젝트")]
         public GameObject selectedMark;
         [Tooltip("켜면 선택 여부에 따라 배경 밝기를 바꾼다.")]

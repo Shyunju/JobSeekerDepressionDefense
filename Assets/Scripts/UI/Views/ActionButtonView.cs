@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -28,7 +29,7 @@ namespace DepressionDefense
         public string actionId;
         public Button button;
         public Image background;
-        public Text label;
+        public TMP_Text label;
         [Tooltip("켜면 실행 시 라벨을 행동 이름과 효과로 자동 갱신한다.")]
         public bool autoLabel = true;
         [Tooltip("켜면 실행 시 배경색을 카테고리 색으로 바꾼다. 스프라이트를 넣었다면 끄는 것을 추천.")]

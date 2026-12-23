@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -23,7 +24,7 @@ namespace DepressionDefense
         public ScheduleBlockView blockTemplate;
         [Tooltip("드래그 중 놓일 자리 미리보기")]
         public Image dropPreview;
-        public Text dropPreviewLabel;
+        public TMP_Text dropPreviewLabel;
         [Tooltip("진행 중 현재 시각 표시 선")]
         public RectTransform nowLine;
 

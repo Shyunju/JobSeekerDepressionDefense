@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -12,7 +13,7 @@ namespace DepressionDefense
     {
         public Button button;
         public Image background;
-        public Text label;
+        public TMP_Text label;
         [Tooltip("클릭 시 나타나는 취소(X) 버튼")]
         public Button removeButton;
         [Tooltip("실행 중인 블록에만 켜지는 표시")]

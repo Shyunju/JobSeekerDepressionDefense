@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
@@ -17,7 +18,7 @@ namespace DepressionDefense
     {
         [Header("상단")]
         [Tooltip("날짜와 D-day. 스탯 표시(StatView)는 GameCanvas 아래 어디에 있든 자동으로 찾아 연결한다.")]
-        [SerializeField] internal Text dayText;
+        [SerializeField] internal TMP_Text dayText;
 
         [Header("행동")]
         [Tooltip("ActionButtonView 들을 찾을 최상위 부모 (스크롤 뷰의 Content). 자식 버튼은 actionId 로 행동 데이터와 연결된다.")]
@@ -35,25 +36,25 @@ namespace DepressionDefense
         [SerializeField] internal bool tintCharacterByDepression = true;
         [SerializeField] internal Color characterBrightColor = new Color(1f, 0.85f, 0.45f);
         [SerializeField] internal Color characterDarkColor = new Color(0.22f, 0.22f, 0.38f);
-        [SerializeField] internal Text moodText;
+        [SerializeField] internal TMP_Text moodText;
         [Tooltip("행동 버튼에 마우스를 올리면 설명이 표시되는 텍스트")]
-        [SerializeField] internal Text infoText;
+        [SerializeField] internal TMP_Text infoText;
         [Tooltip("주인공 패널 아래의 휴대폰 (현재 시각 + 최신 알림)")]
         [SerializeField] internal PhoneView phoneView;
 
         [Header("일정 (시간표)")]
         [SerializeField] internal ScheduleTimelineView timeline;
-        [SerializeField] internal Text remainingTimeText;
+        [SerializeField] internal TMP_Text remainingTimeText;
         [SerializeField] internal Button startButton;
         [SerializeField] internal Button clearButton;
 
         [Header("드래그")]
         [Tooltip("행동을 끄는 동안 포인터를 따라다니는 표시")]
         [SerializeField] internal Image dragGhostImage;
-        [SerializeField] internal Text dragGhostLabel;
+        [SerializeField] internal TMP_Text dragGhostLabel;
 
         [Header("로그")]
-        [SerializeField] internal Text logText;
+        [SerializeField] internal TMP_Text logText;
         [SerializeField] internal int maxLogLines = 40;
 
         [Header("이벤트 / 달력")]
@@ -68,9 +69,9 @@ namespace DepressionDefense
         [SerializeField] internal EndingPanelView endingPanel;
 
         [Header("폰트")]
-        [Tooltip("한글 폰트 에셋 (예: Noto Sans KR). 비워두면 실행 시 OS 한글 폰트(맑은 고딕)를 사용한다. " +
-                 "Unity 기본 폰트(LegacyRuntime)를 쓰는 텍스트에만 적용된다.")]
-        [SerializeField] internal Font koreanFont;
+        [Tooltip("TextMeshPro 한글 폰트 에셋 (예: Noto Sans KR SDF). 비워두면 Resources/DepressionDefense/Fonts/KoreanFont SDF " +
+                 "(맑은 고딕 동적 폰트)를 쓴다. 폰트가 없거나 TMP 기본 폰트(LiberationSans)인 글자에만 적용된다.")]
+        [SerializeField] internal TMP_FontAsset koreanFont;
 
         GameManager _gm;
         StatView[] _statViews = new StatView[0];
@@ -317,11 +318,16 @@ namespace DepressionDefense
             return false;
         }
 
+        /// <summary>
+        /// 폰트가 없거나 TMP 기본 폰트(한글 없음)인 글자에 한글 폰트를 넣는다.
+        /// 직접 다른 폰트 에셋을 넣은 글자는 그대로 둔다.
+        /// </summary>
         void ApplyKoreanFont()
         {
-            var target = koreanFont != null ? koreanFont : UIFactory.OSKoreanFont;
-            foreach (var t in GetComponentsInChildren<Text>(true))
-                if (t.font == null || t.font == UIFactory.BuiltinFont) t.font = target;
+            var target = koreanFont != null ? koreanFont : KoreanFont.Asset;
+            if (target == null) return;
+            foreach (var t in GetComponentsInChildren<TMP_Text>(true))
+                if (t.font == null || t.font.name.StartsWith("LiberationSans")) t.font = target;
         }
 
         // ───────────────────────── Bind ─────────────────────────
@@ -366,7 +372,7 @@ namespace DepressionDefense
             {
                 startButton.onClick.AddListener(OnStartButton);
                 // 하루 진행 중에는 속도 2배 버튼이 되므로, 계획 중 모습(글자, 색)을 기억해 둔다
-                _startLabel = startButton.GetComponentInChildren<Text>(true);
+                _startLabel = startButton.GetComponentInChildren<TMP_Text>(true);
                 _startLabelText = _startLabel != null ? _startLabel.text : null;
                 _startColor = startButton.image != null ? startButton.image.color : Color.white;
             }
@@ -702,7 +708,7 @@ namespace DepressionDefense
         [SerializeField] internal Color fastForwardOffColor = new Color(0.35f, 0.4f, 0.5f);
         [SerializeField] internal Color fastForwardOnColor = new Color(0.95f, 0.6f, 0.2f);
 
-        Text _startLabel;
+        TMP_Text _startLabel;
         string _startLabelText;
         Color _startColor;
 

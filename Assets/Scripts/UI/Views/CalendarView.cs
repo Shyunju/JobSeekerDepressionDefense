@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Text;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -13,9 +14,9 @@ namespace DepressionDefense
     /// </summary>
     public class CalendarView : MonoBehaviour
     {
-        public Text titleText;
+        public TMP_Text titleText;
         public CalendarDayCellView[] cells;
-        public Text detailText;
+        public TMP_Text detailText;
         public Button closeButton;
 
         GameManager _gm;

@@ -61,10 +61,32 @@ namespace DepressionDefense.EditorTools
                 return;
             }
 
-            var uis = Object.FindObjectsByType<GameUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
-                .Where(u => u != null && u.HasLayout && u.gameObject.scene.IsValid() && !EditorUtility.IsPersistent(u))
+            var allUis = Object.FindObjectsByType<GameUI>(FindObjectsInactive.Include, FindObjectsSortMode.None)
+                .Where(u => u != null && u.gameObject.scene.IsValid() && !EditorUtility.IsPersistent(u))
                 .ToList();
-            if (uis.Count == 0) return;
+            if (allUis.Count == 0) return;
+
+            // TextMeshPro 준비 (TMP Essential Resources 를 가져오는 중이면 끝난 뒤 다시 실행)
+            if (!TmpSetup.EnsureReady(UpgradeOpenScenes)) return;
+
+            // 예전 Text → TextMeshPro. HasLayout 판단 전에 해야 GameUI 의 글자 참조가 다시 연결된다.
+            int prefabTexts = TmpSetup.ConvertActionButtonPrefab();
+            foreach (var scene in allUis.Select(u => u.gameObject.scene).Distinct())
+            {
+                if (!TmpSetup.HasLegacyText(scene) && prefabTexts == 0) continue;
+                int converted = TmpSetup.ConvertScene(scene);
+                if (converted == 0 && prefabTexts == 0) continue;
+                EditorSceneManager.MarkSceneDirty(scene);
+                bool saved = !string.IsNullOrEmpty(scene.path) && EditorSceneManager.SaveScene(scene);
+                Debug.Log($"[DepressionDefense] 씬 '{scene.name}'의 글자 {converted}개(행동 버튼 프리팹 {prefabTexts}개)를 TextMeshPro 로 바꿨어요{(saved ? " (씬 저장됨)" : "")}.");
+            }
+
+            var uis = allUis.Where(u => u != null && u.HasLayout).ToList();
+            if (uis.Count == 0)
+            {
+                Debug.LogWarning("[DepressionDefense] 씬의 GameUI 에서 글자 연결을 찾지 못했어요. 메뉴 'UI 다시 만들기'로 새로 만들어 주세요.");
+                return;
+            }
 
             GameDatabase db = null;
             foreach (var ui in uis)

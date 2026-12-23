@@ -1,3 +1,4 @@
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -8,9 +9,9 @@ namespace DepressionDefense
     {
         public int hour;
         public Image background;
-        public Text hourLabel;
+        public TMP_Text hourLabel;
         [Tooltip("사용할 수 없는 시간에 표시할 안내 (예: 기상 전)")]
-        public Text note;
+        public TMP_Text note;
         [Tooltip("켜면 사용 가능 여부에 따라 배경색을 바꾼다.")]
         public bool autoColor = true;
         public Color freeColor = new Color(0.24f, 0.25f, 0.3f);
