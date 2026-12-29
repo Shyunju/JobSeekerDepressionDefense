@@ -22,6 +22,17 @@ namespace DepressionDefense.EditorTools
         static void MenuApply()
         {
             var ui = Object.FindAnyObjectByType<GameUI>(FindObjectsInactive.Include);
+            if (ui != null && ScenePopup(new SerializedObject(ui)) == null)
+            {
+                // GameUI 에 알림 창 연결이 없으면 씬에서 찾아 연결한다
+                var found = Object.FindAnyObjectByType<EventPopupView>(FindObjectsInactive.Include);
+                if (found != null && !EditorUtility.IsPersistent(found))
+                {
+                    var so = new SerializedObject(ui);
+                    so.FindProperty("eventPopup").objectReferenceValue = found;
+                    so.ApplyModifiedProperties();
+                }
+            }
             if (ui == null || !ui.HasLayout || ScenePopup(new SerializedObject(ui)) == null)
             {
                 EditorUtility.DisplayDialog("알림 창 프리팹", "씬에 GameUI 나 알림 창이 없어요. 먼저 '씬 구성하기'를 실행하세요.", "확인");

@@ -52,9 +52,22 @@ namespace DepressionDefense.EditorTools
             return true;
         }
 
+        static bool _disabledHintShown;
+
         static void UpgradeOpenScenes()
         {
-            if (!Enabled || EditorApplication.isPlaying) return;
+            if (EditorApplication.isPlaying) return;
+            if (!Enabled)
+            {
+                // 꺼져 있으면 프리팹이 자동으로 만들어지지 않는다. 한 번만 알려 준다.
+                if (!_disabledHintShown && AssetDatabase.LoadAssetAtPath<GameObject>(EventPopupPrefabTool.PrefabPath) == null)
+                {
+                    _disabledHintShown = true;
+                    Debug.Log("[DepressionDefense] 씬 UI 자동 업데이트가 꺼져 있어 알림 창 프리팹을 자동으로 만들지 않았어요. " +
+                              "메뉴 Tools > 취준생 우울증 디펜스 > 알림 창 프리팹 만들기·적용 을 실행하거나 자동 업데이트를 켜 주세요.");
+                }
+                return;
+            }
             if (EditorApplication.isCompiling || EditorApplication.isUpdating)
             {
                 EditorApplication.delayCall += UpgradeOpenScenes;
@@ -132,6 +145,14 @@ namespace DepressionDefense.EditorTools
             {
                 if (EventPopupPrefabTool.Apply(ui, out bool createdPrefab))
                     changes.Add($"알림 창 프리팹({EventPopupPrefabTool.PrefabPath}{(createdPrefab ? ", 새로 만듦" : "")})");
+                else
+                    Debug.LogWarning($"[DepressionDefense] 알림 창 프리팹을 만들지 못했어요 ({EventPopupPrefabTool.PrefabPath}). " +
+                                     "메뉴 '알림 창 프리팹 만들기·적용'을 실행해 콘솔 메시지를 확인해 주세요.", ui);
+            }
+            else if (AssetDatabase.LoadAssetAtPath<GameObject>(EventPopupPrefabTool.PrefabPath) == null)
+            {
+                Debug.LogWarning("[DepressionDefense] GameUI 에 알림 창(Event Popup)이 연결되어 있지 않아 알림 창 프리팹을 만들지 못했어요. " +
+                                 "GameUI 의 Event Popup 칸에 씬의 EventPopup 을 넣고 메뉴 '알림 창 프리팹 만들기·적용'을 실행해 주세요.", ui);
             }
 
             Undo.CollapseUndoOperations(group);
