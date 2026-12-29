@@ -60,6 +60,8 @@ namespace DepressionDefense
         [Header("이벤트 / 달력")]
         [Tooltip("이벤트 알림 창")]
         [SerializeField] internal EventPopupView eventPopup;
+        [Tooltip("알림 창 프리팹 (Assets/Prefabs/UI/EventPopup.prefab). UI 를 다시 만들 때 이 프리팹으로 만든다. 비워두면 기본 도형으로 만든다.")]
+        [SerializeField] internal EventPopupView eventPopupPrefab;
         [Tooltip("12월 달력 팝업")]
         [SerializeField] internal CalendarView calendar;
         [Tooltip("누르면 달력이 열리는 버튼 (기본: 상단 바의 날짜 글자)")]

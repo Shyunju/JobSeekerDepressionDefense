@@ -307,6 +307,9 @@ namespace DepressionDefense.EditorTools
             Undo.RegisterCreatedObjectUndo(canvas.gameObject, "Create Game UI");
             var ui = canvas.gameObject.AddComponent<GameUI>();
             GameUILayoutBuilder.Build(ui, db.Actions, db.Config);
+            // 행동 버튼·알림 창을 프리팹 인스턴스로 (프리팹이 있으면 그것을 쓰고, 없으면 새로 만든다)
+            ActionButtonPrefabTool.Apply(ui, out _);
+            EventPopupPrefabTool.Apply(ui, out _);
             EditorUtility.SetDirty(ui);
 
             var eventSystem = UIFactory.EnsureEventSystem();

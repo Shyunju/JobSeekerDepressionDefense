@@ -127,6 +127,13 @@ namespace DepressionDefense.EditorTools
                     changes.Add($"행동 버튼 프리팹({ActionButtonPrefabTool.PrefabPath}, 버튼 {replaced}개 연결)");
             }
 
+            // 씬의 알림 창이 프리팹 인스턴스가 아니면: 프리팹을 만들거나 갱신하고 인스턴스로 바꾼다
+            if (EventPopupPrefabTool.NeedsSetup(ui))
+            {
+                if (EventPopupPrefabTool.Apply(ui, out bool createdPrefab))
+                    changes.Add($"알림 창 프리팹({EventPopupPrefabTool.PrefabPath}{(createdPrefab ? ", 새로 만듦" : "")})");
+            }
+
             Undo.CollapseUndoOperations(group);
             if (changes.Count == 0) return;
 

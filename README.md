@@ -78,6 +78,8 @@
   - 행동 버튼은 `ActionButtonView`의 `Action Id`로 행동 데이터와 연결된다. 순서를 바꾸거나 위치를 옮겨도 된다. `Auto Label`을 끄면 라벨을 직접 꾸밀 수 있다.
   - 행동 버튼 프리팹: `Assets/Prefabs/UI/ActionButton.prefab`. 씬을 열면(씬 UI 자동 업데이트) 씬에 있던 행동 버튼을 본떠 프리팹이 만들어지고, 씬의 행동 버튼은 모두 이 프리팹의 인스턴스로 바뀌며 GameUI의 `Action Button Prefab`에 연결된다. 프리팹을 열어 모양을 바꾸면 모든 행동 버튼에 한 번에 반영된다. 다시 적용하려면 메뉴 `행동 버튼 프리팹 만들기·적용`.
   - 새 행동을 데이터에 추가하면, 씬에 버튼이 없어도 실행 시 같은 카테고리 묶음에 버튼이 프리팹으로 자동 생성된다. `행동 패널만 다시 만들기`도 프리팹으로 만든다.
+- 알림 창 프리팹: `Assets/Prefabs/UI/EventPopup.prefab` (이벤트·전화·하루 시작 확인에 쓰는 창). 씬을 열면 씬의 알림 창을 본떠 프리팹이 만들어지고, 씬의 알림 창은 이 프리팹의 인스턴스로 바뀌며 GameUI의 `Event Popup Prefab`에 연결된다. 프리팹을 열어 스프라이트·글꼴·크기·위치를 바꾸면 게임에 그대로 반영된다. 다시 적용하려면 메뉴 `알림 창 프리팹 만들기·적용`.
+  - 알림 창 구성이 코드에서 바뀌면(`EventPopupView.CurrentLayoutVersion`) 씬의 창을 새로 만들고 프리팹도 그 창으로 덮어쓴다. 이때 프리팹에서 직접 고친 내용은 사라진다.
 - 스탯: `StatView`의 `Stat`, `Fill`(막대), `Label`(이름), `Value Text`(값, 비우면 Label에 이름과 값을 함께 표시), `Display Name Override`(이름 바꾸기, 예: 통장 잔고). 막대는 RectTransform의 너비 비율로 표시된다. StatView는 GameCanvas 아래 어디에 두어도 자동으로 연결된다.
 - 시간표: `ScheduleTimelineView`(스크롤 뷰). 시간 줄은 `ScheduleHourRowView`, 행동 블록은 `BlockTemplate`(`ScheduleBlockView`)을 복제해서 만든다. 블록 모양을 바꾸려면 `BlockTemplate`을 꾸미면 된다. `Row Height`로 한 시간의 높이를 정한다.
 - 휴대폰: `PhoneView`(CharacterPanel > Phone). 상태 표시줄(시각·날짜)과 알림 카드(앱 아이콘, 앱 이름, 시각, 제목, 내용). 전화 수신 화면 `Screen > IncomingCall`(평소 비활성, 이름만 표시). 진동 세기·길이는 PhoneView 인스펙터에서 조절.

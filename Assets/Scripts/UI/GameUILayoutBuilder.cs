@@ -723,10 +723,33 @@ namespace DepressionDefense
         }
 
         /// <summary>
-        /// 이벤트 알림 창.
-        /// EventPopup ─ Box/(ColorBar, Title, Subtitle, Body, ConfirmButton)
+        /// 이벤트 알림 창. GameUI 의 알림 창 프리팹이 있고 최신 구성이면 그 프리팹으로, 아니면 기본 도형으로 만든다.
         /// </summary>
         public static RectTransform BuildEventPopup(GameUI ui, Transform root)
+        {
+            var prefab = ui.eventPopupPrefab;
+            if (prefab != null && prefab.layoutVersion >= EventPopupView.CurrentLayoutVersion)
+            {
+                EventPopupView view;
+#if UNITY_EDITOR
+                if (!Application.isPlaying)
+                    view = (EventPopupView)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, root);
+                else
+#endif
+                    view = Object.Instantiate(prefab, root);
+                view.name = "EventPopup";
+                view.gameObject.SetActive(false);
+                ui.eventPopup = view;
+                return (RectTransform)view.transform;
+            }
+            return BuildDefaultEventPopup(ui, root);
+        }
+
+        /// <summary>
+        /// 기본 도형 알림 창 (프리팹의 원본).
+        /// EventPopup ─ Box/(ColorBar, Title, Subtitle, Body, ConfirmButton, Choices)
+        /// </summary>
+        public static RectTransform BuildDefaultEventPopup(GameUI ui, Transform root)
         {
             var dim = UIFactory.CreatePanel("EventPopup", root, new Color(0, 0, 0, 0.55f));
             dim.rectTransform.Stretch();
