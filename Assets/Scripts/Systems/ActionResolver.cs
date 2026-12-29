@@ -16,9 +16,23 @@ namespace DepressionDefense
     }
 
     /// <summary>
+    /// 시작할 때 정해 둔 행동의 결과. 로그는 시작할 때 보여주고, 스탯 변화는 끝날 때 적용한다.
+    /// </summary>
+    public class ActionPlan
+    {
+        public ActionData Action;
+        /// <summary>확률 행동이 성공했는지 (확률 행동이 아니면 항상 true).</summary>
+        public bool Succeeded = true;
+        /// <summary>보정(자존감, 의욕·우울 배율)까지 계산한 스탯 변화량.</summary>
+        public readonly List<StatDelta> Deltas = new List<StatDelta>();
+        public string Log;
+    }
+
+    /// <summary>
     /// 시간제 하루 규칙. MonoBehaviour 와 분리된 순수 로직.
     ///  - 1시간마다: 포만도 감소, 배고픔/굶주림 페널티
-    ///  - 행동이 끝날 때: 행동의 스탯 변화를 한 번에 적용 (중단 없음)
+    ///  - 행동을 시작할 때: 성공/실패와 변화량을 정하고 결과 로그를 만든다
+    ///  - 행동이 끝날 때: 정해 둔 스탯 변화를 한 번에 적용 (중단 없음)
     ///  - 밤: 생활비, 수면 회복, 의욕 변화, 유대감 감소(고립), 죄책감(자존감)
     /// 공통 보정:
     ///  - 우울도가 오를 때는 자존감에 따라 증가량이 달라진다 (낮으면 ×1.5, 높으면 ×0.8)
@@ -43,13 +57,15 @@ namespace DepressionDefense
         }
 
         /// <summary>스탯 변화 적용의 공통 규칙. 실제 변화량을 반환한다.</summary>
-        int AddStat(GameState state, StatType t, int amount, float abilityMult)
+        int AddStat(GameState state, StatType t, int amount, float abilityMult) => AddStat(state.Stats, t, amount, abilityMult);
+
+        int AddStat(StatBlock stats, StatType t, int amount, float abilityMult)
         {
             if (amount == 0) return 0;
             if (amount > 0)
             {
                 if (t == StatType.Depression)
-                    amount = Mathf.Max(1, Mathf.RoundToInt(amount * _cfg.GetDepressionGainMultiplier(state.Stats[StatType.SelfEsteem])));
+                    amount = Mathf.Max(1, Mathf.RoundToInt(amount * _cfg.GetDepressionGainMultiplier(stats[StatType.SelfEsteem])));
                 else if (t.IsAbility())
                     amount = Mathf.Max(1, Mathf.RoundToInt(amount * abilityMult));
             }
@@ -57,7 +73,7 @@ namespace DepressionDefense
             {
                 return 0;
             }
-            return state.Stats.Add(t, amount);
+            return stats.Add(t, amount);
         }
 
         /// <summary>돈이 부족해 행동을 시작하지 못했을 때.</summary>
@@ -92,21 +108,42 @@ namespace DepressionDefense
             return result;
         }
 
-        /// <summary>행동이 끝났을 때 스탯 변화를 한 번에 적용한다. 비용은 CanAfford 로 미리 확인할 것.</summary>
-        public ActionResult Complete(GameState state, ActionData action)
+        /// <summary>
+        /// 행동을 시작할 때 결과(성공/실패, 변화량)를 정하고 로그를 만든다. 스탯은 아직 바꾸지 않는다.
+        /// 비용은 CanAfford 로 미리 확인할 것.
+        /// </summary>
+        public ActionPlan Begin(GameState state, ActionData action)
         {
-            var result = new ActionResult();
-            var stats = state.Stats;
-            var before = stats.Clone();
+            var plan = new ActionPlan { Action = action };
+            var stats = state.Stats.Clone(); // 미리 계산해 보는 사본
+            var before = state.Stats;
 
-            // 역량 성장 효율은 행동이 끝나는 시점의 의욕/우울로 결정
+            // 역량 성장 효율은 행동을 시작하는 시점의 의욕/우울로 결정
             float abilityMult = _cfg.GetGrowthMultiplier(stats[StatType.Motivation], stats[StatType.Depression]);
 
             // 확률 행동(공고 찾아보기 등)은 여기서 성공/실패를 정한다
             bool success = !action.HasChance || Random.value < action.successChance;
             foreach (var e in success ? action.effects : action.failEffects)
-                AddStat(state, e.stat, e.amount, abilityMult);
-            result.Succeeded = success;
+            {
+                int delta = AddStat(stats, e.stat, e.amount, abilityMult);
+                if (delta != 0) plan.Deltas.Add(new StatDelta(e.stat, delta));
+            }
+            plan.Succeeded = success;
+
+            string flavor = action.RandomFlavor(success);
+            string name = action.HasChance ? GameEventData.TitleWithResult(action.displayName, success ? action.successLabel : action.failLabel) : action.displayName;
+            plan.Log = GameText.Get("action.done", ("action", name), ("text", flavor ?? action.description), ("diff", stats.DiffFrom(before)));
+            return plan;
+        }
+
+        /// <summary>행동이 끝났을 때, 시작할 때 정해 둔 스탯 변화를 한 번에 적용한다.</summary>
+        public ActionResult Complete(GameState state, ActionPlan plan)
+        {
+            var result = new ActionResult { Succeeded = plan.Succeeded };
+            var action = plan.Action;
+            var stats = state.Stats;
+            int moneyBefore = stats[StatType.Money];
+            foreach (var d in plan.Deltas) stats.Add(d.stat, d.amount);
 
             state.PendingSleepBonus += action.sleepStaminaBonus;
             if (action.category == ActionCategory.Career)
@@ -117,11 +154,7 @@ namespace DepressionDefense
                 state.IncrementActionCount(action.id);
 
             result.Performed = true;
-            result.MoneyDelta = stats[StatType.Money] - before[StatType.Money];
-
-            string flavor = action.RandomFlavor(success);
-            string name = action.HasChance ? GameEventData.TitleWithResult(action.displayName, success ? action.successLabel : action.failLabel) : action.displayName;
-            result.Logs.Add(GameText.Get("action.done", ("action", name), ("text", flavor ?? action.description), ("diff", stats.DiffFrom(before))));
+            result.MoneyDelta = stats[StatType.Money] - moneyBefore;
 
             CheckCollapse(state, result);
             return result;

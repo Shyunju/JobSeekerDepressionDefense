@@ -275,10 +275,16 @@ namespace DepressionDefense
                     hourSeconds = itemSeconds / Mathf.Max(1, duration);
                 }
 
+                // 행동 결과는 시작할 때 정해서 로그로 보여주고, 스탯 변화는 끝날 때 적용한다
+                bool idle = action == Database.IdleAction;
+                ActionPlan plan = ev == null && !idle ? BeginAction(hour, action) : null;
+
                 for (int i = 0; i < duration && !collapsed; i++)
                 {
                     CurrentHour = hour + i;
                     OnStateChanged?.Invoke();
+                    // 빈 시간(멍때리기)은 1시간이 한 번의 행동이다
+                    if (ev == null && idle) plan = BeginAction(CurrentHour, action);
 
                     // 일정 도중 걸려 오는 전화 (하루 최대 1번, 이벤트 블록 중에는 끝날 때까지 미룬다)
                     if (ev == null && ((callHour >= 0 && CurrentHour >= callHour) || _debugCallPending))
@@ -302,15 +308,18 @@ namespace DepressionDefense
                     if (CheckImmediateEnding()) yield break;
 
                     // 빈 시간(멍때리기)은 1시간마다 효과 적용
-                    if (action == Database.IdleAction && !collapsed)
-                        collapsed = ApplyAction(CurrentHour, action);
+                    if (ev == null && idle && !collapsed)
+                        collapsed = ApplyAction(CurrentHour, plan);
                     if (CheckImmediateEnding()) yield break;
                 }
 
                 // 행동은 끝난 시점에 효과를 한 번에 적용한다 (중단 없음)
-                if (ev == null && action != Database.IdleAction && !collapsed)
+                if (ev == null && !idle)
                 {
-                    collapsed = ApplyAction(hour + duration - 1, action);
+                    if (collapsed) // 도중에 쓰러져 효과를 받지 못했다 (로그는 시작할 때 이미 나왔다)
+                        Log($"{GameConfig.FormatHour(CurrentHour)} · " + GameText.Get("action.abandoned", ("action", action.displayName)));
+                    else
+                        collapsed = ApplyAction(hour + duration - 1, plan);
                     if (CheckImmediateEnding()) yield break;
                 }
 
@@ -696,9 +705,10 @@ namespace DepressionDefense
         }
 
         /// <summary>행동 효과 적용 + 로그 + 은행 알림. 쓰러지면 true.</summary>
-        bool ApplyAction(int hour, ActionData action)
+        bool ApplyAction(int hour, ActionPlan plan)
         {
-            var result = _resolver.Complete(State, action);
+            var action = plan.Action;
+            var result = _resolver.Complete(State, plan);
             LogResult(hour, result);
 
             NotifyMoney(action.MerchantLabel, result.MoneyDelta);
@@ -708,6 +718,14 @@ namespace DepressionDefense
 
             OnStateChanged?.Invoke();
             return result.Collapsed;
+        }
+
+        /// <summary>행동 시작: 결과를 정하고 로그를 보여준다.</summary>
+        ActionPlan BeginAction(int hour, ActionData action)
+        {
+            var plan = _resolver.Begin(State, action);
+            Log($"{GameConfig.FormatHour(hour)} · {plan.Log}");
+            return plan;
         }
 
         void LogResult(int hour, ActionResult result)

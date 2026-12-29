@@ -13,6 +13,7 @@
   },
   "action": {
     "done": "[{action}] {text}  ({diff})",
+    "abandoned": "[{action}] 끝까지 하지 못했다. (효과 없음)",
     "cannotAfford": "돈이 부족해서 {action}을(를) 하지 못했다… ({diff})"
   },
   "hourly": {
