@@ -244,6 +244,12 @@
         "label": "버티기",
         "effects": "우울 +3, 의욕 -4, 자존감 -3",
         "message": "생활이 불가능한 건 아니니까 우선은 버텨보기로 했다. 모니터를 향해 목이 더 늘어난 것 같다..."
+      },
+      "declinable": true,
+      "decline": {
+        "acceptButton": "새 안경",
+        "declineButton": "버티기",
+        "label": "버티기"
       }
     },
     {

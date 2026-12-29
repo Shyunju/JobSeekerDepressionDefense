@@ -20,6 +20,8 @@ namespace DepressionDefense
         public string DeclineLabel;
         public Action OnAccept;
         public Action OnDecline;
+        /// <summary>받아들이는 버튼을 누를 수 있는지 (예: 안경 수리에서 돈이 모자라면 '새 안경'을 못 누른다).</summary>
+        public bool AcceptEnabled = true;
 
         /// <summary>두 버튼 중 하나를 골라야 닫히는 창인지.</summary>
         public bool HasChoice => OnAccept != null || OnDecline != null;

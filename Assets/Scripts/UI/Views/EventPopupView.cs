@@ -56,7 +56,7 @@ namespace DepressionDefense
 
         void OnConfirm()
         {
-            if (_current != null && _current.HasChoice) Choose(true);
+            if (_current != null && _current.HasChoice) Choose(_current.AcceptEnabled);
             else ShowNext();
         }
 
@@ -64,6 +64,7 @@ namespace DepressionDefense
         void Choose(bool accept)
         {
             var info = _current;
+            if (accept && info != null && !info.AcceptEnabled) return; // 누를 수 없는 선택
             _current = null;
             if (info != null) (accept ? info.OnAccept : info.OnDecline)?.Invoke();
             ShowNext();
@@ -104,15 +105,20 @@ namespace DepressionDefense
                 if (acceptLabel != null) acceptLabel.text = string.IsNullOrEmpty(info.AcceptLabel) ? GameText.Get("event.popup.accept") : info.AcceptLabel;
                 if (declineLabel != null) declineLabel.text = string.IsNullOrEmpty(info.DeclineLabel) ? GameText.Get("event.popup.decline") : info.DeclineLabel;
             }
+            // 조건이 모자라 받아들일 수 없는 선택은 버튼을 흐리게 하고 누를 수 없게 한다
+            if (acceptButton != null) acceptButton.interactable = !choice || info.AcceptEnabled;
             UpdateConfirmLabel();
         }
 
         void UpdateConfirmLabel()
         {
             // 확인 버튼만 있는 창에서 선택 알림을 받으면 확인 = 받아들이기
+            // (받아들일 수 없으면 확인 = 거절)
             if (_current != null && _current.HasChoice && choiceGroup == null)
             {
-                if (confirmLabel != null) confirmLabel.text = string.IsNullOrEmpty(_current.AcceptLabel) ? GameText.Get("event.popup.accept") : _current.AcceptLabel;
+                string text = _current.AcceptEnabled ? _current.AcceptLabel : _current.DeclineLabel;
+                if (confirmLabel != null) confirmLabel.text = !string.IsNullOrEmpty(text) ? text
+                    : GameText.Get(_current.AcceptEnabled ? "event.popup.accept" : "event.popup.decline");
                 return;
             }
             if (confirmLabel != null) confirmLabel.text = _queue.Count > 0 ? $"다음 ({_queue.Count})" : "확인";

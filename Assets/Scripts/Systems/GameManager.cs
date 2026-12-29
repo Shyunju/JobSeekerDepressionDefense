@@ -410,7 +410,7 @@ namespace DepressionDefense
                             ApplyEvent(CurrentHour, ev, ev.ConditionsMet(State), null);
                             CheckImmediateEnding();
                         },
-                        () => DeclineEvent(ev, null));
+                        () => DeclineEvent(ev, null), CanAcceptNow(ev));
                     return;
                 }
                 ApplyEvent(CurrentHour, ev, ev.ConditionsMet(State), null);
@@ -419,7 +419,8 @@ namespace DepressionDefense
             }
 
             // 생길 때 판정하는 이벤트: 조건을 못 채우면 바로 실패. 블록을 놓지 않으므로 그 시간은 자유롭게 쓸 수 있다.
-            if (ev.checkTiming == EventCheckTiming.OnOccur && !ev.ConditionsMet(State))
+            // (고를 수 있는 이벤트는 바로 실패시키지 않고, 알림 창에서 받아들이는 버튼만 막는다)
+            if (ev.checkTiming == EventCheckTiming.OnOccur && !ev.declinable && !ev.ConditionsMet(State))
             {
                 Log(GameText.Get("event.conditionFailed", ("title", ev.title), ("conditions", ev.BuildConditionLabel(State.Stats))));
                 ApplyEvent(CurrentHour, ev, false, null);
@@ -444,7 +445,7 @@ namespace DepressionDefense
 
             Log(Paint(GameText.Get("event.started", ("time", ev.TimeLabel), ("title", ev.title)), EventColor));
             if (ev.declinable)
-                ShowChoicePopup(ev, ev.title, subtitle, BuildEventBody(ev), null, () => DeclineEvent(ev, item));
+                ShowChoicePopup(ev, ev.title, subtitle, BuildEventBody(ev), null, () => DeclineEvent(ev, item), CanAcceptNow(ev));
             else
                 ShowPopup(ev, ev.title, subtitle, BuildEventBody(ev));
         }
@@ -467,7 +468,8 @@ namespace DepressionDefense
             body += $"<b>{successName}</b>  {ev.BuildSuccessEffectLabel()}";
             if (ev.HasConditions || ev.failEffects.Count > 0)
                 body += $"\n<b>{ev.failLabel}</b>  {GameEventData.BuildEffectLabel(ev.failEffects)}";
-            if (ev.declinable)
+            // 거절 효과가 실패와 같고 이름도 같으면 (예: 안경 수리의 '버티기') 한 줄만 보여준다
+            if (ev.declinable && (ev.hasDeclineEffects || DeclineLabel(ev) != ev.failLabel))
                 body += $"\n<b>{DeclineLabel(ev)}</b>  {GameEventData.BuildEffectLabel(ev.DeclineEffects)}";
             return body;
         }
@@ -487,7 +489,11 @@ namespace DepressionDefense
         {
             if (State == null || Phase != GamePhase.Planning) return;
             State.RemoveEvent(item); // 없으면 아무 일도 없다
-            Log(Paint(GameText.Get("event.declinedLog", ("title", ev.title)), EventColor));
+            // 거절 이름을 따로 정한 이벤트(예: 안경 수리의 '버티기')는 "무엇을 골랐다"로 남긴다
+            bool namedChoice = !string.IsNullOrEmpty(ev.declineLabel) && ev.declineLabel != GameText.Get("event.declineLabel");
+            Log(Paint(!namedChoice
+                ? GameText.Get("event.declinedLog", ("title", ev.title))
+                : GameText.Get("event.choseLog", ("title", ev.title), ("label", ev.declineLabel)), EventColor));
             ApplyEvent(CurrentHour, ev, false, DeclineLabel(ev), true, true);
             CheckImmediateEnding();
         }
@@ -569,7 +575,10 @@ namespace DepressionDefense
         }
 
         /// <summary>두 버튼(받아들이기 / 거절) 중 하나를 골라야 닫히는 알림 창.</summary>
-        void ShowChoicePopup(GameEventData ev, string title, string subtitle, string body, Action onAccept, Action onDecline)
+        /// <summary>생길 때 판정하는 이벤트는 조건을 못 채우면 받아들일 수 없다 (거절만 고를 수 있다).</summary>
+        bool CanAcceptNow(GameEventData ev) => ev.checkTiming != EventCheckTiming.OnOccur || ev.ConditionsMet(State);
+
+        void ShowChoicePopup(GameEventData ev, string title, string subtitle, string body, Action onAccept, Action onDecline, bool acceptEnabled = true)
         {
             OnEventPopup?.Invoke(new EventPopupInfo
             {
@@ -582,6 +591,7 @@ namespace DepressionDefense
                 DeclineLabel = string.IsNullOrEmpty(ev.declineButton) ? GameText.Get("event.popup.decline") : ev.declineButton,
                 OnAccept = onAccept ?? (() => { }),
                 OnDecline = onDecline,
+                AcceptEnabled = acceptEnabled,
             });
         }
 
