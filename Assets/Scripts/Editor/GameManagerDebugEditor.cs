@@ -73,23 +73,9 @@ namespace DepressionDefense.EditorTools
                             }
                         }
 
-                        // 돌발 이벤트를 지금 바로 일으키기 (조건, 횟수 제한 무시)
-                        var randoms = new System.Collections.Generic.List<GameEventData>();
-                        foreach (var ev in gm.Events.All)
-                            if (ev != null && ev.kind == GameEventKind.Random) randoms.Add(ev);
-                        for (int i = 0; i < randoms.Count; i += 4)
-                        {
-                            using (new EditorGUILayout.HorizontalScope())
-                            {
-                                EditorGUILayout.PrefixLabel(i == 0 ? new GUIContent("돌발 이벤트", "지금 바로 일으킨다 (조건·횟수 무시)") : new GUIContent(" "));
-                                for (int j = i; j < Mathf.Min(i + 4, randoms.Count); j++)
-                                {
-                                    var ev = randoms[j];
-                                    string label = string.IsNullOrEmpty(ev.calendarLabel) ? ev.title : ev.calendarLabel;
-                                    if (GUILayout.Button(new GUIContent(label, ev.title))) gm.DebugTriggerEvent(ev);
-                                }
-                            }
-                        }
+                        // 모든 이벤트를 지금 바로 일으키기 (events.json 의 모든 이벤트가 종류별로 자동으로 나온다)
+                        foreach (GameEventKind kind in System.Enum.GetValues(typeof(GameEventKind)))
+                            DrawEventButtons(gm, kind);
                     }
                 }
 
@@ -175,6 +161,34 @@ namespace DepressionDefense.EditorTools
 
             if (gm.Phase == GamePhase.Ended)
                 EditorGUILayout.HelpBox("엔딩이 나서 스탯을 바꿀 수 없어요. 엔딩 화면에서 다시 시작하면 다시 쓸 수 있어요.", MessageType.None);
+        }
+
+        /// <summary>
+        /// 한 종류의 이벤트 버튼 줄 (한 줄에 4개). 누르면 그 이벤트를 지금 바로 일으킨다.
+        /// 발생 조건(날짜·확률·횟수·trigger)은 무시하고, 수행 조건은 지금 스탯으로 판정한다.
+        /// </summary>
+        static void DrawEventButtons(GameManager gm, GameEventKind kind)
+        {
+            var list = new System.Collections.Generic.List<GameEventData>();
+            foreach (var ev in gm.Events.All)
+                if (ev != null && ev.kind == kind) list.Add(ev);
+            const int perRow = 4;
+            for (int i = 0; i < list.Count; i += perRow)
+            {
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.PrefixLabel(i == 0
+                        ? new GUIContent($"{kind.DisplayName()} 이벤트", "지금 바로 일으킨다. 날짜·확률·횟수는 무시하고, 수행 조건은 지금 스탯으로 판정한다. 시간을 쓰는 이벤트면 시간표를 비운다.")
+                        : new GUIContent(" "));
+                    for (int j = i; j < Mathf.Min(i + perRow, list.Count); j++)
+                    {
+                        var ev = list[j];
+                        string label = string.IsNullOrEmpty(ev.calendarLabel) ? ev.title : ev.calendarLabel;
+                        string tip = ev.HasTime ? $"{ev.title} ({ev.TimeLabel})" : ev.title;
+                        if (GUILayout.Button(new GUIContent(label, tip))) gm.DebugTriggerEvent(ev);
+                    }
+                }
+            }
         }
 
         static void SetAbilities(GameManager gm, int value)

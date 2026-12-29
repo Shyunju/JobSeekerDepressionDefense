@@ -770,13 +770,20 @@ namespace DepressionDefense
         }
 
         /// <summary>
-        /// 테스트용: 이벤트를 지금 바로 일으킨다 (계획 중에만). 돌발 이벤트 확인용.
-        /// 시간을 쓰는 이벤트면 놓아둔 행동을 먼저 비운다. 발생 횟수 제한과 조건은 무시한다.
+        /// 테스트용: 이벤트를 지금 바로 일으킨다 (계획 중에만). 모든 이벤트(돌발·시즌·필수)에 쓸 수 있다.
+        /// 발생 조건(날짜, 확률, 횟수, trigger)은 무시하고, 수행 조건은 지금 스탯으로 판정한다.
+        /// 시간을 쓰는 이벤트면 놓아둔 행동과 겹치는 이벤트 블록을 먼저 비운다.
         /// </summary>
         public void DebugTriggerEvent(GameEventData ev)
         {
             if (State == null || ev == null || Phase != GamePhase.Planning) return;
-            if (ev.HasTime) State.ClearSchedule();
+            if (ev.HasTime)
+            {
+                State.ClearSchedule();
+                foreach (var item in new List<ScheduledAction>(State.Schedule))
+                    if (item.IsEvent && item.StartHour < ev.EndHour && ev.startHour < item.EndHour)
+                        State.RemoveEvent(item);
+            }
             Log($"<color=#8FA8FF>[디버그] {Josa.EulReul(ev.title)} 바로 일으킨다.</color>");
             StartEvent(ev);
             OnStateChanged?.Invoke();
