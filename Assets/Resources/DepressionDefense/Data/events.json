@@ -220,6 +220,33 @@
       "sleepRecovery": 0.5
     },
     {
+      "id": "glasses",
+      "title": "안경 수리",
+      "kind": "돌발",
+      "calendarLabel": "안경",
+      "color": "#7FA7C9",
+      "description": "요즘 따라 눈이 침침하다. 안경을 다시 맞출 때가 온 것 같다.",
+      "occurrence": "매일 확률",
+      "chance": 0.03,
+      "maxCount": 1,
+      "earliestDay": 1,
+      "latestDay": 31,
+      "startHour": 9,
+      "hours": 1,
+      "condition": "재력 >= 100000",
+      "checkAt": "발생",
+      "success": {
+        "label": "새 안경",
+        "effects": "우울 -5, 의욕 +8, 재력 -100000, 자존감 +5",
+        "message": "눈 앞이 또렷해졌다. 내 미래도 곧 이렇게 또렷해질 것 같은 믿음이 생겼다. 다시 열심히 해보자."
+      },
+      "fail": {
+        "label": "버티기",
+        "effects": "우울 +3, 의욕 -4, 자존감 -3",
+        "message": "생활이 불가능한 건 아니니까 우선은 버텨보기로 했다. 모니터를 향해 목이 더 늘어난 것 같다..."
+      }
+    },
+    {
       "id": "first_snow",
       "title": "첫눈 오는 날",
       "kind": "돌발",

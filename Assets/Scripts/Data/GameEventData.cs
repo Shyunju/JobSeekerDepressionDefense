@@ -24,6 +24,7 @@ namespace DepressionDefense
     {
         AtStart, // 이벤트 블록이 시작할 때 (예: 파티 참석에 필요한 돈)
         AtEnd,   // 이벤트 블록이 끝날 때 (예: 시험 점수)
+        OnOccur, // 이벤트가 생길 때 (아침). 못 채우면 바로 실패하고 시간표 블록을 놓지 않는다 (예: 안경 수리)
     }
 
     public static class GameEventKindExtensions

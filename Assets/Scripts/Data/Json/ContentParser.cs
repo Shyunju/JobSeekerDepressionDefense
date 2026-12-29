@@ -178,7 +178,7 @@ namespace DepressionDefense
 
         public static EventCheckTiming ParseCheckTiming(string text, List<string> errors) =>
             ParseEnum(text, EventCheckTiming.AtStart, errors, "checkAt",
-                ("시작", EventCheckTiming.AtStart), ("끝", EventCheckTiming.AtEnd));
+                ("시작", EventCheckTiming.AtStart), ("끝", EventCheckTiming.AtEnd), ("발생", EventCheckTiming.OnOccur));
 
         public static EndingTiming ParseEndingTiming(string text, List<string> errors) =>
             ParseEnum(text, EndingTiming.Final, errors, "timing",

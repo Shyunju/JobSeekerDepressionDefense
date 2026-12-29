@@ -233,7 +233,7 @@ namespace DepressionDefense
                     action = null;
                     duration = item.Duration;
                     ExecutingItem = item;
-                    if (ev.checkTiming == EventCheckTiming.AtStart)
+                    if (ev.checkTiming == EventCheckTiming.AtStart || ev.checkTiming == EventCheckTiming.OnOccur)
                     {
                         eventSuccess = ev.ConditionsMet(State);
                         if (!eventSuccess)
@@ -418,6 +418,15 @@ namespace DepressionDefense
                 return;
             }
 
+            // 생길 때 판정하는 이벤트: 조건을 못 채우면 바로 실패. 블록을 놓지 않으므로 그 시간은 자유롭게 쓸 수 있다.
+            if (ev.checkTiming == EventCheckTiming.OnOccur && !ev.ConditionsMet(State))
+            {
+                Log(GameText.Get("event.conditionFailed", ("title", ev.title), ("conditions", ev.BuildConditionLabel(State.Stats))));
+                ApplyEvent(CurrentHour, ev, false, null);
+                CheckImmediateEnding();
+                return;
+            }
+
             // 늦잠으로 시작 시각에 못 맞춘 경우 (예: 시험 결시). 블록을 놓지 않으므로 그 시간은 자유롭게 쓸 수 있다.
             if (ev.failIfLateForStart && State.WakeHour > ev.startHour)
             {
@@ -447,7 +456,7 @@ namespace DepressionDefense
             var body = $"{ev.description}\n\n";
             if (ev.HasTime)
             {
-                string checkAt = GameText.Get(ev.checkTiming == EventCheckTiming.AtEnd ? "event.popup.checkAtEnd" : "event.popup.checkAtStart");
+                string checkAt = GameText.Get(CheckAtKey(ev.checkTiming));
                 body += $"<b>{GameText.Get("event.popup.time")}</b>  {ev.TimeLabel} ({GameText.Get("event.popup.fixed")})\n" +
                         $"<b>{GameText.Get("event.popup.condition")}</b>  {ev.BuildConditionLabel(State.Stats)} · {checkAt}\n";
             }
@@ -462,6 +471,11 @@ namespace DepressionDefense
                 body += $"\n<b>{DeclineLabel(ev)}</b>  {GameEventData.BuildEffectLabel(ev.DeclineEffects)}";
             return body;
         }
+
+        static string CheckAtKey(EventCheckTiming timing) =>
+            timing == EventCheckTiming.AtEnd ? "event.popup.checkAtEnd"
+            : timing == EventCheckTiming.OnOccur ? "event.popup.checkAtOccur"
+            : "event.popup.checkAtStart";
 
         static string DeclineLabel(GameEventData ev) =>
             string.IsNullOrEmpty(ev.declineLabel) ? GameText.Get("event.declineLabel") : ev.declineLabel;
@@ -528,7 +542,9 @@ namespace DepressionDefense
                 string effects = declined ? GameEventData.BuildEffectLabel(ev.DeclineEffects)
                     : success ? ev.BuildSuccessEffectLabel() : GameEventData.BuildEffectLabel(ev.failEffects);
                 // 시간을 쓰지 않는 이벤트는 이 창이 첫 알림이라 설명도 함께 보여준다 (거절할 수 있는 이벤트는 앞 창에서 이미 보여줬다)
-                string intro = !ev.HasTime && !ev.declinable && !string.IsNullOrEmpty(ev.description) ? $"<size=17>{ev.description}</size>\n\n" : "";
+                // 생길 때 판정에서 바로 실패한 경우도 이 창이 첫 알림이다
+                bool firstPopup = !ev.HasTime || (ev.checkTiming == EventCheckTiming.OnOccur && !success && Phase == GamePhase.Planning);
+                string intro = firstPopup && !ev.declinable && !string.IsNullOrEmpty(ev.description) ? $"<size=17>{ev.description}</size>\n\n" : "";
                 ShowPopup(ev, GameEventData.TitleWithResult(ev.title, record.ResultLabel), $"{ev.kind.DisplayName()} · {Config.FormatDate(State.Day)}",
                     $"{intro}{message}\n\n<size=18>{effects}</size>");
             }

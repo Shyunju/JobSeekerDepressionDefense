@@ -71,15 +71,23 @@ namespace DepressionDefense
                 if (state.GetEventCount(ev.id) >= ev.maxOccurrences) continue;
                 if (InCooldown(ev, state)) continue;
 
+                // 시간을 쓰는 이벤트인데 오늘 기상이 시작 시각보다 늦으면 오늘은 생기지 않는다 (결시 처리하는 시험 제외)
+                bool tooLate = ev.HasTime && !ev.failIfLateForStart && ev.startHour < state.WakeHour;
+
                 if (ev.occurrence == EventOccurrence.RandomDayOnce)
                 {
+                    if (tooLate)
+                    {
+                        if (state.PlannedEventDays.TryGetValue(ev.id, out int plannedDay) && plannedDay == state.Day) postponed.Add(ev);
+                        continue;
+                    }
                     if (!state.PlannedEventDays.TryGetValue(ev.id, out int planned) || planned != state.Day) continue;
                     if (ev.TriggerConditionsMet(state)) candidates.Add(ev);
                     else postponed.Add(ev);
                 }
                 else // DailyChance
                 {
-                    if (state.Day < ev.earliestDay || state.Day > ev.latestDay) continue;
+                    if (state.Day < ev.earliestDay || state.Day > ev.latestDay || tooLate) continue;
                     if (!ev.TriggerConditionsMet(state)) continue;
                     if (Random.value < ev.dailyChance) candidates.Add(ev);
                 }
