@@ -301,6 +301,19 @@
       ]
     },
     {
+      "id": "hair_salon",
+      "name": "미용실 가기",
+      "category": "생활",
+      "hours": 1,
+      "description": "언젠가 있을지도 모를 면접을 대비해서 외모를 단정한다",
+      "effects": "의욕 +2, 자존감 +2, 재력 -20000",
+      "requiredMoney": 20000,
+      "merchant": "동네 미용실",
+      "logs": [
+        "어떻게 해드릴까요란 미용사의 말에 그저 적당히 다듬어달라고만 한다."
+      ]
+    },
+    {
       "id": "idle",
       "name": "멍때리기",
       "category": "생활",
