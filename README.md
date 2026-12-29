@@ -83,7 +83,7 @@
   - 알림 창 구성이 코드에서 바뀌면(`EventPopupView.CurrentLayoutVersion`) 씬의 창을 새로 만들고 프리팹도 그 창으로 덮어쓴다. 이때 프리팹에서 직접 고친 내용은 사라진다.
 - 스탯: `StatView`의 `Stat`, `Fill`(막대), `Label`(이름), `Value Text`(값, 비우면 Label에 이름과 값을 함께 표시), `Display Name Override`(이름 바꾸기, 예: 통장 잔고). 막대는 RectTransform의 너비 비율로 표시된다. StatView는 GameCanvas 아래 어디에 두어도 자동으로 연결된다.
 - 시간표: `ScheduleTimelineView`(스크롤 뷰). 시간 줄은 `ScheduleHourRowView`, 행동 블록은 `BlockTemplate`(`ScheduleBlockView`)을 복제해서 만든다. 블록 모양을 바꾸려면 `BlockTemplate`을 꾸미면 된다. `Row Height`로 한 시간의 높이를 정한다.
-- 휴대폰: `PhoneView`(CharacterPanel > Phone). 상태 표시줄(시각·날짜)과 알림 카드(앱 아이콘, 앱 이름, 시각, 제목, 내용). 전화 수신 화면 `Screen > IncomingCall`(평소 비활성, 이름만 표시). 진동 세기·길이는 PhoneView 인스펙터에서 조절.
+- 휴대폰: `PhoneView`(CharacterPanel > Phone). 상태 표시줄(시각·날짜)과 알림 카드(앱 아이콘, 앱 이름, 제목, 내용). 전화 수신 화면 `Screen > IncomingCall`(평소 비활성, 이름만 표시). 진동 세기·길이는 PhoneView 인스펙터에서 조절.
 - 이벤트 알림 창: `EventPopup`(평소 비활성, `EventPopupView`). 화면 가운데에서 150px 위에 있는 창(가로 24%, 세로 31.2%)이다. 본문 글자는 25이고, 내용이 길면 자동으로 작아진다(최소 12). 문구 속 `<size=N>`은 20을 기준으로 한 비율로 바뀌어 본문 크기를 따라간다. 하루 시작 확인 창도 이 창을 쓴다. 선택 버튼 `Box > Choices > AcceptButton, DeclineButton`(거절할 수 있는 이벤트, 전화에서만 켜짐). 달력: `CalendarPanel`(평소 비활성, `CalendarView`, 날짜 칸은 `CalendarDayCellView`).
 - 이벤트 데이터: `events.json` → 실행 시 `GameEventData`(ScriptableObject)로 변환.
 - 엔딩: `EndingPanel`(평소 비활성).

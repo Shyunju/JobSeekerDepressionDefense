@@ -408,9 +408,7 @@ namespace DepressionDefense
             SetTopLeft(view.appIcon.rectTransform, 10, 8, 26, 26);
 
             view.appNameText = UIFactory.CreateText("AppName", card, "메시지", 15, TextAnchor.MiddleLeft, gray);
-            SetTopRow(view.appNameText.rectTransform, 44, 90, 8, 26);
-            view.timeText = UIFactory.CreateText("Time", card, "09:00", 14, TextAnchor.MiddleRight, gray);
-            SetTopRow(view.timeText.rectTransform, 44, 10, 8, 26);
+            SetTopRow(view.appNameText.rectTransform, 44, 10, 8, 26);
 
             view.titleText = UIFactory.CreateText("Title", card, "<b>엄마</b>", 19, TextAnchor.UpperLeft, dark);
             SetTopRow(view.titleText.rectTransform, 12, 10, 38, 26);

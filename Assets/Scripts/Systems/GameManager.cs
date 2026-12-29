@@ -747,7 +747,7 @@ namespace DepressionDefense
         /// <summary>휴대폰 알림을 보낸다. 이벤트 시스템 등에서 호출.</summary>
         public void Notify(string app, Color appColor, string title, string body)
         {
-            var n = new PhoneNotification(app, appColor, title, body, State.Day, CurrentHour);
+            var n = new PhoneNotification(app, appColor, title, body, State.Day);
             _notifications.Add(n);
             OnNotification?.Invoke(n);
         }

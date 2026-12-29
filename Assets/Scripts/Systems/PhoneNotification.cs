@@ -10,16 +10,14 @@ namespace DepressionDefense
         public string Title;    // 굵게 표시: "체크카드 승인", "엄마"
         public string Body;     // 내용
         public int Day;
-        public int Hour;
 
-        public PhoneNotification(string app, Color appColor, string title, string body, int day, int hour)
+        public PhoneNotification(string app, Color appColor, string title, string body, int day)
         {
             App = app;
             AppColor = appColor;
             Title = title;
             Body = body;
             Day = day;
-            Hour = hour;
         }
     }
 
