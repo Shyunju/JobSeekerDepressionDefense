@@ -118,6 +118,8 @@ namespace DepressionDefense
         public float secondsPerScheduleItem = 6f;
         [Tooltip("하루가 끝나고 밤 처리 전에 잠깐 쉬는 시간(초)")]
         public float nightSeconds = 1.5f;
+        [Tooltip("엔딩이 정해진 뒤 엔딩 화면이 뜨기까지 멈추는 시간(초). 마지막 로그를 읽는 시간이라 속도 2배의 영향을 받지 않는다.")]
+        public float endingDelaySeconds = 2f;
         [Tooltip("하루 진행 중 '속도 2배' 버튼을 켰을 때의 배속")]
         public float fastForwardMultiplier = 2f;
 

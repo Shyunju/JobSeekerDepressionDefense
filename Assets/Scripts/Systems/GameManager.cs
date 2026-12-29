@@ -704,7 +704,7 @@ namespace DepressionDefense
             }
         }
 
-        /// <summary>행동 효과 적용 + 로그 + 은행 알림. 쓰러지면 true.</summary>
+        /// <summary>행동 끝: 시작할 때 정한 효과 적용 + 은행 알림. 쓰러지면 true.</summary>
         bool ApplyAction(int hour, ActionPlan plan)
         {
             var action = plan.Action;
@@ -746,8 +746,15 @@ namespace DepressionDefense
             ExecutingItem = null;
             Phase = GamePhase.Ended;
             Ending = ending;
-            Log(GameText.Get("game.ending", ("title", ending != null ? ending.title : GameText.Get("game.endingMissing"))));
             OnStateChanged?.Invoke();
+            StartCoroutine(ShowEndingAfterPause(ending));
+        }
+
+        /// <summary>마지막 로그를 읽을 수 있게 잠깐 멈췄다가 엔딩 화면을 띄운다. 읽는 시간이라 속도 2배의 영향을 받지 않는다.</summary>
+        IEnumerator ShowEndingAfterPause(EndingData ending)
+        {
+            yield return new WaitForSeconds(Mathf.Max(0f, Config.endingDelaySeconds));
+            Log(GameText.Get("game.ending", ("title", ending != null ? ending.title : GameText.Get("game.endingMissing"))));
             OnEnding?.Invoke(ending);
         }
 
