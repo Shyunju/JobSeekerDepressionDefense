@@ -70,6 +70,9 @@ namespace DepressionDefense
         [Tooltip("실행 시 로그에 무작위로 출력되는 문장 (확률 행동이면 성공했을 때)")]
         [TextArea] public string[] flavorTexts;
 
+        [Tooltip("이 행동을 한 날 밤 꿈 미니게임의 응원 카드에 나오는 칭찬 (여러 개면 무작위, 비우면 안 나옴)")]
+        public string[] praises;
+
         [Header("확률 결과 (예: 공고 찾아보기)")]
         [Tooltip("성공 확률. 1이면 항상 effects 를 받는다. 1보다 작으면 실패했을 때 failEffects 를 받는다.")]
         [Range(0, 1)] public float successChance = 1f;

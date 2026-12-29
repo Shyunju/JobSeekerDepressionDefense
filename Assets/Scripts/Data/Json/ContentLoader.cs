@@ -113,6 +113,7 @@ namespace DepressionDefense
                 a.sleepStaminaBonus = o.Int("sleepBonus");
                 a.enablesFreshMorning = o.Bool("freshMorning");
                 a.flavorTexts = o.StrArray("logs");
+                a.praises = o.StrArray("praise");
 
                 // 확률 결과 (선택): "chance" 가 있으면 실패했을 때 "fail" 의 효과와 로그를 쓴다
                 a.successChance = Mathf.Clamp01(o.Float("chance", 1f));
@@ -300,6 +301,58 @@ namespace DepressionDefense
                 Report(CallsFile, i, name, o);
                 book.Callers.Add(caller);
             }
+            return book;
+        }
+
+        // ───────── 꿈 미니게임 ─────────
+
+        public const string DreamFile = "dream";
+
+        /// <summary>dream.json: 불안한 말과 짝이 되는 응원의 말, 응원 카드 문장, 결과 로그. 파일이 없거나 틀리면 빈 책 (꿈을 꾸지 않는다).</summary>
+        public static DreamBook LoadDream()
+        {
+            var book = new DreamBook();
+            var asset = Resources.Load<TextAsset>(DataFolder + DreamFile);
+            if (asset == null)
+            {
+                Debug.LogWarning($"[DepressionDefense] Resources/{DataFolder}{DreamFile}.json 파일이 없어서 꿈 미니게임이 나오지 않아요.");
+                return book;
+            }
+            Dictionary<string, object> rootDict;
+            try
+            {
+                rootDict = MiniJson.Parse(asset.text) as Dictionary<string, object>;
+            }
+            catch (JsonParseException e)
+            {
+                Debug.LogError($"[DepressionDefense] {DreamFile}.json 문법 오류 · {e.Message}");
+                return book;
+            }
+            if (rootDict == null)
+            {
+                Debug.LogError($"[DepressionDefense] {DreamFile}.json: 전체가 {{ }} 로 감싸져 있어야 해요.");
+                return book;
+            }
+
+            var root = new JsonObj(rootDict);
+            var worries = root.ObjList("worries");
+            for (int i = 0; i < worries.Count; i++)
+            {
+                var w = new JsonObj(worries[i], root.Errors);
+                var worry = new DreamWorry { Text = w.Str("text").Trim(), Comfort = w.Str("comfort").Trim() };
+                if (worry.Text.Length == 0 || worry.Comfort.Length == 0)
+                    root.Errors.Add($"{i + 1}번째 불안한 말에 \"text\" 나 \"comfort\" 가 없어서 건너뛰어요");
+                else book.Worries.Add(worry);
+                foreach (var k in w.UnusedKeys) root.Errors.Add($"{i + 1}번째 불안한 말: 쓰지 않는 항목 \"{k}\" (오타인지 확인하세요)");
+            }
+            book.Cheers.AddRange(root.StrArray("cheers"));
+            book.FriendLines.AddRange(root.StrArray("friend"));
+            book.Thanks = root.Str("thanks");
+            var logs = root.Obj("logs");
+            book.SuccessLogs = logs.StrArray("success");
+            book.FailLogs = logs.StrArray("fail");
+            foreach (var e in root.Errors) Debug.LogError($"[DepressionDefense] {DreamFile}.json: {e}");
+            foreach (var k in root.UnusedKeys) Debug.LogWarning($"[DepressionDefense] {DreamFile}.json: 쓰지 않는 항목 \"{k}\" (오타인지 확인하세요)");
             return book;
         }
 

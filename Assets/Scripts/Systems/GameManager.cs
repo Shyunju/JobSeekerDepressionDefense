@@ -91,6 +91,7 @@ namespace DepressionDefense
         static void AutoBootstrap()
         {
             if (FindAnyObjectByType<GameManager>() != null) return;
+            if (FindAnyObjectByType<DreamGame>() != null) return; // 꿈 씬만 열고 Play 하면 미니게임만 시험한다
             var go = new GameObject("GameManager");
             go.AddComponent<GameManager>();
         }
@@ -124,6 +125,7 @@ namespace DepressionDefense
         public void NewGame()
         {
             StopAllCoroutines();
+            DreamRunner.Abort();
             EndRinging();
             _debugCallPending = false;
             State = new GameState(Config);
@@ -349,6 +351,19 @@ namespace DepressionDefense
                 Notify(PhoneApps.Bank, PhoneApps.BankColor, GameText.Get("phone.bank.brokeTitle"), GameText.Get("phone.bank.broke"));
             if (CheckImmediateEnding()) yield break;
 
+            // 꿈: 밤 처리까지 끝난 우울도로 정하고, 결과를 반영한 스탯으로 엔딩과 다음 날 기상을 판정한다
+            DreamResult dream = null;
+            if (State.Stats[StatType.Depression] >= Config.dreamDepressionThreshold)
+                yield return DreamRunner.Run(BuildDreamRequest(State.ActionsToday), r => dream = r);
+            State.ActionsToday.Clear();
+            string dreamLog = ApplyDream(dream);
+            if (dreamLog != null && (State.Day >= Config.totalDays || Database.FindEnding(State, EndingTiming.Immediate) != null))
+            {
+                Log(dreamLog); // 다음 아침이 없으면 여기서 남긴다
+                dreamLog = null;
+            }
+            if (CheckImmediateEnding()) yield break;
+
             if (State.Day >= Config.totalDays)
             {
                 TriggerEnding(Database.FindEnding(State, EndingTiming.Final));
@@ -356,14 +371,43 @@ namespace DepressionDefense
             }
 
             State.Day++;
-            var wake = _resolver.DetermineWake(State);
+            var wake = _resolver.DetermineWake(State, dream != null && dream.Success);
             StartMorning(wake);
             Log(GameText.Get("game.morning", ("date", Config.FormatDate(State.Day)), ("daysLeft", Config.totalDays - State.Day)));
+            if (dreamLog != null) Log(dreamLog);
             LogWake(wake);
             if (UnityEngine.Random.value < Config.parentMessageChance)
                 Notify(PhoneApps.Message, PhoneApps.MessageColor, GameText.Get("phone.mom.name"), GameText.Get("phone.mom.random"));
             RunMorningEvents();
             OnStateChanged?.Invoke();
+        }
+
+        // ───────── 꿈 미니게임 ─────────
+
+        DreamRequest BuildDreamRequest(IEnumerable<string> actionIds)
+        {
+            var praises = new List<string>();
+            foreach (var id in actionIds)
+            {
+                var action = Database.Actions.Find(a => a.id == id);
+                if (action == null || action.praises == null || action.praises.Length == 0) continue;
+                string praise = action.praises[UnityEngine.Random.Range(0, action.praises.Length)];
+                if (!praises.Contains(praise)) praises.Add(praise);
+            }
+            return new DreamRequest(Config, Database.Dream, State.Stats, praises);
+        }
+
+        /// <summary>꿈의 결과를 우울도에 반영하고 아침에 남길 로그를 돌려준다. 꿈을 꾸지 않았으면 null.</summary>
+        string ApplyDream(DreamResult dream)
+        {
+            if (dream == null) return null;
+            var before = State.Stats.Clone();
+            int amount = dream.Success ? Config.dreamSuccessDepression : Config.dreamFailDepression;
+            if (amount > 0) _resolver.AddDepression(State, amount);
+            else State.Stats.Add(StatType.Depression, amount);
+            OnStateChanged?.Invoke();
+            return Paint(GameText.Get("dream.morningLog", ("text", Database.Dream.RandomLog(dream.Success)), ("diff", State.Stats.DiffFrom(before))),
+                dream.Success ? GoodColor : BadColor);
         }
 
         // ───────── 이벤트 ─────────
@@ -835,6 +879,30 @@ namespace DepressionDefense
             }
             _debugCallPending = true;
             Log($"<color=#8FA8FF>[디버그] {(Phase == GamePhase.Executing ? "다음 시간에" : "하루를 시작하면 바로")} 전화가 온다.</color>");
+        }
+
+        /// <summary>테스트용: 지금 스탯으로 바로 꿈을 꾼다 (계획 중에만, 우울도 기준은 무시). 칭찬 카드는 시간표에 놓은 행동으로 만든다.</summary>
+        public void DebugStartDream()
+        {
+            if (State == null || Phase != GamePhase.Planning) return;
+            StartCoroutine(DebugDream());
+        }
+
+        IEnumerator DebugDream()
+        {
+            Phase = GamePhase.Executing; // 꿈꾸는 동안 시간표를 건드리지 못하게
+            Log("<color=#8FA8FF>[디버그] 꿈을 꾸게 한다.</color>");
+            OnStateChanged?.Invoke();
+            var ids = new List<string>();
+            foreach (var item in State.Schedule)
+                if (!item.IsEvent) ids.Add(item.Id);
+            DreamResult dream = null;
+            yield return DreamRunner.Run(BuildDreamRequest(ids), r => dream = r);
+            Phase = GamePhase.Planning;
+            string log = ApplyDream(dream);
+            if (log != null) Log(log);
+            OnStateChanged?.Invoke();
+            CheckImmediateEnding();
         }
 
         /// <summary>테스트용: JSON(행동, 이벤트, 엔딩, 문구, 전화)을 다시 읽어 바로 반영한다.</summary>

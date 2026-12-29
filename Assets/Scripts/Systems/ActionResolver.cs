@@ -246,7 +246,8 @@ namespace DepressionDefense
         ///  - 늦잠: 몸살(체력 낮음), 불면(우울 높음). 겹치면 누적, 최대 latestWakeHour 까지.
         ///  - 상쾌한 아침: 늦잠 조건이 없고, 전날 운동/일기를 했고, 우울도가 낮으면 일찍 일어난다.
         /// </summary>
-        public WakeResult DetermineWake(GameState state)
+        /// <param name="noInsomnia">꿈 미니게임에 성공한 밤: 우울도가 높아도 불면 늦잠이 생기지 않는다.</param>
+        public WakeResult DetermineWake(GameState state, bool noInsomnia = false)
         {
             var result = new WakeResult();
             var stats = state.Stats;
@@ -259,7 +260,11 @@ namespace DepressionDefense
             }
 
             int dep = stats[StatType.Depression];
-            if (_cfg.severeInsomniaEnabled && dep >= _cfg.severeInsomniaDepressionThreshold)
+            if (noInsomnia)
+            {
+                // 응원을 받으며 푹 잤다
+            }
+            else if (_cfg.severeInsomniaEnabled && dep >= _cfg.severeInsomniaDepressionThreshold)
             {
                 result.LateHours += _cfg.severeInsomniaLateHours;
                 result.Reasons.Add(GameText.Get("wake.severeInsomniaReason"));

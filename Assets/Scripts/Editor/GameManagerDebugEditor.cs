@@ -87,6 +87,14 @@ namespace DepressionDefense.EditorTools
                     if (GUILayout.Button(gm.IsRinging ? "울리는 중..." : "전화 오게 하기")) gm.DebugQueueCall();
                 }
 
+                // 꿈 미니게임. 우울도 기준과 상관없이 지금 스탯으로 바로 시작한다.
+                using (new EditorGUI.DisabledScope(gm.Phase != GamePhase.Planning))
+                using (new EditorGUILayout.HorizontalScope())
+                {
+                    EditorGUILayout.PrefixLabel(new GUIContent("꿈 미니게임", "계획 중에 누르면 지금 스탯으로 바로 꿈을 꾼다. 보호막은 체력, 난이도는 우울도, 탄환은 의욕·자존감·유대감, 칭찬 카드는 시간표에 놓은 행동을 따른다. 결과도 바로 적용된다."));
+                    if (GUILayout.Button(DreamRunner.IsRunning ? "꿈꾸는 중..." : "꿈 꾸게 하기")) gm.DebugStartDream();
+                }
+
                 var todayEvents = new System.Text.StringBuilder();
                 foreach (var item in state.Schedule)
                     if (item.IsEvent) todayEvents.Append($"{item.DisplayName} {GameConfig.FormatHour(item.StartHour)}~{GameConfig.FormatHour(item.EndHour)}  ");

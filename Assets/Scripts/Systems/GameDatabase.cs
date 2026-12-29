@@ -8,6 +8,7 @@ namespace DepressionDefense
     /// 게임 데이터 로더.
     ///  - 행동, 이벤트, 엔딩: Resources/DepressionDefense/Data/ 의 JSON 을 읽어 ScriptableObject 로 만든다 (ContentLoader).
     ///  - 일정 도중 걸려 오는 전화: calls.json.
+    ///  - 꿈 미니게임의 말: dream.json.
     ///  - 문구: texts.json (GameText).
     ///  - 밸런스 수치(GameConfig): Resources/DepressionDefense/GameConfig 에셋, 없으면 코드 기본값.
     /// </summary>
@@ -24,6 +25,9 @@ namespace DepressionDefense
         public List<GameEventData> Events { get; private set; }
         /// <summary>일정 도중 걸려 오는 전화 (calls.json).</summary>
         public ContentLoader.CallBook Calls { get; private set; }
+
+        /// <summary>꿈 미니게임의 말 (dream.json).</summary>
+        public DreamBook Dream { get; private set; }
 
         /// <summary>전화할 사람을 weight 비율로 무작위로 고른다. 없으면 null.</summary>
         public PhoneCallerData PickCaller()
@@ -57,6 +61,7 @@ namespace DepressionDefense
             db.Endings = ContentLoader.LoadEndings().OrderByDescending(e => e.priority).ToList();
             db.Events = ContentLoader.LoadEvents();
             db.Calls = ContentLoader.LoadCalls();
+            db.Dream = ContentLoader.LoadDream();
             return db;
         }
 
@@ -85,6 +90,7 @@ namespace DepressionDefense
 
             Endings = ContentLoader.LoadEndings(Endings).OrderByDescending(e => e.priority).ToList();
             Calls = ContentLoader.LoadCalls(Calls.Callers);
+            Dream = ContentLoader.LoadDream();
             Debug.Log($"[DepressionDefense] JSON 다시 불러오기 완료 (행동 {loaded.Count}, 이벤트 {Events.Count}, 엔딩 {Endings.Count}, 전화 상대 {Calls.Callers.Count})");
         }
 

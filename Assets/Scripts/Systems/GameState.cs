@@ -81,6 +81,9 @@ namespace DepressionDefense
         /// <summary>오늘 밤 수면 체력 회복 배율 (감기 몸살이면 0.5). 밤 처리 후 1로 돌아간다.</summary>
         public float SleepRecoveryMultiplier { get; set; } = 1f;
 
+        /// <summary>오늘 끝까지 한 행동의 id (한 순서대로). 꿈 미니게임의 칭찬 카드에 쓰고, 새 아침에 비운다.</summary>
+        public List<string> ActionsToday { get; } = new List<string>();
+
         readonly Dictionary<string, int> _actionCounts = new Dictionary<string, int>();
         public IReadOnlyDictionary<string, int> ActionCounts => _actionCounts;
 
@@ -148,6 +151,7 @@ namespace DepressionDefense
         public void IncrementActionCount(string id)
         {
             _actionCounts[id] = GetActionCount(id) + 1;
+            ActionsToday.Add(id);
         }
 
         // ───────── 시간표 ─────────

@@ -11,6 +11,23 @@
     "locked": "{action}은(는) {condition}이어야 할 수 있다.",
     "noSpace": "{action}이(가) 들어갈 {duration}의 빈 시간이 없다."
   },
+  "dream": {
+    "morningLog": "{text} ({diff})",
+    "introTitle": "꿈속으로",
+    "introBody": "불안한 말이 주인공에게 내려오고 있어요.\n아래 카드의 말을 입력하고 <b>Enter</b>를 눌러 응원을 보내 주세요.",
+    "traitLabel": "오늘의 마음 · {traits}",
+    "traitBig": "의욕: 커다란 응원",
+    "traitSplit": "자존감: 세 갈래 응원",
+    "traitBurst": "유대감: 퍼져 나가는 응원",
+    "shield": "보호막",
+    "placeholder": "응원의 말을 입력하고 Enter",
+    "hintEnglish": "한/영 키를 눌러 한글로 바꿔 주세요",
+    "hintNoMatch": "카드에 있는 말을 그대로 입력해 주세요",
+    "tagPraise": "오늘 한 일",
+    "tagFriend": "친구의 말",
+    "successTitle": "마음을 지켜 냈다",
+    "failTitle": "잠에서 깼다"
+  },
   "action": {
     "done": "[{action}] {text}  ({diff})",
     "abandoned": "[{action}] 끝까지 하지 못했다. (효과 없음)",
