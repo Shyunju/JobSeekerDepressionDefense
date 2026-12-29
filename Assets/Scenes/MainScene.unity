@@ -731,8 +731,8 @@ MonoBehaviour:
   day: 22
   button: {fileID: 29627878}
   background: {fileID: 29627879}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1745173150}
+  eventLabel: {fileID: 1927106352}
   todayMark: {fileID: 1129402265}
   selectedMark: {fileID: 435723736}
   autoColor: 1
@@ -1475,8 +1475,8 @@ MonoBehaviour:
   day: 23
   button: {fileID: 54212868}
   background: {fileID: 54212869}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 77508924}
+  eventLabel: {fileID: 402991507}
   todayMark: {fileID: 2123143636}
   selectedMark: {fileID: 843265940}
   autoColor: 1
@@ -1972,8 +1972,8 @@ MonoBehaviour:
   day: 14
   button: {fileID: 75792569}
   background: {fileID: 75792570}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 622526227}
+  eventLabel: {fileID: 1284842370}
   todayMark: {fileID: 930906339}
   selectedMark: {fileID: 1643106599}
   autoColor: 1
@@ -2149,7 +2149,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ActionCategorySectionView
   category: 2
   headerBackground: {fileID: 584369441}
-  headerLabel: {fileID: 0}
+  headerLabel: {fileID: 361808018}
   buttonContainer: {fileID: 1122377444}
   autoColor: 1
 --- !u!224 &84113481
@@ -2269,7 +2269,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ActionCategorySectionView
   category: 0
   headerBackground: {fileID: 169999529}
-  headerLabel: {fileID: 0}
+  headerLabel: {fileID: 561806010}
   buttonContainer: {fileID: 1838373866}
   autoColor: 1
 --- !u!224 &97065359
@@ -2733,8 +2733,8 @@ MonoBehaviour:
   day: 8
   button: {fileID: 121447781}
   background: {fileID: 121447782}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 737799040}
+  eventLabel: {fileID: 255731303}
   todayMark: {fileID: 2038131693}
   selectedMark: {fileID: 2035157271}
   autoColor: 1
@@ -2772,7 +2772,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 1f21c5ddb5a566c43b5b3906b0e9b1de, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.CalendarView
-  titleText: {fileID: 0}
+  titleText: {fileID: 1338120442}
   cells:
   - {fileID: 1388639604}
   - {fileID: 549466661}
@@ -2805,7 +2805,7 @@ MonoBehaviour:
   - {fileID: 827277537}
   - {fileID: 1133651226}
   - {fileID: 1723707288}
-  detailText: {fileID: 0}
+  detailText: {fileID: 1593773865}
   closeButton: {fileID: 1948632497}
 --- !u!224 &123876326
 RectTransform:
@@ -4174,8 +4174,8 @@ MonoBehaviour:
   day: 11
   button: {fileID: 184293378}
   background: {fileID: 184293379}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 3396110}
+  eventLabel: {fileID: 1602435819}
   todayMark: {fileID: 1607874648}
   selectedMark: {fileID: 1290684280}
   autoColor: 1
@@ -4574,8 +4574,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 16
   background: {fileID: 213846233}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 1139222976}
+  note: {fileID: 60544700}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -5490,8 +5490,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 22
   background: {fileID: 253165852}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 177872588}
+  note: {fileID: 1455708275}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -5840,7 +5840,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ActionCategorySectionView
   category: 1
   headerBackground: {fileID: 1743452932}
-  headerLabel: {fileID: 0}
+  headerLabel: {fileID: 1092159922}
   buttonContainer: {fileID: 1605598115}
   autoColor: 1
 --- !u!224 &273046619
@@ -6655,8 +6655,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 8
   background: {fileID: 325956725}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 826526037}
+  note: {fileID: 1146787745}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -7630,7 +7630,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 3
-  label: {fileID: 0}
+  label: {fileID: 1127630351}
   valueText: {fileID: 0}
   fill: {fileID: 284598050}
   showStatName: 1
@@ -7854,8 +7854,8 @@ MonoBehaviour:
   day: 21
   button: {fileID: 351400723}
   background: {fileID: 351400724}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 154180780}
+  eventLabel: {fileID: 1087651504}
   todayMark: {fileID: 1425786379}
   selectedMark: {fileID: 1966182981}
   autoColor: 1
@@ -8464,8 +8464,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 12
   background: {fileID: 382325363}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 1096969093}
+  note: {fileID: 354221001}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -8812,7 +8812,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 5
-  label: {fileID: 0}
+  label: {fileID: 57940281}
   valueText: {fileID: 0}
   fill: {fileID: 1889031405}
   showStatName: 1
@@ -9693,8 +9693,8 @@ MonoBehaviour:
   day: 7
   button: {fileID: 430515855}
   background: {fileID: 430515856}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1098753894}
+  eventLabel: {fileID: 1677434103}
   todayMark: {fileID: 1223825643}
   selectedMark: {fileID: 646589099}
   autoColor: 1
@@ -10044,7 +10044,7 @@ MonoBehaviour:
   category: 2
   button: {fileID: 448476282}
   background: {fileID: 448476281}
-  label: {fileID: 0}
+  label: {fileID: 1778946731}
   selectedMark: {fileID: 2073169382}
   autoColor: 1
   allTabColor: {r: 0.45, g: 0.46, b: 0.52, a: 1}
@@ -10476,7 +10476,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 6
-  label: {fileID: 0}
+  label: {fileID: 140932842}
   valueText: {fileID: 0}
   fill: {fileID: 924554038}
   showStatName: 1
@@ -10538,8 +10538,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 4
-  label: {fileID: 0}
-  valueText: {fileID: 0}
+  label: {fileID: 1286630921}
+  valueText: {fileID: 1838389989}
   fill: {fileID: 0}
   showStatName: 1
   displayNameOverride: "\uD1B5\uC7A5 \uC794\uACE0"
@@ -11451,8 +11451,8 @@ MonoBehaviour:
   day: 17
   button: {fileID: 527773317}
   background: {fileID: 527773318}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1532790734}
+  eventLabel: {fileID: 633569847}
   todayMark: {fileID: 902122}
   selectedMark: {fileID: 639562345}
   autoColor: 1
@@ -12025,8 +12025,8 @@ MonoBehaviour:
   day: 26
   button: {fileID: 544842229}
   background: {fileID: 544842230}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 886370315}
+  eventLabel: {fileID: 1198024855}
   todayMark: {fileID: 1587617738}
   selectedMark: {fileID: 617707786}
   autoColor: 1
@@ -12438,8 +12438,8 @@ MonoBehaviour:
   day: 2
   button: {fileID: 549466658}
   background: {fileID: 549466659}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1461882578}
+  eventLabel: {fileID: 1783528034}
   todayMark: {fileID: 1679253761}
   selectedMark: {fileID: 960836572}
   autoColor: 1
@@ -12500,8 +12500,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 23
   background: {fileID: 557820665}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 1622980248}
+  note: {fileID: 1110689333}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -13657,7 +13657,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 10
-  label: {fileID: 0}
+  label: {fileID: 1330580387}
   valueText: {fileID: 0}
   fill: {fileID: 349438489}
   showStatName: 1
@@ -15287,8 +15287,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 20
   background: {fileID: 666453632}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 37044412}
+  note: {fileID: 1255055408}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -15470,8 +15470,8 @@ MonoBehaviour:
   day: 20
   button: {fileID: 670591512}
   background: {fileID: 670591513}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 325627471}
+  eventLabel: {fileID: 422181119}
   todayMark: {fileID: 1790092761}
   selectedMark: {fileID: 1900063461}
   autoColor: 1
@@ -15618,8 +15618,8 @@ MonoBehaviour:
   day: 12
   button: {fileID: 681015175}
   background: {fileID: 681015176}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 419292111}
+  eventLabel: {fileID: 238376861}
   todayMark: {fileID: 600802321}
   selectedMark: {fileID: 205156356}
   autoColor: 1
@@ -15921,8 +15921,8 @@ MonoBehaviour:
   day: 18
   button: {fileID: 722576536}
   background: {fileID: 722576537}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 598060844}
+  eventLabel: {fileID: 2114416294}
   todayMark: {fileID: 2040592433}
   selectedMark: {fileID: 1848030606}
   autoColor: 1
@@ -16368,8 +16368,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 18
   background: {fileID: 739069646}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 570683358}
+  note: {fileID: 332694672}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -16988,8 +16988,8 @@ MonoBehaviour:
   day: 9
   button: {fileID: 758493199}
   background: {fileID: 758493200}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1476307702}
+  eventLabel: {fileID: 389321060}
   todayMark: {fileID: 1289553863}
   selectedMark: {fileID: 515480875}
   autoColor: 1
@@ -17969,8 +17969,8 @@ MonoBehaviour:
   day: 29
   button: {fileID: 827277534}
   background: {fileID: 827277535}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 477951369}
+  eventLabel: {fileID: 212328514}
   todayMark: {fileID: 1345510183}
   selectedMark: {fileID: 39511737}
   autoColor: 1
@@ -18466,8 +18466,8 @@ MonoBehaviour:
   day: 10
   button: {fileID: 865871172}
   background: {fileID: 865871173}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 2050737907}
+  eventLabel: {fileID: 348207323}
   todayMark: {fileID: 1154521943}
   selectedMark: {fileID: 772192213}
   autoColor: 1
@@ -18878,8 +18878,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 9
   background: {fileID: 879469779}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 976427008}
+  note: {fileID: 737919729}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -19335,8 +19335,8 @@ MonoBehaviour:
   day: 5
   button: {fileID: 896641834}
   background: {fileID: 896641835}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1402567224}
+  eventLabel: {fileID: 2039303316}
   todayMark: {fileID: 1199229065}
   selectedMark: {fileID: 646683301}
   autoColor: 1
@@ -20818,7 +20818,7 @@ MonoBehaviour:
   - {fileID: 557820664}
   blockTemplate: {fileID: 1511221801}
   dropPreview: {fileID: 526540381}
-  dropPreviewLabel: {fileID: 0}
+  dropPreviewLabel: {fileID: 2066446742}
   nowLine: {fileID: 1767192364}
   firstHour: 8
   rowHeight: 56
@@ -21572,7 +21572,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 2
-  label: {fileID: 0}
+  label: {fileID: 1164878378}
   valueText: {fileID: 0}
   fill: {fileID: 820404673}
   showStatName: 1
@@ -22592,8 +22592,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 13
   background: {fileID: 1102443474}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 1964264724}
+  note: {fileID: 371736675}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -23190,8 +23190,8 @@ MonoBehaviour:
   day: 30
   button: {fileID: 1133651223}
   background: {fileID: 1133651224}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1170294642}
+  eventLabel: {fileID: 657139499}
   todayMark: {fileID: 917819360}
   selectedMark: {fileID: 1040068498}
   autoColor: 1
@@ -23641,9 +23641,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.EndingPanelView
   background: {fileID: 1151017934}
-  title: {fileID: 0}
-  body: {fileID: 0}
-  summary: {fileID: 0}
+  title: {fileID: 51453543}
+  body: {fileID: 524985157}
+  summary: {fileID: 850880589}
   restartButton: {fileID: 1165500940}
   autoColor: 1
 --- !u!224 &1151017933
@@ -24334,8 +24334,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 17
   background: {fileID: 1168548820}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 2020011580}
+  note: {fileID: 1336013736}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -25489,7 +25489,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 7
-  label: {fileID: 0}
+  label: {fileID: 1610985987}
   valueText: {fileID: 0}
   fill: {fileID: 1891746299}
   showStatName: 1
@@ -26199,8 +26199,8 @@ MonoBehaviour:
   day: 19
   button: {fileID: 1267434314}
   background: {fileID: 1267434315}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 248999370}
+  eventLabel: {fileID: 1899266648}
   todayMark: {fileID: 2058676603}
   selectedMark: {fileID: 519603425}
   autoColor: 1
@@ -26347,8 +26347,8 @@ MonoBehaviour:
   day: 13
   button: {fileID: 1267505864}
   background: {fileID: 1267505865}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 624695306}
+  eventLabel: {fileID: 1989473715}
   todayMark: {fileID: 977634159}
   selectedMark: {fileID: 442772904}
   autoColor: 1
@@ -26494,7 +26494,7 @@ MonoBehaviour:
   category: 1
   button: {fileID: 1276067200}
   background: {fileID: 1276067201}
-  label: {fileID: 0}
+  label: {fileID: 99643372}
   selectedMark: {fileID: 343942694}
   autoColor: 1
   allTabColor: {r: 0.45, g: 0.46, b: 0.52, a: 1}
@@ -27199,8 +27199,8 @@ MonoBehaviour:
   day: 16
   button: {fileID: 1303404816}
   background: {fileID: 1303404817}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1314131232}
+  eventLabel: {fileID: 547919988}
   todayMark: {fileID: 529019653}
   selectedMark: {fileID: 691996481}
   autoColor: 1
@@ -27744,18 +27744,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4ad5d1ce5a4a44bea9e28c29fad7be9b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.PhoneView
-  clockText: {fileID: 0}
-  dateText: {fileID: 0}
-  statusIconsText: {fileID: 0}
+  clockText: {fileID: 128316100}
+  dateText: {fileID: 1545109859}
+  statusIconsText: {fileID: 1566651985}
   notificationCard: {fileID: 1610647112}
   appIcon: {fileID: 1696016244}
-  appNameText: {fileID: 0}
-  timeText: {fileID: 0}
-  titleText: {fileID: 0}
-  bodyText: {fileID: 0}
+  appNameText: {fileID: 376584177}
+  titleText: {fileID: 2117040045}
+  bodyText: {fileID: 1446290520}
   emptyState: {fileID: 2128144372}
   incomingCallPanel: {fileID: 1529421791}
-  incomingCallerText: {fileID: 0}
+  incomingCallerText: {fileID: 1391895771}
   animateNewNotification: 1
   popDuration: 0.25
   vibrateTarget: {fileID: 0}
@@ -28850,8 +28849,8 @@ MonoBehaviour:
   day: 1
   button: {fileID: 1388639601}
   background: {fileID: 1388639602}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1016587806}
+  eventLabel: {fileID: 1675070476}
   todayMark: {fileID: 752679303}
   selectedMark: {fileID: 221028110}
   autoColor: 1
@@ -29408,7 +29407,7 @@ MonoBehaviour:
   category: 0
   button: {fileID: 1405583448}
   background: {fileID: 1405583449}
-  label: {fileID: 0}
+  label: {fileID: 1431190076}
   selectedMark: {fileID: 1089111317}
   autoColor: 1
   allTabColor: {r: 0.45, g: 0.46, b: 0.52, a: 1}
@@ -29684,8 +29683,8 @@ MonoBehaviour:
   day: 15
   button: {fileID: 1410357947}
   background: {fileID: 1410357948}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 2100078143}
+  eventLabel: {fileID: 593672525}
   todayMark: {fileID: 746107856}
   selectedMark: {fileID: 1645088576}
   autoColor: 1
@@ -30318,8 +30317,8 @@ MonoBehaviour:
   day: 27
   button: {fileID: 1442181093}
   background: {fileID: 1442181094}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 2099110480}
+  eventLabel: {fileID: 1014891838}
   todayMark: {fileID: 1622310838}
   selectedMark: {fileID: 426671649}
   autoColor: 1
@@ -30876,7 +30875,7 @@ MonoBehaviour:
   category: 0
   button: {fileID: 1459301359}
   background: {fileID: 1459301360}
-  label: {fileID: 0}
+  label: {fileID: 1925206139}
   selectedMark: {fileID: 1721152413}
   autoColor: 1
   allTabColor: {r: 0.45, g: 0.46, b: 0.52, a: 1}
@@ -31548,8 +31547,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 11
   background: {fileID: 1490039394}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 180121326}
+  note: {fileID: 2022465777}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -31722,7 +31721,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleBlockView
   button: {fileID: 1511221802}
   background: {fileID: 1511221803}
-  label: {fileID: 0}
+  label: {fileID: 562066858}
   removeButton: {fileID: 215644426}
   executingMark: {fileID: 748513000}
   autoColor: 1
@@ -31948,8 +31947,8 @@ MonoBehaviour:
   day: 4
   button: {fileID: 1514442391}
   background: {fileID: 1514442392}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1007584457}
+  eventLabel: {fileID: 757149548}
   todayMark: {fileID: 1185578835}
   selectedMark: {fileID: 2126165061}
   autoColor: 1
@@ -32223,8 +32222,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 15
   background: {fileID: 1540676305}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 562347407}
+  note: {fileID: 2096597695}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -32718,7 +32717,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 0
-  label: {fileID: 0}
+  label: {fileID: 1690883052}
   valueText: {fileID: 0}
   fill: {fileID: 727816579}
   showStatName: 1
@@ -33737,8 +33736,8 @@ MonoBehaviour:
   day: 3
   button: {fileID: 1619505440}
   background: {fileID: 1619505441}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 132228184}
+  eventLabel: {fileID: 312742328}
   todayMark: {fileID: 743579761}
   selectedMark: {fileID: 1385964360}
   autoColor: 1
@@ -34097,8 +34096,8 @@ MonoBehaviour:
   day: 6
   button: {fileID: 1627394587}
   background: {fileID: 1627394588}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1831778162}
+  eventLabel: {fileID: 893633649}
   todayMark: {fileID: 436606738}
   selectedMark: {fileID: 1246484369}
   autoColor: 1
@@ -35129,8 +35128,8 @@ MonoBehaviour:
   day: 25
   button: {fileID: 1705973681}
   background: {fileID: 1705973682}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 1698119621}
+  eventLabel: {fileID: 868100407}
   todayMark: {fileID: 1249973060}
   selectedMark: {fileID: 664425950}
   autoColor: 1
@@ -35470,8 +35469,8 @@ MonoBehaviour:
   day: 31
   button: {fileID: 1723707285}
   background: {fileID: 1723707286}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 927912756}
+  eventLabel: {fileID: 1830589290}
   todayMark: {fileID: 292449472}
   selectedMark: {fileID: 1874040480}
   autoColor: 1
@@ -35763,7 +35762,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 8
-  label: {fileID: 0}
+  label: {fileID: 1141945315}
   valueText: {fileID: 0}
   fill: {fileID: 389151261}
   showStatName: 1
@@ -36849,8 +36848,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 14
   background: {fileID: 1800922452}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 1866163676}
+  note: {fileID: 794394846}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -37496,7 +37495,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a388fff2e1aba465abb0b642b8f461fe, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.GameUI
-  dayText: {fileID: 0}
+  dayText: {fileID: 1210357973}
   actionButtonContainer: {fileID: 1467801767}
   actionScrollRect: {fileID: 565578486}
   categorySections:
@@ -38610,7 +38609,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 9
-  label: {fileID: 0}
+  label: {fileID: 1248392521}
   valueText: {fileID: 0}
   fill: {fileID: 627608446}
   showStatName: 1
@@ -38673,8 +38672,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 10
   background: {fileID: 1918915639}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 457351820}
+  note: {fileID: 5386603}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -39299,7 +39298,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.StatView
   stat: 1
-  label: {fileID: 0}
+  label: {fileID: 1957070754}
   valueText: {fileID: 0}
   fill: {fileID: 1038923143}
   showStatName: 1
@@ -41278,8 +41277,8 @@ MonoBehaviour:
   day: 28
   button: {fileID: 2048942251}
   background: {fileID: 2048942252}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 214518329}
+  eventLabel: {fileID: 1256475569}
   todayMark: {fileID: 1509104187}
   selectedMark: {fileID: 317843577}
   autoColor: 1
@@ -42629,8 +42628,8 @@ MonoBehaviour:
   day: 24
   button: {fileID: 2111187621}
   background: {fileID: 2111187622}
-  dayLabel: {fileID: 0}
-  eventLabel: {fileID: 0}
+  dayLabel: {fileID: 2070137536}
+  eventLabel: {fileID: 960165360}
   todayMark: {fileID: 245515435}
   selectedMark: {fileID: 321730751}
   autoColor: 1
@@ -42691,8 +42690,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 21
   background: {fileID: 2112256323}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 659578688}
+  note: {fileID: 1394827803}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
@@ -43062,8 +43061,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.ScheduleHourRowView
   hour: 19
   background: {fileID: 2117320604}
-  hourLabel: {fileID: 0}
-  note: {fileID: 0}
+  hourLabel: {fileID: 1445664104}
+  note: {fileID: 1775962039}
   autoColor: 1
   freeColor: {r: 0.24, g: 0.25, b: 0.3, a: 1}
   blockedColor: {r: 0.13, g: 0.13, b: 0.16, a: 1}
