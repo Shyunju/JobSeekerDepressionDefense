@@ -87,7 +87,7 @@
 - 이벤트 알림 창: `EventPopup`(평소 비활성, `EventPopupView`). 화면 가운데에서 150px 위에 있는 창(가로 24%, 세로 31.2%)이다. 본문 글자는 25이고, 내용이 길면 자동으로 작아진다(최소 12). 문구 속 `<size=N>`은 20을 기준으로 한 비율로 바뀌어 본문 크기를 따라간다. 하루 시작 확인 창도 이 창을 쓴다. 선택 버튼 `Box > Choices > AcceptButton, DeclineButton`(거절할 수 있는 이벤트, 전화에서만 켜짐). 달력: `CalendarPanel`(평소 비활성, `CalendarView`, 날짜 칸은 `CalendarDayCellView`).
 - 이벤트 데이터: `events.json` → 실행 시 `GameEventData`(ScriptableObject)로 변환.
 - 엔딩: `EndingPanel`(평소 비활성).
-- 한글 폰트: 편집 화면에서는 Unity 기본 폰트로 표시된다. 실행 시에는 GameUI의 `Korean Font`(비어 있으면 맑은 고딕)로 바뀐다.
+- 한글 폰트: 편집 화면과 실행 화면 모두 Noto Sans KR로 표시된다. GameUI의 `Korean Font`에 다른 TMP 폰트 에셋을 넣으면 실행 시 그 폰트를 쓴다.
 
 ## 구조
 ```
@@ -105,8 +105,9 @@ Assets/Scripts
 
 ## 글자 (TextMeshPro)
 - UI 글자는 모두 TextMeshPro(`TextMeshProUGUI`)다. 코드의 글자 필드는 `TMP_Text` 타입이다.
-- 한글 폰트: `Assets/Resources/DepressionDefense/Fonts/KoreanFont SDF` (OS의 맑은 고딕을 참조하는 동적 폰트 에셋). 한글 폰트에 없는 기호는 `SymbolFallback SDF`(Segoe UI Symbol)로 채운다. 폰트 파일은 프로젝트에 넣지 않으므로, 맑은 고딕이 있는 PC(윈도우)에서 실행된다.
+- 한글 폰트: `Assets/Resources/DepressionDefense/Fonts/KoreanFont SDF` (Noto Sans KR의 글자를 미리 구워 둔 정적 폰트 에셋). OS 폰트에 기대지 않아 어느 PC에서나 같은 글씨로 나오고, Play 해도 파일이 바뀌지 않는다. Noto Sans KR에 없는 기호(▮)는 `SymbolFallback SDF`(Noto Sans Symbols 2)로 채운다. 원본 폰트와 라이선스(SIL OFL)는 `Assets/Fonts`에 있다.
+  - 들어 있는 글자: 자주 쓰는 한글 2350자(KS X 1001), 영문·숫자·기호, JSON과 UI에 쓰인 글자. 문구를 고쳤는데 글자가 네모로 나오면 메뉴 `한글 폰트 다시 굽기`를 한 번 실행한다.
 - 처음 열 때(씬 UI 자동 업데이트) 자동으로 준비된다: TMP Essential Resources 가져오기 → 한글 폰트 에셋 만들기(TMP 기본 폰트도 이것으로) → 씬과 행동 버튼 프리팹의 예전 `Text`를 TMP로 바꾸고 참조를 다시 연결. 메뉴 `TextMeshPro 변환 (Text → TMP)`로도 실행할 수 있다.
-- 정식 폰트로 바꾸려면 한글 TTF로 TMP 폰트 에셋을 만들어 GameUI의 `Korean Font`에 넣거나 위 경로의 에셋을 바꾼다.
+- 다른 폰트로 바꾸려면 한글 TTF/OTF로 TMP 폰트 에셋을 만들어 GameUI의 `Korean Font`에 넣거나, `KoreanFontBaker`의 원본 폰트 경로를 바꾸고 다시 굽는다.
 
 기획 내용은 `Docs/기획서.md`를 참고한다.

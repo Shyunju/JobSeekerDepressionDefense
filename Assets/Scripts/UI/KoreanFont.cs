@@ -6,10 +6,10 @@ namespace DepressionDefense
 {
     /// <summary>
     /// TextMeshPro 한글 폰트.
-    ///  - 에디터: Resources/DepressionDefense/Fonts/KoreanFont SDF 에셋 (Tools 메뉴 / 씬 자동 업데이트가 만든다).
-    ///    OS 의 맑은 고딕을 참조하는 동적(Dynamic OS) 폰트 에셋이라 폰트 파일을 프로젝트에 넣지 않는다.
+    ///  - Resources/DepressionDefense/Fonts/KoreanFont SDF 에셋. Noto Sans KR 의 글자를 미리 구워 둔 정적(Static) 폰트라
+    ///    어느 OS 에서나 같은 글씨로 나오고, Play 해도 파일이 바뀌지 않는다 (메뉴 '한글 폰트 다시 굽기').
     ///  - 에셋이 없으면 실행 중에 OS 폰트로 임시 폰트 에셋을 만든다 (씬에는 저장되지 않음).
-    /// 정식 폰트를 쓰려면 TTF 로 TMP 폰트 에셋을 만들어 같은 경로에 두거나 GameUI 의 Korean Font 에 넣는다.
+    /// 다른 폰트를 쓰려면 TMP 폰트 에셋을 만들어 GameUI 의 Korean Font 에 넣는다.
     /// </summary>
     public static class KoreanFont
     {

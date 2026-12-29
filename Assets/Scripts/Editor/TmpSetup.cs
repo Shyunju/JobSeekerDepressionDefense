@@ -13,7 +13,7 @@ namespace DepressionDefense.EditorTools
     /// TextMeshPro 준비와 예전 Text → TextMeshPro 변환.
     ///  1) TMP Essential Resources 가 없으면 가져온다 (TMP 셰이더, 설정).
     ///  2) 한글 폰트 에셋 Resources/DepressionDefense/Fonts/KoreanFont SDF 를 만든다
-    ///     (OS 의 맑은 고딕을 참조하는 동적 폰트. 기호용 SymbolFallback SDF 를 대체 폰트로 붙인다).
+    ///     (KoreanFontBaker 가 Noto Sans KR 로 굽는 정적 폰트. 기호용 SymbolFallback SDF 를 대체 폰트로 붙인다).
     ///  3) 씬과 행동 버튼 프리팹의 UnityEngine.UI.Text 를 TextMeshProUGUI 로 바꾸고,
     ///     그 Text 를 가리키던 모든 참조(GameUI, 각 View, Button 등)를 새 TMP 글자로 다시 연결한다.
     /// 씬 UI 자동 업데이트가 씬을 열 때 자동으로 실행한다. 메뉴로도 실행할 수 있다.
@@ -22,8 +22,8 @@ namespace DepressionDefense.EditorTools
     {
         const string MenuPath = "Tools/취준생 우울증 디펜스/TextMeshPro 변환 (Text → TMP)";
         const string FontFolder = "Assets/Resources/DepressionDefense/Fonts";
-        static string FontPath => $"{FontFolder}/KoreanFont SDF.asset";
-        static string SymbolFontPath => $"{FontFolder}/SymbolFallback SDF.asset";
+        internal static string FontPath => $"{FontFolder}/KoreanFont SDF.asset";
+        internal static string SymbolFontPath => $"{FontFolder}/SymbolFallback SDF.asset";
 
         static bool _importing;
 
@@ -92,22 +92,8 @@ namespace DepressionDefense.EditorTools
             var font = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
             if (font != null) return font;
 
-            Directory.CreateDirectory(FontFolder);
-            font = CreateAndSave(KoreanFont.KoreanFamilies, FontPath, "KoreanFont SDF", out string family);
-            if (font == null)
-            {
-                Debug.LogError("[DepressionDefense] OS 에서 한글 폰트(맑은 고딕 등)를 찾지 못해 TMP 폰트 에셋을 만들지 못했어요. " +
-                               "한글 TTF 로 TMP 폰트 에셋을 만들어 " + FontPath + " 에 두거나 GameUI 의 Korean Font 에 넣어 주세요.");
-                return null;
-            }
-
-            var symbol = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(SymbolFontPath);
-            if (symbol == null) symbol = CreateAndSave(KoreanFont.SymbolFamilies, SymbolFontPath, "SymbolFallback SDF", out _);
-            if (symbol != null)
-            {
-                font.fallbackFontAssetTable = new List<TMP_FontAsset> { symbol };
-                EditorUtility.SetDirty(font);
-            }
+            font = KoreanFontBaker.Bake();
+            if (font == null) return null;
 
             // TMP 설정의 기본 폰트를 한글 폰트로
             var settingsGuid = AssetDatabase.FindAssets("t:TMP_Settings").FirstOrDefault();
@@ -128,32 +114,7 @@ namespace DepressionDefense.EditorTools
 
             AssetDatabase.SaveAssets();
             KoreanFont.ClearCache();
-            Debug.Log($"[DepressionDefense] TMP 한글 폰트 에셋을 만들었어요: {FontPath} (OS 폰트 '{family}' 참조)");
-            return font;
-        }
-
-        /// <summary>OS 폰트로 동적 폰트 에셋을 만들어 아틀라스와 머티리얼을 함께 저장한다.</summary>
-        static TMP_FontAsset CreateAndSave(string[] families, string path, string assetName, out string family)
-        {
-            var font = KoreanFont.CreateFromOS(families, out family);
-            if (font == null) return null;
-            font.name = assetName;
-            AssetDatabase.CreateAsset(font, path);
-            if (font.atlasTextures != null)
-                for (int i = 0; i < font.atlasTextures.Length; i++)
-                {
-                    var tex = font.atlasTextures[i];
-                    if (tex == null || AssetDatabase.Contains(tex)) continue;
-                    tex.name = $"{assetName} Atlas{(i > 0 ? " " + i : "")}";
-                    AssetDatabase.AddObjectToAsset(tex, font);
-                }
-            if (font.material != null && !AssetDatabase.Contains(font.material))
-            {
-                font.material.name = assetName + " Material";
-                AssetDatabase.AddObjectToAsset(font.material, font);
-            }
-            EditorUtility.SetDirty(font);
-            AssetDatabase.SaveAssets();
+            Debug.Log($"[DepressionDefense] TMP 한글 폰트 에셋을 만들었어요: {FontPath}");
             return font;
         }
 
