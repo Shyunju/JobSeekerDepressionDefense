@@ -21,7 +21,6 @@ namespace DepressionDefense
         public RectTransform notificationCard;
         public Image appIcon;
         public TMP_Text appNameText;
-        public TMP_Text timeText;
         public TMP_Text titleText;
         public TMP_Text bodyText;
         [Tooltip("알림이 없을 때 보이는 안내")]
@@ -82,7 +81,6 @@ namespace DepressionDefense
 
             if (appIcon != null) appIcon.color = n.AppColor;
             if (appNameText != null) appNameText.text = n.App;
-            if (timeText != null) timeText.text = GameConfig.FormatHour(n.Hour);
             if (titleText != null) titleText.text = $"<b>{n.Title}</b>";
             if (bodyText != null) bodyText.text = n.Body;
 
