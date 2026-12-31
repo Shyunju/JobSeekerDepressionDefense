@@ -94,7 +94,7 @@
 - 이벤트 데이터: `events.json` → 실행 시 `GameEventData`(ScriptableObject)로 변환.
 - 엔딩: `EndingPanel`(평소 비활성).
 - 꿈 미니게임: 씬 `DreamScene`, 그림 `Assets/Art/Dream`(임시 도형), 프리팹 `Assets/Prefabs/Dream`(불안한 말, 탄환, 퍼지는 고리). 그림 파일을 같은 이름으로 바꾸면 그대로 반영된다. 말의 색과 한 칸씩 움직이는 간격은 `DreamWord` 프리팹, 보호막 색과 깜빡임은 `DreamGame` 인스펙터에서 바꾼다. 메뉴 `꿈 미니게임 씬 만들기`는 씬을 처음 모습으로 새로 만든다 (그림과 프리팹은 있는 것을 쓴다).
-- 방 레이어 (기획서 7-5-6): 메뉴 `Tools > 취준생 우울증 디펜스 > 방 레이어 > 방 레이어 만들기`. `Assets/Art/Room/Source`에 넣은 사물 크기 그림을 방 크기(168×126) 투명 캔버스의 정해진 위치에 붙여 `Assets/Art/Room/Layers`에 저장한다. 위치·크기는 `Assets/Art/Room/RoomLayers.json`(왼쪽 위가 0,0)에서 정한다. 배경색 마젠타(#FF00FF)는 투명이 되고, 크기가 다르면 최근접 이웃으로 맞춘다. `Assets/Art/Room` 아래 그림은 처음 들어올 때 도트용 임포트 설정(Point, 압축 없음, 밉맵 끔)이 자동으로 적용된다.
+- 방 레이어 (기획서 7-5-6): 메뉴 `Tools > 취준생 우울증 디펜스 > 방 레이어 > 방 레이어 만들기`. `Assets/Art/Room/Source`에 넣은 사물 크기 그림을 방 크기(168×126) 투명 캔버스의 정해진 위치에 붙여 `Assets/Art/Room/Layers`에 저장한다. 위치·크기는 `Assets/Art/Room/RoomLayers.json`(왼쪽 위가 0,0)에서 정한다. 배경색 마젠타(#FF00FF, 실제 색은 그림 네 모서리에서 찾음)는 투명이 되고 가장자리의 분홍빛 테두리도 정리된다(`removeFringe`). 레이어에 `"noKey": true`를 넣으면 그 레이어는 배경색을 지우지 않는다(창밖 하늘). 그림 이름은 대소문자·확장자(png/jpg)를 가리지 않고 찾고, 실행 결과는 창으로 보여 준다. 크기가 다르면 최근접 이웃으로 맞춘다. `Assets/Art/Room` 아래 그림은 처음 들어올 때 도트용 임포트 설정(Point, 압축 없음, 밉맵 끔)이 자동으로 적용된다.
 - 한글 폰트: 편집 화면과 실행 화면 모두 Noto Sans KR로 표시된다. GameUI의 `Korean Font`에 다른 TMP 폰트 에셋을 넣으면 실행 시 그 폰트를 쓴다.
 
 ## 구조

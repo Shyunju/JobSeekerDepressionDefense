@@ -32,6 +32,7 @@ namespace DepressionDefense.EditorTools
             public int y;
             public int width;      // 그림 크기. 0 이면 원본 크기 그대로
             public int height;
+            public bool noKey;     // true 면 이 레이어는 배경색을 지우지 않는다 (예: 창밖 하늘)
         }
 
         [Serializable]
@@ -41,6 +42,7 @@ namespace DepressionDefense.EditorTools
             public int canvasHeight = 126;
             public string keyColor = "#FF00FF"; // 투명으로 바꿀 배경색. 비우면 바꾸지 않는다
             public int keyTolerance = 40;       // 배경색과 이만큼(0~255) 가까운 색까지 투명으로
+            public bool removeFringe = true;    // 지운 곳 가장자리에 남은 분홍빛 테두리도 정리
             public LayerEntry[] layers = new LayerEntry[0];
         }
 
@@ -225,10 +227,19 @@ namespace DepressionDefense.EditorTools
                 }
 
                 // 배경색 → 투명
-                if (!string.IsNullOrWhiteSpace(config.keyColor))
+                if (!layer.noKey && !string.IsNullOrWhiteSpace(config.keyColor))
                 {
                     if (ColorUtility.TryParseHtmlString(config.keyColor, out Color key))
-                        KeyOut(pixels, key, Mathf.Clamp(config.keyTolerance, 0, 255));
+                    {
+                        int tol = Mathf.Clamp(config.keyTolerance, 0, 255);
+                        Color32 actual = DetectKeyColor(pixels, w, h, key);
+                        int keyed = KeyOut(pixels, actual, tol);
+                        int fringe = config.removeFringe ? CleanFringe(pixels, w, h, actual, tol) : 0;
+                        if (keyed == 0)
+                            notes.Add($"⚠ {layer.name}: 배경색({config.keyColor})과 맞는 픽셀이 없어 아무것도 지우지 않았어요. 배경이 마젠타인지, keyTolerance 가 너무 작지 않은지 확인하세요.");
+                        else if (fringe > 0)
+                            notes.Add($"• {layer.name}: 배경 {keyed}픽셀을 지우고, 가장자리 분홍빛 {fringe}픽셀을 정리했어요.");
+                    }
                     else
                         notes.Add($"⚠ keyColor '{config.keyColor}' 를 색으로 읽지 못해 배경색을 지우지 않았어요 (예: #FF00FF).");
                 }
@@ -283,15 +294,80 @@ namespace DepressionDefense.EditorTools
             return dst;
         }
 
-        static void KeyOut(Color32[] pixels, Color key, int tolerance)
+        static bool Near(Color32 c, Color32 k, int tolerance) =>
+            Mathf.Abs(c.r - k.r) <= tolerance && Mathf.Abs(c.g - k.g) <= tolerance && Mathf.Abs(c.b - k.b) <= tolerance;
+
+        /// <summary>
+        /// AI 가 그린 배경은 정확히 #FF00FF 가 아닐 때가 많다 (예: #F205EE).
+        /// 네 모서리(3×3)의 색 중 지정한 배경색과 비슷한 것들의 평균을 실제 배경색으로 쓴다.
+        /// </summary>
+        static Color32 DetectKeyColor(Color32[] pixels, int w, int h, Color32 key)
         {
-            Color32 k = key;
+            int r = 0, g = 0, b = 0, n = 0;
+            int[] xs = { 0, Mathf.Max(0, w - 3) };
+            int[] ys = { 0, Mathf.Max(0, h - 3) };
+            foreach (int x0 in xs)
+            foreach (int y0 in ys)
+                for (int y = y0; y < Mathf.Min(h, y0 + 3); y++)
+                for (int x = x0; x < Mathf.Min(w, x0 + 3); x++)
+                {
+                    var c = pixels[y * w + x];
+                    if (c.a < 128 || !Near(c, key, 110)) continue;
+                    r += c.r; g += c.g; b += c.b; n++;
+                }
+            return n == 0 ? key : new Color32((byte)(r / n), (byte)(g / n), (byte)(b / n), 255);
+        }
+
+        /// <summary>배경색과 가까운 픽셀을 투명으로. 지운 픽셀 수를 돌려준다.</summary>
+        static int KeyOut(Color32[] pixels, Color32 key, int tolerance)
+        {
+            int count = 0;
             for (int i = 0; i < pixels.Length; i++)
             {
                 var c = pixels[i];
-                if (Mathf.Abs(c.r - k.r) <= tolerance && Mathf.Abs(c.g - k.g) <= tolerance && Mathf.Abs(c.b - k.b) <= tolerance)
+                if (c.a == 0) continue;
+                if (Near(c, key, tolerance))
+                {
                     pixels[i] = new Color32(0, 0, 0, 0);
+                    count++;
+                }
             }
+            return count;
+        }
+
+        /// <summary>
+        /// 지운 곳과 맞닿은 픽셀 중 배경색이 섞인 분홍·보랏빛 픽셀을 정리한다 (두 번 반복).
+        ///  - 배경색에 꽤 가까우면(허용치 2배 안) 지운다.
+        ///  - 아니면 분홍빛만 빼서(빨강·파랑을 초록 수준으로) 외곽선 색으로 남긴다.
+        /// 지운 곳과 닿지 않은 안쪽 색(예: 보라색 물건)은 건드리지 않는다.
+        /// </summary>
+        static int CleanFringe(Color32[] pixels, int w, int h, Color32 key, int tolerance)
+        {
+            int count = 0;
+            int near = Mathf.Min(255, tolerance * 2);
+            for (int pass = 0; pass < 2; pass++)
+            {
+                var changes = new List<KeyValuePair<int, Color32>>();
+                for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    int i = y * w + x;
+                    var c = pixels[i];
+                    if (c.a == 0) continue;
+                    bool touches = (x > 0 && pixels[i - 1].a == 0) || (x < w - 1 && pixels[i + 1].a == 0)
+                                   || (y > 0 && pixels[i - w].a == 0) || (y < h - 1 && pixels[i + w].a == 0);
+                    if (!touches) continue;
+                    bool pinkish = c.r > c.g + 40 && c.b > c.g + 40;
+                    if (Near(c, key, near))
+                        changes.Add(new KeyValuePair<int, Color32>(i, new Color32(0, 0, 0, 0)));
+                    else if (pinkish)
+                        changes.Add(new KeyValuePair<int, Color32>(i, new Color32(c.g, c.g, c.g, c.a)));
+                }
+                if (changes.Count == 0) break;
+                foreach (var kv in changes) pixels[kv.Key] = kv.Value;
+                count += changes.Count;
+            }
+            return count;
         }
 
         /// <summary>도트 그림용 임포트 설정: Sprite, Point, 압축 없음, 밉맵 끔.</summary>
@@ -330,10 +406,10 @@ namespace DepressionDefense.EditorTools
   ""layers"": [
     { ""name"": ""wall"",          ""source"": ""wall.png"",          ""x"": 0,   ""y"": 0,  ""width"": 168, ""height"": 84 },
     { ""name"": ""floor"",         ""source"": ""floor.png"",         ""x"": 0,   ""y"": 84, ""width"": 168, ""height"": 42 },
-    { ""name"": ""sky_morning"",   ""source"": ""sky_morning.png"",   ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
-    { ""name"": ""sky_day"",       ""source"": ""sky_day.png"",       ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
-    { ""name"": ""sky_evening"",   ""source"": ""sky_evening.png"",   ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
-    { ""name"": ""sky_night"",     ""source"": ""sky_night.png"",     ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
+    { ""name"": ""sky_morning"",   ""source"": ""sky_morning.png"",   ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 , ""noKey"": true },
+    { ""name"": ""sky_day"",       ""source"": ""sky_day.png"",       ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 , ""noKey"": true },
+    { ""name"": ""sky_evening"",   ""source"": ""sky_evening.png"",   ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 , ""noKey"": true },
+    { ""name"": ""sky_night"",     ""source"": ""sky_night.png"",     ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 , ""noKey"": true },
     { ""name"": ""window_frame"",  ""source"": ""window_frame.png"",  ""x"": 112, ""y"": 8,  ""width"": 56,  ""height"": 64 },
     { ""name"": ""bed"",           ""source"": ""bed.png"",           ""x"": 0,   ""y"": 86, ""width"": 56,  ""height"": 40 },
     { ""name"": ""desk"",          ""source"": ""desk.png"",          ""x"": 58,  ""y"": 41, ""width"": 96,  ""height"": 79 },
