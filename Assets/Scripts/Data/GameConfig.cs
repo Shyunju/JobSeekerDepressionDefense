@@ -126,9 +126,11 @@ namespace DepressionDefense
         [Header("꿈 미니게임 (마음 지키기)")]
         [Tooltip("밤 처리가 끝난 뒤 우울도가 이 값 이상이면 꿈을 꾼다")]
         public int dreamDepressionThreshold = 50;
+        [Tooltip("난이도: 우울도가 이 값 이상이면 가장 어렵다 (우울도 100은 게임 오버라 그 전에 최고 난이도가 된다)")]
+        public int dreamHardestDepression = 70;
         [Tooltip("한 판 시간(초)")]
         public float dreamSeconds = 60f;
-        [Tooltip("불안한 말 하나가 보호막에 닿았을 때 줄어드는 내구도 (보호막 내구도 = 꿈을 꾸기 시작할 때의 체력)")]
+        [Tooltip("불안한 말 하나가 보호막에 닿았을 때 줄어드는 내구도 (보호막 내구도 = 잠들기 직전, 밤 회복 전의 체력)")]
         public int dreamHitDamage = 15;
         [Tooltip("성공했을 때 우울도 변화")]
         public int dreamSuccessDepression = -5;
@@ -136,9 +138,9 @@ namespace DepressionDefense
         public int dreamFailDepression = 3;
         [Tooltip("유대감이 이 값 이상이면 친구가 해 준 말 카드가 섞여 나온다")]
         public int dreamFriendBondThreshold = 60;
-        [Tooltip("난이도: 불안한 말이 나오는 간격(초). X = 우울도가 발생 기준일 때, Y = 우울도 100일 때")]
+        [Tooltip("난이도: 불안한 말이 나오는 간격(초). X = 우울도가 발생 기준일 때, Y = 가장 어려울 때")]
         public Vector2 dreamSpawnSeconds = new Vector2(4.5f, 2.8f);
-        [Tooltip("난이도: 불안한 말이 화면 위에서 보호막까지 내려오는 시간(초). X = 우울도가 발생 기준일 때, Y = 우울도 100일 때")]
+        [Tooltip("난이도: 불안한 말이 화면 위에서 보호막까지 내려오는 시간(초). X = 우울도가 발생 기준일 때, Y = 가장 어려울 때")]
         public Vector2 dreamFallSeconds = new Vector2(15f, 9f);
 
         public int TimelineHourCount => sleepHour - timelineFirstHour;

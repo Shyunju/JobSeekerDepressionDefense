@@ -37,7 +37,14 @@ namespace DepressionDefense
         [SerializeField] internal TMP_Text sleepText;
         [Tooltip("성공하면 밝아 오는 새벽빛")]
         [SerializeField] internal SpriteRenderer dawn;
-        [SerializeField] internal float shieldRadius = 1.75f;
+        [Tooltip("반원 보호막의 반지름 (shield 위치가 반원 바닥의 가운데)")]
+        [SerializeField] internal float shieldRadius = 2.1f;
+        [SerializeField] internal Color shieldColor = new Color(0.45f, 0.80f, 1f);
+        [Tooltip("불안한 말이 닿으면 이 색으로 깜빡인다")]
+        [SerializeField] internal Color shieldHitColor = new Color(1f, 0.15f, 0.15f);
+        [SerializeField] internal int shieldBlinks = 2;
+        [Tooltip("한 번 깜빡일 때 붉은 시간(초). 돌아온 시간도 같다")]
+        [SerializeField] internal float shieldBlinkSeconds = 0.12f;
         [SerializeField] internal float spawnY = 5.4f;
         [Tooltip("폭발형 탄환이 함께 바꾸는 범위")]
         [SerializeField] internal float burstRadius = 2.8f;
@@ -72,7 +79,7 @@ namespace DepressionDefense
         DreamDeck _deck;
         Action<DreamResult> _onDone;
         bool _playing;
-        float _elapsed, _nextSpawn, _shake, _glow, _hintUntil, _lastSpawnX;
+        float _elapsed, _nextSpawn, _shake, _glow, _blink, _hintUntil, _lastSpawnX;
         int _shieldNow, _comforted;
         Vector3 _cameraHome, _sleeperHome;
 
@@ -104,7 +111,7 @@ namespace DepressionDefense
             stats.Set(StatType.SelfEsteem, testSelfEsteem);
             stats.Set(StatType.Bond, testBond);
             var praises = db.Actions.Where(a => a.praises.Length > 0).Take(3).Select(a => a.praises[0]).ToList();
-            var request = new DreamRequest(db.Config, db.Dream, stats, praises);
+            var request = new DreamRequest(db.Config, db.Dream, stats, testStamina, praises);
             void Restart(DreamResult r)
             {
                 Debug.Log($"[DepressionDefense] 꿈 시험: {(r.Success ? "성공" : "실패")}, 응원으로 바꾼 말 {r.Comforted}개");
@@ -126,6 +133,7 @@ namespace DepressionDefense
             _nextSpawn = 0;
             _comforted = 0;
             _glow = 0;
+            _blink = 0;
             _shieldNow = request.Shield;
             shield.gameObject.SetActive(true);
             sleepText.text = "zZ";
@@ -284,13 +292,14 @@ namespace DepressionDefense
                 if (word.IsComfort)
                 {
                     _glow = Mathf.Min(1f, _glow + 0.12f); // 내려앉은 응원만큼 보호막이 밝아진다
-                    Pop(word.transform.position, 1.2f, word.comfortColor);
+                    Pop(word.transform.position, 1.2f, word.comfortBackdrop);
                 }
                 else if (_playing)
                 {
                     _shieldNow = Mathf.Max(0, _shieldNow - _request.Config.dreamHitDamage);
                     _shake = 1f;
-                    Pop(word.transform.position, 1.6f, new Color(0.55f, 0.35f, 0.85f));
+                    _blink = shieldBlinks * 2 * shieldBlinkSeconds;
+                    Pop(word.transform.position, 1.6f, shieldHitColor);
                 }
                 _words.RemoveAt(i);
                 Destroy(word.gameObject);
@@ -349,7 +358,8 @@ namespace DepressionDefense
             }
             else
             {
-                Pop(ShieldCenter, shieldRadius * 3f, new Color(0.55f, 0.35f, 0.85f));
+                while (_blink > 0) yield return null; // 마지막으로 맞은 깜빡임을 보여 주고 깨진다
+                Pop(ShieldCenter, shieldRadius * 3f, shieldColor);
                 shield.gameObject.SetActive(false);
                 sleepText.text = "!";
             }
@@ -380,9 +390,12 @@ namespace DepressionDefense
             sleeper.localPosition = _sleeperHome + Vector3.up * (Mathf.Sin(Time.time * 1.4f) * 0.04f);
 
             float ratio = Mathf.Clamp01(_shieldNow / (float)_request.Shield);
-            var color = Color.Lerp(new Color(0.55f, 0.45f, 0.95f), new Color(1f, 0.88f, 0.55f), _glow);
-            shieldFill.color = WithAlpha(color, Mathf.Lerp(0.05f, 0.22f, ratio) + _glow * 0.12f + _shake * 0.25f);
-            shieldRing.color = WithAlpha(color, Mathf.Lerp(0.25f, 0.95f, ratio));
+            _blink = Mathf.Max(0, _blink - dt);
+            // 붉은색 → 하늘색을 부드럽게 섞지 않고 딱딱 바꾼다
+            bool red = _blink > 0 && Mathf.CeilToInt(_blink / Mathf.Max(0.01f, shieldBlinkSeconds)) % 2 == 0;
+            var color = red ? shieldHitColor : Color.Lerp(shieldColor, Color.white, _glow * 0.35f);
+            shieldFill.color = WithAlpha(color, red ? 0.55f : Mathf.Lerp(0.12f, 0.30f, ratio) + _glow * 0.12f);
+            shieldRing.color = WithAlpha(color, red ? 1f : Mathf.Lerp(0.45f, 1f, ratio));
         }
 
         void Pop(Vector2 position, float size, Color color)

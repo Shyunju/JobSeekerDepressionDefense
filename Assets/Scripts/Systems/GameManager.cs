@@ -342,6 +342,7 @@ namespace DepressionDefense
             OnStateChanged?.Invoke();
             yield return Wait(Config.nightSeconds);
 
+            int bedtimeStamina = State.Stats[StatType.Stamina]; // 밤 회복 전, 화면에 보이던 체력이 꿈속 보호막이 된다
             var night = _resolver.EndDay(State);
             foreach (var line in night.Logs) Log(line);
             if (night.LivingCostPaid > 0)
@@ -354,7 +355,7 @@ namespace DepressionDefense
             // 꿈: 밤 처리까지 끝난 우울도로 정하고, 결과를 반영한 스탯으로 엔딩과 다음 날 기상을 판정한다
             DreamResult dream = null;
             if (State.Stats[StatType.Depression] >= Config.dreamDepressionThreshold)
-                yield return DreamRunner.Run(BuildDreamRequest(State.ActionsToday), r => dream = r);
+                yield return DreamRunner.Run(BuildDreamRequest(State.ActionsToday, bedtimeStamina), r => dream = r);
             State.ActionsToday.Clear();
             string dreamLog = ApplyDream(dream);
             if (dreamLog != null && (State.Day >= Config.totalDays || Database.FindEnding(State, EndingTiming.Immediate) != null))
@@ -384,7 +385,7 @@ namespace DepressionDefense
 
         // ───────── 꿈 미니게임 ─────────
 
-        DreamRequest BuildDreamRequest(IEnumerable<string> actionIds)
+        DreamRequest BuildDreamRequest(IEnumerable<string> actionIds, int stamina)
         {
             var praises = new List<string>();
             foreach (var id in actionIds)
@@ -394,7 +395,7 @@ namespace DepressionDefense
                 string praise = action.praises[UnityEngine.Random.Range(0, action.praises.Length)];
                 if (!praises.Contains(praise)) praises.Add(praise);
             }
-            return new DreamRequest(Config, Database.Dream, State.Stats, praises);
+            return new DreamRequest(Config, Database.Dream, State.Stats, stamina, praises);
         }
 
         /// <summary>꿈의 결과를 우울도에 반영하고 아침에 남길 로그를 돌려준다. 꿈을 꾸지 않았으면 null.</summary>
@@ -897,7 +898,7 @@ namespace DepressionDefense
             foreach (var item in State.Schedule)
                 if (!item.IsEvent) ids.Add(item.Id);
             DreamResult dream = null;
-            yield return DreamRunner.Run(BuildDreamRequest(ids), r => dream = r);
+            yield return DreamRunner.Run(BuildDreamRequest(ids, State.Stats[StatType.Stamina]), r => dream = r);
             Phase = GamePhase.Planning;
             string log = ApplyDream(dream);
             if (log != null) Log(log);

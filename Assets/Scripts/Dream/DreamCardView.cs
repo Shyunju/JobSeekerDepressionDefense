@@ -11,8 +11,8 @@ namespace DepressionDefense
         [SerializeField] internal TMP_Text label;
         [Tooltip("오늘 한 일 / 친구의 말 꼬리표")]
         [SerializeField] internal TMP_Text tagLabel;
-        [SerializeField] internal Color normalColor = new Color(0.20f, 0.20f, 0.36f, 0.92f);
-        [SerializeField] internal Color matchColor = new Color(0.85f, 0.58f, 0.25f, 1f);
+        [SerializeField] internal Color normalColor = new Color(0.13f, 0.32f, 0.80f, 1f);
+        [SerializeField] internal Color matchColor = new Color(0.25f, 0.62f, 1f, 1f);
         [SerializeField] internal Color praiseColor = new Color(0.62f, 0.90f, 0.62f);
         [SerializeField] internal Color friendColor = new Color(0.62f, 0.83f, 1f);
 

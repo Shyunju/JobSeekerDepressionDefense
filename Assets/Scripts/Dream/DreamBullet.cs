@@ -7,6 +7,8 @@ namespace DepressionDefense
     public class DreamBullet : MonoBehaviour
     {
         [SerializeField] internal TMP_Text label;
+        [Tooltip("글자 뒤의 바탕 (글자 크기에 맞춰 늘어난다)")]
+        [SerializeField] internal SpriteRenderer backdrop;
         [SerializeField] internal float speed = 13f;
         [Tooltip("맞는 범위 (기본 크기일 때 반지름)")]
         [SerializeField] internal float radius = 0.3f;
@@ -19,6 +21,8 @@ namespace DepressionDefense
         public void Init(string text, float scale, Vector2 direction, DreamWord target)
         {
             label.text = text;
+            label.ForceMeshUpdate();
+            backdrop.size = (Vector2)label.textBounds.size + new Vector2(0.32f, 0.2f);
             transform.localScale = Vector3.one * scale;
             _direction = direction.normalized;
             Target = target;

@@ -24,7 +24,7 @@ namespace DepressionDefense.EditorTools
         const string UnlitMaterialPath = "Packages/com.unity.render-pipelines.universal/Runtime/Materials/Sprite-Unlit-Default.mat";
 
         static Material _unlit;
-        static Sprite _disc, _ring, _glow, _box, _sky;
+        static Sprite _disc, _ring, _glow, _box, _sky, _pixelBox, _dome, _domeLine;
 
         [MenuItem(MenuPath, priority = 6)]
         static void MenuBuild()
@@ -92,14 +92,36 @@ namespace DepressionDefense.EditorTools
                 return Alpha(Mathf.Clamp01(24 - Mathf.Sqrt(dx * dx + dy * dy)));
             });
             _sky = EnsureSprite("Sky", 4, 256, 256, Vector4.zero, (x, y) =>
-                Color.Lerp(new Color(0.16f, 0.14f, 0.33f), new Color(0.03f, 0.03f, 0.10f), y));
+                Color.Lerp(new Color(0.271f, 0.122f, 0.38f), new Color(0.042f, 0.055f, 0.21f), y)); // 아래 보라 → 위 남색
+
+            // 도트 그림: 한 칸이 크게 보이도록 작게 그리고 보간 없이 늘린다
+            _pixelBox = EnsureSprite("PixelBox", 8, 8, PixelsPerUnit, Vector4.one * 3, (x, y) =>
+            {
+                bool corner = (x < 0.125f || x > 0.875f) && (y < 0.125f || y > 0.875f);
+                return Alpha(corner ? 0 : 1);
+            }, true);
+            _dome = EnsureSprite("ShieldDome", DomePixels * 2, DomePixels, DomePixels, Vector4.zero,
+                (x, y) => Alpha(DomeRadius(x, y) <= DomePixels ? 1 : 0), true);
+            _domeLine = EnsureSprite("ShieldDomeLine", DomePixels * 2, DomePixels, DomePixels, Vector4.zero, (x, y) =>
+            {
+                float r = DomeRadius(x, y);
+                bool line = r <= DomePixels && (r > DomePixels - 1.5f || y * DomePixels < 1f);
+                return Alpha(line ? 1 : 0);
+            }, true);
         }
+
+        /// <summary>도트 그림의 1유닛당 칸 수.</summary>
+        const int PixelsPerUnit = 20;
+        /// <summary>반원 보호막의 반지름(칸).</summary>
+        const int DomePixels = 42;
+        /// <summary>반원 바닥 가운데에서의 거리(칸).</summary>
+        static float DomeRadius(float x, float y) => new Vector2((x * 2 - 1) * DomePixels, y * DomePixels).magnitude;
 
         static Color Alpha(float a) => new Color(1, 1, 1, a);
         /// <summary>가운데 0, 가장자리 1.</summary>
         static float Radius(float x, float y) => new Vector2(x * 2 - 1, y * 2 - 1).magnitude;
 
-        static Sprite EnsureSprite(string name, int width, int height, float pixelsPerUnit, Vector4 border, Func<float, float, Color> paint)
+        static Sprite EnsureSprite(string name, int width, int height, float pixelsPerUnit, Vector4 border, Func<float, float, Color> paint, bool pixelArt = false)
         {
             string path = $"{ArtFolder}/{name}.png";
             if (!File.Exists(path))
@@ -119,6 +141,7 @@ namespace DepressionDefense.EditorTools
                 importer.spritePixelsPerUnit = pixelsPerUnit;
                 importer.spriteBorder = border;
                 importer.mipmapEnabled = false;
+                importer.filterMode = pixelArt ? FilterMode.Point : FilterMode.Bilinear;
                 importer.wrapMode = TextureWrapMode.Clamp;
                 importer.textureCompression = TextureImporterCompression.Uncompressed;
                 var settings = new TextureImporterSettings();
@@ -149,9 +172,9 @@ namespace DepressionDefense.EditorTools
         {
             var go = new GameObject("DreamWord");
             var word = go.AddComponent<DreamWord>();
-            word.backdrop = AddSprite("Backdrop", go.transform, _box, word.worryBackdrop, Vector2.zero, Vector2.one, 20);
+            word.backdrop = AddSprite("Backdrop", go.transform, _pixelBox, word.worryBackdrop, Vector2.zero, Vector2.one, 20);
             word.backdrop.drawMode = SpriteDrawMode.Sliced;
-            word.label = AddText("Label", go.transform, "불안한 말", 4f, word.worryColor, Vector2.zero, 21, 4.6f);
+            word.label = AddText("Label", go.transform, "불안한 말", 2.8f, word.worryColor, Vector2.zero, 21, 3.4f);
             return go;
         }
 
@@ -159,9 +182,9 @@ namespace DepressionDefense.EditorTools
         {
             var go = new GameObject("DreamBullet");
             var bullet = go.AddComponent<DreamBullet>();
-            AddSprite("Glow", go.transform, _glow, new Color(1f, 0.75f, 0.35f, 0.9f), Vector2.zero, Vector2.one * 1.5f, 30);
-            AddSprite("Core", go.transform, _disc, new Color(1f, 0.95f, 0.8f), Vector2.zero, Vector2.one * 0.28f, 31);
-            bullet.label = AddText("Label", go.transform, "응원", 2.4f, new Color(1f, 0.95f, 0.75f), new Vector2(0, -0.38f), 32, 6f);
+            bullet.backdrop = AddSprite("Backdrop", go.transform, _pixelBox, new Color(0.13f, 0.36f, 0.92f), Vector2.zero, Vector2.one, 31);
+            bullet.backdrop.drawMode = SpriteDrawMode.Sliced;
+            bullet.label = AddText("Label", go.transform, "응원", 2f, Color.white, Vector2.zero, 32, 6f);
             return go;
         }
 
@@ -220,24 +243,20 @@ namespace DepressionDefense.EditorTools
             cam.orthographic = true;
             cam.orthographicSize = 5;
             cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.backgroundColor = new Color(0.03f, 0.03f, 0.10f);
+            cam.backgroundColor = new Color(0.042f, 0.055f, 0.21f);
             game.dreamCamera = cam;
 
             var world = new GameObject("World").transform;
             AddSprite("Sky", world, _sky, Color.white, Vector2.zero, new Vector2(2000, 11), -100);
             game.dawn = AddSprite("Dawn", world, _glow, new Color(1f, 0.62f, 0.42f, 0), new Vector2(0, -3.5f), new Vector2(34, 17), -90);
-            var random = new System.Random(7);
-            for (int i = 0; i < 46; i++)
-                AddSprite("Star", world, _glow, new Color(0.85f, 0.88f, 1f, 0.35f + (float)random.NextDouble() * 0.5f),
-                    new Vector2((float)random.NextDouble() * 22 - 11, (float)random.NextDouble() * 7 - 2), Vector2.one * (0.06f + (float)random.NextDouble() * 0.12f), -80);
 
             var shield = new GameObject("Shield").transform;
             shield.SetParent(world, false);
-            shield.localPosition = new Vector3(0, -1.2f, 0);
+            shield.localPosition = new Vector3(0, -2.45f, 0); // 반원 바닥의 가운데
             game.shield = shield;
-            float diameter = game.shieldRadius * 2f;
-            game.shieldFill = AddSprite("Fill", shield, _disc, new Color(0.55f, 0.45f, 0.95f, 0.2f), Vector2.zero, Vector2.one * diameter, 0);
-            game.shieldRing = AddSprite("Ring", shield, _ring, new Color(0.55f, 0.45f, 0.95f), Vector2.zero, Vector2.one * (diameter / 0.96f), 10);
+            var domeCenter = new Vector2(0, game.shieldRadius / 2f);
+            game.shieldFill = AddSprite("Fill", shield, _dome, new Color(game.shieldColor.r, game.shieldColor.g, game.shieldColor.b, 0.3f), domeCenter, Vector2.one * game.shieldRadius, 0);
+            game.shieldRing = AddSprite("Ring", shield, _domeLine, game.shieldColor, domeCenter, Vector2.one * game.shieldRadius, 10);
 
             var bed = new GameObject("Bed").transform;
             bed.SetParent(world, false);
@@ -270,7 +289,7 @@ namespace DepressionDefense.EditorTools
             game.timeFill = Bar("TimeBar", root, new Vector2(0.36f, 0.955f), new Vector2(0.64f, 0.975f), new Color(0.75f, 0.78f, 1f), dark);
             game.timeText = UIFactory.CreateText("TimeText", root, "60", 34, TextAnchor.UpperCenter);
             game.timeText.rectTransform.Place(new Vector2(0.45f, 0.90f), new Vector2(0.55f, 0.95f));
-            game.shieldBar = Bar("ShieldBar", root, new Vector2(0.02f, 0.955f), new Vector2(0.22f, 0.975f), new Color(0.65f, 0.55f, 1f), dark);
+            game.shieldBar = Bar("ShieldBar", root, new Vector2(0.02f, 0.955f), new Vector2(0.22f, 0.975f), game.shieldColor, dark);
             game.shieldText = UIFactory.CreateText("ShieldText", root, "보호막", 24, TextAnchor.UpperLeft);
             game.shieldText.rectTransform.Place(new Vector2(0.02f, 0.905f), new Vector2(0.3f, 0.95f));
             game.traitText = UIFactory.CreateText("TraitText", root, "오늘의 마음", 22, TextAnchor.UpperRight, new Color(1f, 0.88f, 0.6f));

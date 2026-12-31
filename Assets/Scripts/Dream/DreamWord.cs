@@ -5,24 +5,29 @@ namespace DepressionDefense
 {
     /// <summary>
     /// 꿈속에서 내려오는 불안한 말. 탄환에 맞으면 짝이 되는 응원의 말로 바뀌어 보호막 위로 천천히 내려앉는다.
+    /// 도트 그래픽에 맞춰 부드럽게 흐르지 않고 한 칸씩 뚝뚝 끊어 움직인다.
     /// 움직임과 판정은 DreamGame 이 돌린다. 모양은 프리팹(Assets/Prefabs/Dream/DreamWord)에서 바꾼다.
     /// </summary>
     public class DreamWord : MonoBehaviour
     {
         [SerializeField] internal TMP_Text label;
-        [Tooltip("글자 뒤의 그림자 (글자 크기에 맞춰 늘어난다)")]
+        [Tooltip("글자 뒤의 바탕 (글자 크기에 맞춰 늘어난다)")]
         [SerializeField] internal SpriteRenderer backdrop;
-        [SerializeField] internal Color worryColor = new Color(0.80f, 0.78f, 0.92f);
-        [SerializeField] internal Color worryBackdrop = new Color(0.10f, 0.06f, 0.20f, 0.75f);
-        [SerializeField] internal Color comfortColor = new Color(1f, 0.93f, 0.70f);
-        [SerializeField] internal Color comfortBackdrop = new Color(1f, 0.75f, 0.35f, 0.28f);
+        [SerializeField] internal Color worryColor = Color.black;
+        [SerializeField] internal Color worryBackdrop = new Color(1f, 0.33f, 0.30f);
+        [SerializeField] internal Color comfortColor = Color.white;
+        [SerializeField] internal Color comfortBackdrop = new Color(0.93f, 0.45f, 0.08f);
         [Tooltip("응원으로 바뀐 말이 내려앉는 속도")]
         [SerializeField] internal float comfortSpeed = 1.6f;
+        [Tooltip("불안한 말이 한 칸 움직이는 간격(초). 길수록 더 뚝뚝 끊겨 보인다 (내려오는 데 걸리는 시간은 그대로)")]
+        [SerializeField] internal float worryStepSeconds = 0.6f;
+        [Tooltip("응원으로 바뀐 말이 한 칸 움직이는 간격(초)")]
+        [SerializeField] internal float comfortStepSeconds = 0.2f;
 
         public bool IsComfort { get; private set; }
         string _comfort;
         float _speed;
-        float _age;
+        float _stepTime;
         float _pop;
         Vector2 _half;
 
@@ -30,7 +35,6 @@ namespace DepressionDefense
         {
             _comfort = worry.Comfort;
             _speed = speed;
-            _age = Random.value * 10f;
             SetLook(worry.Text, worryColor, worryBackdrop);
         }
 
@@ -43,7 +47,7 @@ namespace DepressionDefense
             Vector2 size = label.textBounds.size;
             _half = size / 2f + new Vector2(0.12f, 0.08f);
             backdrop.color = back;
-            backdrop.size = size + new Vector2(0.7f, 0.45f);
+            backdrop.size = size + new Vector2(0.4f, 0.26f);
         }
 
         /// <summary>글자 네모에서 point 와 가장 가까운 점까지의 거리.</summary>
@@ -57,12 +61,17 @@ namespace DepressionDefense
 
         public void Tick(Vector2 target, float dt)
         {
-            _age += dt;
+            // 시간을 모아 두었다가 한 칸씩 옮긴다
+            float step = Mathf.Max(0.02f, IsComfort ? comfortStepSeconds : worryStepSeconds);
             float speed = IsComfort ? comfortSpeed : _speed;
-            transform.position = Vector2.MoveTowards(transform.position, target, speed * dt);
-            label.transform.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(_age * 1.3f) * (IsComfort ? 1f : 2.5f));
+            _stepTime += dt;
+            while (_stepTime >= step)
+            {
+                _stepTime -= step;
+                transform.position = Vector2.MoveTowards(transform.position, target, speed * step);
+            }
             _pop = Mathf.MoveTowards(_pop, 0, dt * 2.5f);
-            transform.localScale = Vector3.one * (1f + _pop * 0.35f);
+            transform.localScale = Vector3.one * (_pop > 0.5f ? 1.3f : _pop > 0f ? 1.15f : 1f);
         }
 
         /// <summary>불안한 말 → 응원의 말.</summary>
@@ -71,6 +80,7 @@ namespace DepressionDefense
             if (IsComfort) return;
             IsComfort = true;
             _pop = 1f;
+            _stepTime = 0;
             SetLook(_comfort, comfortColor, comfortBackdrop);
         }
     }

@@ -48,26 +48,28 @@ namespace DepressionDefense
         public readonly GameConfig Config;
         public readonly DreamBook Book;
         public readonly int Depression;
-        /// <summary>보호막 내구도 (시작할 때의 체력).</summary>
+        /// <summary>보호막 내구도 (잠들기 직전의 체력).</summary>
         public readonly int Shield;
         public readonly bool HasFriendLines;
         public readonly DreamTrait Trait;
         /// <summary>오늘 한 행동에 대한 칭찬.</summary>
         public readonly List<string> Praises;
 
-        public DreamRequest(GameConfig config, DreamBook book, StatBlock stats, List<string> praises)
+        public DreamRequest(GameConfig config, DreamBook book, StatBlock stats, int stamina, List<string> praises)
         {
             Config = config;
             Book = book;
             Depression = stats[StatType.Depression];
-            Shield = Mathf.Max(1, stats[StatType.Stamina]);
+            Shield = Mathf.Max(1, stamina);
             HasFriendLines = stats[StatType.Bond] >= config.dreamFriendBondThreshold;
             Trait = PickTrait(stats[StatType.Motivation], stats[StatType.SelfEsteem], stats[StatType.Bond]);
             Praises = praises;
         }
 
-        /// <summary>0 = 발생 기준 우울도, 1 = 우울도 100.</summary>
-        public float Difficulty => Mathf.InverseLerp(Config.dreamDepressionThreshold, 100f, Depression);
+        /// <summary>0 = 발생 기준 우울도, 1 = 가장 어려운 우울도(기본 70) 이상.</summary>
+        public float Difficulty => Depression >= Config.dreamHardestDepression
+            ? 1f
+            : Mathf.InverseLerp(Config.dreamDepressionThreshold, Config.dreamHardestDepression, Depression);
 
         public static DreamTrait PickTrait(int motivation, int selfEsteem, int bond)
         {
