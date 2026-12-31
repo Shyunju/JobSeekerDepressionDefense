@@ -1,0 +1,322 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using UnityEditor;
+using UnityEngine;
+
+namespace DepressionDefense.EditorTools
+{
+    /// <summary>
+    /// 방 레이어 만들기 (기획서 7-5-6).
+    /// AI 나 도트 툴로 그린 "사물 크기" 그림(Source 폴더)을 방 전체 크기(168×126) 투명 캔버스의
+    /// 정해진 위치에 붙여, 겹치기만 하면 되는 레이어 파일(Layers 폴더)로 저장한다.
+    ///  - 위치와 크기는 설정 파일(RoomLayers.json)의 숫자로 정한다. 숫자만 고치고 다시 실행하면 된다.
+    ///  - 배경색(기본 마젠타 #FF00FF)은 투명으로 바꾼다.
+    ///  - 그림 크기가 설정과 다르면 최근접 이웃 방식으로 맞춘다 (도트가 흐려지지 않음).
+    ///  - 만든 레이어는 도트용 설정(Point, 압축 없음, 밉맵 끔, Sprite)으로 임포트된다.
+    /// </summary>
+    public static class RoomLayerComposer
+    {
+        public const string RootDir = "Assets/Art/Room";
+        public const string SourceDir = RootDir + "/Source";
+        public const string OutputDir = RootDir + "/Layers";
+        public const string ConfigPath = RootDir + "/RoomLayers.json";
+        const string MenuRoot = "Tools/취준생 우울증 디펜스/방 레이어/";
+
+        [Serializable]
+        class LayerEntry
+        {
+            public string name;    // 만들 파일 이름 (확장자 없이). 예: desk
+            public string source;  // Source 폴더 안의 그림 파일 이름. 예: desk.png
+            public int x;          // 방 캔버스에서 그림 왼쪽 위의 위치 (왼쪽 위가 0,0)
+            public int y;
+            public int width;      // 그림 크기. 0 이면 원본 크기 그대로
+            public int height;
+        }
+
+        [Serializable]
+        class Config
+        {
+            public int canvasWidth = 168;
+            public int canvasHeight = 126;
+            public string keyColor = "#FF00FF"; // 투명으로 바꿀 배경색. 비우면 바꾸지 않는다
+            public int keyTolerance = 40;       // 배경색과 이만큼(0~255) 가까운 색까지 투명으로
+            public LayerEntry[] layers = new LayerEntry[0];
+        }
+
+        // ───────── 메뉴 ─────────
+
+        [MenuItem(MenuRoot + "방 레이어 만들기 (Source → Layers)", priority = 40)]
+        public static void ComposeAll()
+        {
+            if (!EnsureSetup()) return;
+
+            var config = LoadConfig(out string error);
+            if (config == null)
+            {
+                EditorUtility.DisplayDialog("방 레이어 만들기", $"설정 파일을 읽지 못했어요.\n{ConfigPath}\n\n{error}", "확인");
+                SelectConfig();
+                return;
+            }
+
+            var made = new List<string>();
+            var missing = new List<string>();
+            var notes = new List<string>();
+            foreach (var layer in config.layers)
+            {
+                if (layer == null || string.IsNullOrWhiteSpace(layer.name) || string.IsNullOrWhiteSpace(layer.source)) continue;
+                string srcPath = $"{SourceDir}/{layer.source}";
+                if (!File.Exists(srcPath))
+                {
+                    missing.Add($"{layer.name} ({layer.source})");
+                    continue;
+                }
+                string outPath = $"{OutputDir}/{layer.name}.png";
+                if (Compose(config, layer, srcPath, outPath, notes)) made.Add(layer.name);
+            }
+
+            AssetDatabase.Refresh();
+
+            var log = new System.Text.StringBuilder();
+            log.Append($"[DepressionDefense] 방 레이어 {made.Count}개를 만들었어요 ({OutputDir}, {config.canvasWidth}×{config.canvasHeight}).");
+            if (made.Count > 0) log.Append("\n만든 레이어: " + string.Join(", ", made));
+            if (missing.Count > 0) log.Append("\n아직 그림이 없는 레이어 (건너뜀): " + string.Join(", ", missing));
+            foreach (var n in notes) log.Append("\n" + n);
+            if (notes.Count > 0) Debug.LogWarning(log.ToString());
+            else Debug.Log(log.ToString());
+
+            if (made.Count > 0) Selection.activeObject = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(OutputDir);
+        }
+
+        [MenuItem(MenuRoot + "설정 파일 열기 (위치·크기)", priority = 41)]
+        static void OpenConfig()
+        {
+            if (!EnsureSetup()) return;
+            SelectConfig();
+            EditorUtility.OpenWithDefaultApp(ConfigPath);
+        }
+
+        [MenuItem(MenuRoot + "Source 폴더 열기", priority = 42)]
+        static void OpenSourceFolder()
+        {
+            if (!EnsureSetup()) return;
+            EditorUtility.RevealInFinder(SourceDir + "/");
+        }
+
+        // ───────── 처리 ─────────
+
+        /// <summary>폴더와 기본 설정 파일이 없으면 만든다. 처음 만든 경우 안내를 띄우고 false.</summary>
+        static bool EnsureSetup()
+        {
+            bool createdDir = !Directory.Exists(SourceDir) || !Directory.Exists(OutputDir);
+            Directory.CreateDirectory(SourceDir);
+            Directory.CreateDirectory(OutputDir);
+            if (File.Exists(ConfigPath))
+            {
+                if (createdDir) AssetDatabase.Refresh();
+                return true;
+            }
+
+            File.WriteAllText(ConfigPath, DefaultConfigJson);
+            AssetDatabase.Refresh();
+            SelectConfig();
+            EditorUtility.DisplayDialog("방 레이어 만들기",
+                "처음 실행이라 폴더와 설정 파일을 만들었어요.\n\n" +
+                $"• 그림 넣는 곳: {SourceDir}\n" +
+                $"• 결과가 나오는 곳: {OutputDir}\n" +
+                $"• 위치·크기 설정: {ConfigPath}\n\n" +
+                "Source 폴더에 그림을 넣고 메뉴를 다시 실행하세요.", "확인");
+            return false;
+        }
+
+        static void SelectConfig()
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<TextAsset>(ConfigPath);
+            if (asset != null)
+            {
+                Selection.activeObject = asset;
+                EditorGUIUtility.PingObject(asset);
+            }
+        }
+
+        static Config LoadConfig(out string error)
+        {
+            error = null;
+            try
+            {
+                var config = JsonUtility.FromJson<Config>(File.ReadAllText(ConfigPath));
+                if (config == null) { error = "내용이 비어 있어요."; return null; }
+                if (config.canvasWidth <= 0 || config.canvasHeight <= 0) { error = "canvasWidth, canvasHeight 는 1 이상이어야 해요."; return null; }
+                if (config.layers == null) config.layers = new LayerEntry[0];
+                return config;
+            }
+            catch (Exception e)
+            {
+                error = "JSON 형식이 틀렸어요 (쉼표, 따옴표, 괄호를 확인하세요).\n" + e.Message;
+                return null;
+            }
+        }
+
+        /// <summary>그림 하나를 방 캔버스에 붙여 저장한다.</summary>
+        static bool Compose(Config config, LayerEntry layer, string srcPath, string outPath, List<string> notes)
+        {
+            var src = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            Texture2D canvas = null;
+            try
+            {
+                if (!src.LoadImage(File.ReadAllBytes(srcPath)))
+                {
+                    notes.Add($"⚠ {layer.name}: 그림 파일을 읽지 못했어요 ({layer.source}). PNG 로 저장했는지 확인하세요.");
+                    return false;
+                }
+
+                int w = src.width, h = src.height;
+                Color32[] pixels = src.GetPixels32();
+
+                // 크기 맞추기 (최근접 이웃)
+                int targetW = layer.width > 0 ? layer.width : w;
+                int targetH = layer.height > 0 ? layer.height : h;
+                if (targetW != w || targetH != h)
+                {
+                    pixels = ResizeNearest(pixels, w, h, targetW, targetH);
+                    notes.Add($"• {layer.name}: 그림 크기 {w}×{h} 를 {targetW}×{targetH} 로 맞췄어요 (최근접 이웃). 도트가 어긋나 보이면 미리 정확한 크기로 줄여 넣으세요.");
+                    w = targetW;
+                    h = targetH;
+                }
+
+                // 배경색 → 투명
+                if (!string.IsNullOrWhiteSpace(config.keyColor))
+                {
+                    if (ColorUtility.TryParseHtmlString(config.keyColor, out Color key))
+                        KeyOut(pixels, key, Mathf.Clamp(config.keyTolerance, 0, 255));
+                    else
+                        notes.Add($"⚠ keyColor '{config.keyColor}' 를 색으로 읽지 못해 배경색을 지우지 않았어요 (예: #FF00FF).");
+                }
+
+                // 방 캔버스에 붙이기. 설정의 x, y 는 왼쪽 위 기준, 텍스처 픽셀은 왼쪽 아래 기준이라 위아래를 뒤집는다.
+                int cw = config.canvasWidth, ch = config.canvasHeight;
+                var outPixels = new Color32[cw * ch];
+                int clipped = 0;
+                for (int py = 0; py < h; py++)
+                {
+                    int canvasRowFromTop = layer.y + py;
+                    int srcRow = h - 1 - py;
+                    for (int px = 0; px < w; px++)
+                    {
+                        var c = pixels[srcRow * w + px];
+                        if (c.a == 0) continue;
+                        int cx = layer.x + px;
+                        if (cx < 0 || cx >= cw || canvasRowFromTop < 0 || canvasRowFromTop >= ch) { clipped++; continue; }
+                        outPixels[(ch - 1 - canvasRowFromTop) * cw + cx] = c;
+                    }
+                }
+                if (clipped > 0)
+                    notes.Add($"⚠ {layer.name}: 그림 일부({clipped}픽셀)가 방 캔버스 밖으로 나가 잘렸어요. x, y 또는 크기를 확인하세요.");
+
+                canvas = new Texture2D(cw, ch, TextureFormat.RGBA32, false);
+                canvas.SetPixels32(outPixels);
+                canvas.Apply();
+                File.WriteAllBytes(outPath, canvas.EncodeToPNG());
+                AssetDatabase.ImportAsset(outPath, ImportAssetOptions.ForceUpdate);
+                ApplyPixelArtSettings(outPath);
+                return true;
+            }
+            finally
+            {
+                UnityEngine.Object.DestroyImmediate(src);
+                if (canvas != null) UnityEngine.Object.DestroyImmediate(canvas);
+            }
+        }
+
+        static Color32[] ResizeNearest(Color32[] src, int sw, int sh, int dw, int dh)
+        {
+            var dst = new Color32[dw * dh];
+            for (int y = 0; y < dh; y++)
+            {
+                int sy = Mathf.Min(sh - 1, (int)((y + 0.5f) * sh / dh));
+                for (int x = 0; x < dw; x++)
+                {
+                    int sx = Mathf.Min(sw - 1, (int)((x + 0.5f) * sw / dw));
+                    dst[y * dw + x] = src[sy * sw + sx];
+                }
+            }
+            return dst;
+        }
+
+        static void KeyOut(Color32[] pixels, Color key, int tolerance)
+        {
+            Color32 k = key;
+            for (int i = 0; i < pixels.Length; i++)
+            {
+                var c = pixels[i];
+                if (Mathf.Abs(c.r - k.r) <= tolerance && Mathf.Abs(c.g - k.g) <= tolerance && Mathf.Abs(c.b - k.b) <= tolerance)
+                    pixels[i] = new Color32(0, 0, 0, 0);
+            }
+        }
+
+        /// <summary>도트 그림용 임포트 설정: Sprite, Point, 압축 없음, 밉맵 끔.</summary>
+        public static void ApplyPixelArtSettings(string path)
+        {
+            var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+            if (importer == null) return;
+            if (SetPixelArt(importer)) importer.SaveAndReimport();
+        }
+
+        /// <summary>바꾼 설정이 있으면 true.</summary>
+        internal static bool SetPixelArt(TextureImporter importer)
+        {
+            bool changed = importer.textureType != TextureImporterType.Sprite
+                           || importer.filterMode != FilterMode.Point
+                           || importer.textureCompression != TextureImporterCompression.Uncompressed
+                           || importer.mipmapEnabled
+                           || !importer.alphaIsTransparency;
+            importer.textureType = TextureImporterType.Sprite;
+            importer.spriteImportMode = SpriteImportMode.Single;
+            importer.filterMode = FilterMode.Point;
+            importer.textureCompression = TextureImporterCompression.Uncompressed;
+            importer.mipmapEnabled = false;
+            importer.alphaIsTransparency = true;
+            importer.npotScale = TextureImporterNPOTScale.None;
+            return changed;
+        }
+
+        // 기본 설정 (기획서 7-5-6 위치표 기준, 왼쪽 위가 0,0). 해·달·표정은 코드로 따로 배치하므로 넣지 않았다.
+        const string DefaultConfigJson =
+@"{
+  ""canvasWidth"": 168,
+  ""canvasHeight"": 126,
+  ""keyColor"": ""#FF00FF"",
+  ""keyTolerance"": 40,
+  ""layers"": [
+    { ""name"": ""wall"",          ""source"": ""wall.png"",          ""x"": 0,   ""y"": 0,  ""width"": 168, ""height"": 84 },
+    { ""name"": ""floor"",         ""source"": ""floor.png"",         ""x"": 0,   ""y"": 84, ""width"": 168, ""height"": 42 },
+    { ""name"": ""sky_morning"",   ""source"": ""sky_morning.png"",   ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
+    { ""name"": ""sky_day"",       ""source"": ""sky_day.png"",       ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
+    { ""name"": ""sky_evening"",   ""source"": ""sky_evening.png"",   ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
+    { ""name"": ""sky_night"",     ""source"": ""sky_night.png"",     ""x"": 116, ""y"": 12, ""width"": 48,  ""height"": 56 },
+    { ""name"": ""window_frame"",  ""source"": ""window_frame.png"",  ""x"": 112, ""y"": 8,  ""width"": 56,  ""height"": 64 },
+    { ""name"": ""bed"",           ""source"": ""bed.png"",           ""x"": 0,   ""y"": 86, ""width"": 56,  ""height"": 40 },
+    { ""name"": ""desk"",          ""source"": ""desk.png"",          ""x"": 58,  ""y"": 41, ""width"": 96,  ""height"": 79 },
+    { ""name"": ""screen_off"",    ""source"": ""screen_off.png"",    ""x"": 63,  ""y"": 44, ""width"": 58,  ""height"": 32 },
+    { ""name"": ""screen_on"",     ""source"": ""screen_on.png"",     ""x"": 63,  ""y"": 44, ""width"": 58,  ""height"": 32 },
+    { ""name"": ""chair"",         ""source"": ""chair.png"",         ""x"": 81,  ""y"": 88, ""width"": 22,  ""height"": 30 },
+    { ""name"": ""char_bed"",      ""source"": ""char_bed.png"",      ""x"": 18,  ""y"": 62, ""width"": 22,  ""height"": 32 },
+    { ""name"": ""char_desk"",     ""source"": ""char_desk.png"",     ""x"": 80,  ""y"": 62, ""width"": 24,  ""height"": 36 },
+    { ""name"": ""char_head_grip"",""source"": ""char_head_grip.png"",""x"": 78,  ""y"": 62, ""width"": 28,  ""height"": 36 },
+    { ""name"": ""speech_bubble"", ""source"": ""speech_bubble.png"", ""x"": 104, ""y"": 46, ""width"": 28,  ""height"": 18 }
+  ]
+}
+";
+    }
+
+    /// <summary>Assets/Art/Room 아래에 새로 들어온 그림은 처음 한 번 도트용 임포트 설정을 자동으로 적용한다.</summary>
+    class RoomPixelArtImporter : AssetPostprocessor
+    {
+        void OnPreprocessTexture()
+        {
+            if (!assetPath.StartsWith(RoomLayerComposer.RootDir + "/")) return;
+            if (!assetImporter.importSettingsMissing) return; // 사용자가 바꾼 설정은 건드리지 않는다
+            RoomLayerComposer.SetPixelArt((TextureImporter)assetImporter);
+        }
+    }
+}
