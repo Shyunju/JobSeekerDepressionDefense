@@ -197,7 +197,7 @@ namespace DepressionDefense.EditorTools
             if (!EditorUtility.DisplayDialog("상단 바·주인공 패널 다시 만들기",
                     "TopBar 와 CharacterPanel 을 지우고 새 구성으로 만들까요?\n" +
                     " - 상단 바: 왼쪽에 D-day와 통장 잔고, 오른쪽에 스탯 10개 (5열 2행)\n" +
-                    " - 주인공 패널: 캐릭터, 기분, 행동 설명, 휴대폰\n" +
+                    " - 주인공 패널: 캐릭터, 기분, 휴대폰\n" +
                     "다른 UI(행동, 일정, 로그, 엔딩)는 그대로 둡니다.\n" +
                     "두 패널 안에 넣어둔 스프라이트나 위치 조정은 사라집니다. (Ctrl+Z 로 되돌릴 수 있어요)",
                     "다시 만들기", "취소"))

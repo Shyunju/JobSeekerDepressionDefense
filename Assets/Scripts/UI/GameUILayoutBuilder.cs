@@ -13,7 +13,7 @@ namespace DepressionDefense
     ///  ├─ Background
     ///  ├─ TopBar ─ Left/(Day, Bank: 통장 잔고), Stats/(스탯 10개, 5열 2행)
     ///  ├─ ActionPanel ─ Header, Tabs, ScrollView/Viewport/Content/Section_*(카테고리별 행동 버튼)
-    ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Info, Phone(휴대폰: 시각 + 최신 알림)
+    ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Phone(휴대폰: 시각 + 최신 알림)
     ///  ├─ SchedulePanel ─ Header, RemainingTime, Hint, ScrollView(시간표 08~24시), ClearButton, StartButton
     ///  ├─ LogPanel ─ Log
     ///  ├─ CalendarPanel (비활성, 상단 바의 날짜를 클릭하면 열림)
@@ -331,7 +331,7 @@ namespace DepressionDefense
         }
 
         /// <summary>
-        /// 주인공 패널 (위에서부터): 이름 / 캐릭터(임시 도형) / 기분 / 행동 설명 / 아래 1/3 은 휴대폰 화면.
+        /// 주인공 패널 (위에서부터): 이름 / 캐릭터(임시 도형) / 기분 / 아래 1/3 은 휴대폰 화면.
         /// </summary>
         public static RectTransform BuildCharacterPanel(GameUI ui, Transform root)
         {
@@ -352,9 +352,6 @@ namespace DepressionDefense
 
             ui.moodText = UIFactory.CreateText("Mood", panel, "씩씩함", 24, TextAnchor.MiddleCenter);
             ui.moodText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.6f), 2);
-
-            ui.infoText = UIFactory.CreateText("Info", panel, "", 17, TextAnchor.UpperCenter, new Color(0.85f, 0.85f, 0.9f));
-            ui.infoText.rectTransform.Place(new Vector2(0, 0.345f), new Vector2(1, 0.5f), 6);
 
             ui.phoneView = BuildPhone(panel);
             return panel;

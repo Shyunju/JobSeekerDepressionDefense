@@ -37,8 +37,6 @@ namespace DepressionDefense
         [SerializeField] internal Color characterBrightColor = new Color(1f, 0.85f, 0.45f);
         [SerializeField] internal Color characterDarkColor = new Color(0.22f, 0.22f, 0.38f);
         [SerializeField] internal TMP_Text moodText;
-        [Tooltip("행동 버튼에 마우스를 올리면 설명이 표시되는 텍스트")]
-        [SerializeField] internal TMP_Text infoText;
         [Tooltip("주인공 패널 아래의 휴대폰 (현재 시각 + 최신 알림)")]
         [SerializeField] internal PhoneView phoneView;
 
@@ -348,7 +346,7 @@ namespace DepressionDefense
             foreach (var view in _actionButtons)
             {
                 var action = db.Actions.Find(a => a.id == view.actionId);
-                view.Bind(action, a => _gm.PlaceAtFirstFit(a), ShowActionInfo, ClearActionInfo, this);
+                view.Bind(action, a => _gm.PlaceAtFirstFit(a), null, null, this);
             }
 
             // 카테고리 묶음 제목 (행동 개수)
@@ -394,7 +392,6 @@ namespace DepressionDefense
             if (dragGhostImage != null) dragGhostImage.gameObject.SetActive(false);
             if (phoneView != null) phoneView.ShowNotification(_gm.LatestNotification, false);
             if (phoneView != null) phoneView.StopIncomingCall();
-            if (infoText != null) infoText.text = "";
             if (logText != null) logText.text = "";
         }
 
@@ -435,23 +432,6 @@ namespace DepressionDefense
             _gm.NewGame();
         }
 
-        void ShowActionInfo(ActionData a)
-        {
-            if (infoText == null) return;
-            string condition = "";
-            if (a.HasUnlockCondition)
-            {
-                bool unlocked = _gm.IsUnlocked(a);
-                condition = $"  <color={(unlocked ? "#9BE59B" : "#FF9C9C")}>[{a.UnlockConditionLabel}]</color>";
-            }
-            infoText.text = $"<b>{a.displayName}</b> <size=14>{a.category.DisplayName()} · {a.DurationLabel}</size>{condition}\n{a.description}";
-        }
-
-        void ClearActionInfo()
-        {
-            if (infoText != null) infoText.text = "";
-        }
-
         // ───────────────────────── 시간표 블록 선택 / 취소 ─────────────────────────
 
         void ShowEventPopup(EventPopupInfo info)
@@ -466,20 +446,12 @@ namespace DepressionDefense
             else calendar.Open(_gm);
         }
 
-        void ShowEventInfo(GameEventData ev)
-        {
-            if (infoText == null || ev == null) return;
-            infoText.text = $"<b>[이벤트] {ev.title}</b> <size=14>{ev.kind.DisplayName()} · {ev.TimeLabel} · 취소 불가</size>\n" +
-                            $"조건: {ev.BuildConditionLabel(_gm.State.Stats)}";
-        }
-
         void OnBlockClicked(ScheduleBlockView block)
         {
-            // 이벤트 블록은 고정: X 대신 설명을 보여준다
+            // 이벤트 블록은 고정이라 X 가 나오지 않는다
             if (block.Item != null && block.Item.IsFixed)
             {
                 DeselectBlock();
-                ShowEventInfo(block.Item.Event);
                 return;
             }
             if (_gm.Phase != GamePhase.Planning) return;
