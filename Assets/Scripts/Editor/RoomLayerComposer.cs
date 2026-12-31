@@ -49,7 +49,7 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "방 레이어 만들기 (Source → Layers)", priority = 40)]
         public static void ComposeAll()
         {
-            if (!EnsureSetup()) return;
+            bool firstRun = EnsureSetup();
 
             var config = LoadConfig(out string error);
             if (config == null)
@@ -59,31 +59,64 @@ namespace DepressionDefense.EditorTools
                 return;
             }
 
+            // Source 폴더의 그림들. 이름은 대소문자와 확장자(png/jpg)를 가리지 않고 찾는다.
+            var sources = FindSourceImages();
+            var used = new HashSet<string>();
+
             var made = new List<string>();
             var missing = new List<string>();
             var notes = new List<string>();
             foreach (var layer in config.layers)
             {
                 if (layer == null || string.IsNullOrWhiteSpace(layer.name) || string.IsNullOrWhiteSpace(layer.source)) continue;
-                string srcPath = $"{SourceDir}/{layer.source}";
-                if (!File.Exists(srcPath))
+                string key = Path.GetFileNameWithoutExtension(layer.source.Trim()).ToLowerInvariant();
+                if (!sources.TryGetValue(key, out string srcPath))
                 {
-                    missing.Add($"{layer.name} ({layer.source})");
+                    missing.Add(layer.source);
                     continue;
                 }
+                used.Add(key);
                 string outPath = $"{OutputDir}/{layer.name}.png";
                 if (Compose(config, layer, srcPath, outPath, notes)) made.Add(layer.name);
             }
 
+            var unmatched = new List<string>();
+            foreach (var kv in sources)
+                if (!used.Contains(kv.Key)) unmatched.Add(Path.GetFileName(kv.Value));
+
             AssetDatabase.Refresh();
 
+            // 콘솔 기록
             var log = new System.Text.StringBuilder();
             log.Append($"[DepressionDefense] 방 레이어 {made.Count}개를 만들었어요 ({OutputDir}, {config.canvasWidth}×{config.canvasHeight}).");
             if (made.Count > 0) log.Append("\n만든 레이어: " + string.Join(", ", made));
+            if (unmatched.Count > 0) log.Append("\n설정에 없는 이름이라 쓰지 않은 그림: " + string.Join(", ", unmatched));
             if (missing.Count > 0) log.Append("\n아직 그림이 없는 레이어 (건너뜀): " + string.Join(", ", missing));
             foreach (var n in notes) log.Append("\n" + n);
-            if (notes.Count > 0) Debug.LogWarning(log.ToString());
+            if (notes.Count > 0 || unmatched.Count > 0) Debug.LogWarning(log.ToString());
             else Debug.Log(log.ToString());
+
+            // 결과 창
+            var msg = new System.Text.StringBuilder();
+            if (firstRun) msg.Append("처음 실행이라 폴더와 설정 파일을 만들었어요.\n\n");
+            if (made.Count > 0)
+                msg.Append($"레이어 {made.Count}개를 만들었어요 → {OutputDir}\n{string.Join(", ", made)}\n");
+            else
+                msg.Append("새로 만든 레이어가 없어요.\n");
+
+            if (sources.Count == 0)
+            {
+                msg.Append($"\nSource 폴더에 그림(png, jpg)이 없어요.\n그림 넣는 곳: {SourceDir}\n(메뉴 '방 레이어 > Source 폴더 열기')");
+            }
+            else if (unmatched.Count > 0)
+            {
+                msg.Append("\n설정 파일에 없는 이름이라 쓰지 않은 그림:\n  " + string.Join(", ", unmatched) +
+                           "\n파일 이름을 설정의 source 이름(예: desk.png)으로 바꾸거나, 설정 파일에 줄을 추가하세요.");
+            }
+            if (notes.Count > 0) msg.Append("\n\n" + string.Join("\n", notes));
+            if (made.Count == 0 && sources.Count > 0 && unmatched.Count == 0 && notes.Count == 0)
+                msg.Append("\n콘솔 창의 기록을 확인하세요.");
+            EditorUtility.DisplayDialog("방 레이어 만들기", msg.ToString(), "확인");
 
             if (made.Count > 0) Selection.activeObject = AssetDatabase.LoadAssetAtPath<UnityEngine.Object>(OutputDir);
         }
@@ -91,7 +124,7 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "설정 파일 열기 (위치·크기)", priority = 41)]
         static void OpenConfig()
         {
-            if (!EnsureSetup()) return;
+            EnsureSetup();
             SelectConfig();
             EditorUtility.OpenWithDefaultApp(ConfigPath);
         }
@@ -99,13 +132,13 @@ namespace DepressionDefense.EditorTools
         [MenuItem(MenuRoot + "Source 폴더 열기", priority = 42)]
         static void OpenSourceFolder()
         {
-            if (!EnsureSetup()) return;
+            EnsureSetup();
             EditorUtility.RevealInFinder(SourceDir + "/");
         }
 
         // ───────── 처리 ─────────
 
-        /// <summary>폴더와 기본 설정 파일이 없으면 만든다. 처음 만든 경우 안내를 띄우고 false.</summary>
+        /// <summary>폴더와 기본 설정 파일이 없으면 만든다. 설정 파일을 새로 만들었으면 true.</summary>
         static bool EnsureSetup()
         {
             bool createdDir = !Directory.Exists(SourceDir) || !Directory.Exists(OutputDir);
@@ -114,19 +147,26 @@ namespace DepressionDefense.EditorTools
             if (File.Exists(ConfigPath))
             {
                 if (createdDir) AssetDatabase.Refresh();
-                return true;
+                return false;
             }
 
             File.WriteAllText(ConfigPath, DefaultConfigJson);
             AssetDatabase.Refresh();
-            SelectConfig();
-            EditorUtility.DisplayDialog("방 레이어 만들기",
-                "처음 실행이라 폴더와 설정 파일을 만들었어요.\n\n" +
-                $"• 그림 넣는 곳: {SourceDir}\n" +
-                $"• 결과가 나오는 곳: {OutputDir}\n" +
-                $"• 위치·크기 설정: {ConfigPath}\n\n" +
-                "Source 폴더에 그림을 넣고 메뉴를 다시 실행하세요.", "확인");
-            return false;
+            return true;
+        }
+
+        /// <summary>Source 폴더의 그림 파일. 키는 확장자를 뺀 소문자 이름.</summary>
+        static Dictionary<string, string> FindSourceImages()
+        {
+            var result = new Dictionary<string, string>();
+            foreach (var file in Directory.GetFiles(SourceDir))
+            {
+                string ext = Path.GetExtension(file).ToLowerInvariant();
+                if (ext != ".png" && ext != ".jpg" && ext != ".jpeg") continue;
+                string key = Path.GetFileNameWithoutExtension(file).ToLowerInvariant();
+                if (ext == ".png" || !result.ContainsKey(key)) result[key] = file.Replace('\\', '/');
+            }
+            return result;
         }
 
         static void SelectConfig()
