@@ -31,6 +31,8 @@ namespace DepressionDefense
         [SerializeField] internal ActionButtonView actionButtonPrefab;
 
         [Header("주인공")]
+        [Tooltip("방 안의 주인공 (행동에 따라 모습이 바뀐다)")]
+        [SerializeField] internal RoomCharacterView roomCharacter;
         [SerializeField] internal Image characterImage;
         [Tooltip("우울도가 오를수록 캐릭터 이미지를 어둡게 칠한다.")]
         [SerializeField] internal bool tintCharacterByDepression = true;
@@ -187,6 +189,15 @@ namespace DepressionDefense
             {
                 ReplacePanel(root, "CharacterPanel", () => GameUILayoutBuilder.BuildCharacterPanel(this, root), destroy, created);
                 changes.Add("주인공 패널(휴대폰)");
+            }
+            if (roomCharacter == null)
+            {
+                var character = GameUILayoutBuilder.AddRoomCharacter(this);
+                if (character != null)
+                {
+                    created?.Invoke(character);
+                    changes.Add("방 안의 주인공");
+                }
             }
             if (dragGhostImage == null)
             {
@@ -684,6 +695,8 @@ namespace DepressionDefense
 
             if (phoneView != null) phoneView.SetClock(_gm.CurrentHour, cfg.FormatDate(state.Day));
             if (calendar != null && calendar.IsOpen) calendar.Render();
+
+            if (roomCharacter != null) roomCharacter.Refresh(_gm);
 
             int dep = state.Stats[StatType.Depression];
             if (characterImage != null && tintCharacterByDepression)

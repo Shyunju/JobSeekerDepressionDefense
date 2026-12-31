@@ -87,6 +87,8 @@ namespace DepressionDefense.EditorTools
                     if (GUILayout.Button(gm.IsRinging ? "울리는 중..." : "전화 오게 하기")) gm.DebugQueueCall();
                 }
 
+                DrawRoomPreview(gm);
+
                 // 꿈 미니게임. 우울도 기준과 상관없이 지금 스탯으로 바로 시작한다.
                 using (new EditorGUI.DisabledScope(gm.Phase != GamePhase.Planning))
                 using (new EditorGUILayout.HorizontalScope())
@@ -169,6 +171,26 @@ namespace DepressionDefense.EditorTools
 
             if (gm.Phase == GamePhase.Ended)
                 EditorGUILayout.HelpBox("엔딩이 나서 스탯을 바꿀 수 없어요. 엔딩 화면에서 다시 시작하면 다시 쓸 수 있어요.", MessageType.None);
+        }
+
+        /// <summary>방 안의 주인공 모습을 행동별로 바로 확인한다 (진행 상황과 스탯에는 영향 없음).</summary>
+        static void DrawRoomPreview(GameManager gm)
+        {
+            var room = Object.FindAnyObjectByType<RoomCharacterView>();
+            if (room == null) return;
+            var names = new System.Collections.Generic.List<string> { "진행 상황대로" };
+            var ids = new System.Collections.Generic.List<string> { "" };
+            foreach (var a in gm.Database.Actions)
+            {
+                names.Add(a.displayName);
+                ids.Add(a.id);
+            }
+            names.Add(gm.Database.IdleAction.displayName);
+            ids.Add(gm.Database.IdleAction.id);
+
+            int now = Mathf.Max(0, ids.IndexOf(room.PreviewActionId));
+            int next = EditorGUILayout.Popup(new GUIContent("방 미리보기", "고른 행동의 주인공 모습을 방에 보여준다"), now, names.ToArray());
+            if (next != now) room.Preview(ids[next], gm);
         }
 
         /// <summary>

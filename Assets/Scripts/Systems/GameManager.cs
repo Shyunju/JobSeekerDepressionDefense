@@ -29,6 +29,8 @@ namespace DepressionDefense
         public int CurrentHour { get; private set; }
         /// <summary>실행 중인 시간표 항목 (없으면 null = 빈 시간).</summary>
         public ScheduledAction ExecutingItem { get; private set; }
+        /// <summary>지금 하고 있는 행동. 빈 시간에는 멍때리기, 계획 중이거나 이벤트 블록이면 null.</summary>
+        public ActionData CurrentAction { get; private set; }
         public EndingData Ending { get; private set; }
 
         readonly List<PhoneNotification> _notifications = new List<PhoneNotification>();
@@ -131,6 +133,7 @@ namespace DepressionDefense
             State = new GameState(Config);
             Ending = null;
             ExecutingItem = null;
+            CurrentAction = null;
             _notifications.Clear();
             _events.PlanNewGame(State);
             StartMorning(null);
@@ -151,6 +154,7 @@ namespace DepressionDefense
             State.ClearAll();
             CurrentHour = State.WakeHour;
             ExecutingItem = null;
+            CurrentAction = null;
             Phase = GamePhase.Planning;
         }
 
@@ -259,6 +263,8 @@ namespace DepressionDefense
                     ExecutingItem = item != null && afford ? item : null;
                 }
 
+                CurrentAction = action;
+
                 // 연출 시간: 일정 하나 = secondsPerScheduleItem 초. 이어진 빈 시간은 묶어서 한 일정으로 친다.
                 float hourSeconds;
                 if (item == null)
@@ -338,6 +344,7 @@ namespace DepressionDefense
             }
 
             ExecutingItem = null;
+            CurrentAction = null;
             CurrentHour = State.SleepHour;
             OnStateChanged?.Invoke();
             yield return Wait(Config.nightSeconds);
@@ -789,6 +796,7 @@ namespace DepressionDefense
         void TriggerEnding(EndingData ending)
         {
             ExecutingItem = null;
+            CurrentAction = null;
             Phase = GamePhase.Ended;
             Ending = ending;
             OnStateChanged?.Invoke();

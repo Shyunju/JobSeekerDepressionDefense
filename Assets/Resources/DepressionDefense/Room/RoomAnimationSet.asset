@@ -1,0 +1,92 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 72595fa8c04d547ebbda87531707dd82, type: 3}
+  m_Name: RoomAnimationSet
+  m_EditorClassIdentifier: Assembly-CSharp::DepressionDefense.RoomAnimationSet
+  planning: {fileID: 11400000, guid: 11f4755dbc914451981ff3bdc2a7447b, type: 2}
+  eventBlock: {fileID: 11400000, guid: 695cc2eb0981a42789bcfd1679ce5474, type: 2}
+  actions:
+  - actionId: study
+    note: "\uACF5\uBD80"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: cafe_study
+    note: "\uCE74\uD398\uC5D0\uC11C \uACF5\uBD80\uD558\uAE30"
+    animation: {fileID: 11400000, guid: 695cc2eb0981a42789bcfd1679ce5474, type: 2}
+  - actionId: project
+    note: "\uD504\uB85C\uC81D\uD2B8"
+    animation: {fileID: 11400000, guid: 944775996d5054e2ca5c30eee617843a, type: 2}
+  - actionId: job_search
+    note: "\uACF5\uACE0 \uCC3E\uC544\uBCF4\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: resume
+    note: "\uC774\uB825\uC11C \uC4F0\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: portfolio
+    note: "\uD3EC\uD2B8\uD3F4\uB9AC\uC624 \uC791\uC131"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: coding_test
+    note: "\uCF54\uB529 \uD14C\uC2A4\uD2B8 \uC5F0\uC2B5"
+    animation: {fileID: 11400000, guid: 944775996d5054e2ca5c30eee617843a, type: 2}
+  - actionId: interview
+    note: "\uBA74\uC811 \uC900\uBE44"
+    animation: {fileID: 11400000, guid: 60feb0eae637a4fc6bf540b31773a315, type: 2}
+  - actionId: news
+    note: "\uB274\uC2A4 \uBCF4\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: friend
+    note: "\uCE5C\uAD6C \uB9CC\uB098\uAE30"
+    animation: {fileID: 11400000, guid: 695cc2eb0981a42789bcfd1679ce5474, type: 2}
+  - actionId: book
+    note: "\uCC45 \uC77D\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: hobby
+    note: "\uCDE8\uBBF8 \uC0DD\uD65C"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: game
+    note: "\uAC8C\uC784\uD558\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: youtube
+    note: "\uC720\uD29C\uBE0C \uBCF4\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: exercise
+    note: "\uC6B4\uB3D9\uD558\uAE30"
+    animation: {fileID: 11400000, guid: 695cc2eb0981a42789bcfd1679ce5474, type: 2}
+  - actionId: home_movie
+    note: "\uC9D1\uC5D0\uC11C \uC601\uD654 \uBCF4\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: cinema
+    note: "\uC601\uD654\uAD00\uC5D0\uC11C \uC601\uD654 \uBCF4\uAE30"
+    animation: {fileID: 11400000, guid: 695cc2eb0981a42789bcfd1679ce5474, type: 2}
+  - actionId: meditation
+    note: "\uBA85\uC0C1\uD558\uAE30"
+    animation: {fileID: 11400000, guid: 11f4755dbc914451981ff3bdc2a7447b, type: 2}
+  - actionId: shopping
+    note: "\uC1FC\uD551\uD558\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: eat_in
+    note: "\uC9D1\uBC25 \uBA39\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: eat_out
+    note: "\uBC30\uB2EC \uC74C\uC2DD \uBA39\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: parttime
+    note: "\uC54C\uBC14\uD558\uAE30"
+    animation: {fileID: 11400000, guid: 695cc2eb0981a42789bcfd1679ce5474, type: 2}
+  - actionId: diary
+    note: "\uC77C\uAE30 \uC4F0\uAE30"
+    animation: {fileID: 11400000, guid: fe4df7f3bb4fd432f91a47d0190a03d2, type: 2}
+  - actionId: hair_salon
+    note: "\uBBF8\uC6A9\uC2E4 \uAC00\uAE30"
+    animation: {fileID: 11400000, guid: 695cc2eb0981a42789bcfd1679ce5474, type: 2}
+  - actionId: idle
+    note: "\uBA4D\uB54C\uB9AC\uAE30"
+    animation: {fileID: 11400000, guid: 11f4755dbc914451981ff3bdc2a7447b, type: 2}

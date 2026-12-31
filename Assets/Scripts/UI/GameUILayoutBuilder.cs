@@ -364,13 +364,15 @@ namespace DepressionDefense
             roomRt.anchorMin = new Vector2(0, 1);
             roomRt.anchorMax = new Vector2(1, 1);
             roomRt.pivot = new Vector2(0.5f, 1);
-            roomRt.offsetMin = new Vector2(6, -418);
-            roomRt.offsetMax = new Vector2(-6, -38);
+            roomRt.offsetMin = new Vector2(8, -416); // 504×378 = 168×126 도트의 3배
+            roomRt.offsetMax = new Vector2(-8, -38);
             var roomAspect = room.gameObject.AddComponent<AspectRatioFitter>();
-            roomAspect.aspectRatio = 4f / 3f;
             roomAspect.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+            roomAspect.aspectRatio = 4f / 3f; // 모드를 바꾸면 비율이 다시 계산되므로 나중에 정한다
             AddZoneBorder(room, new Color(0.75f, 0.82f, 1f));
             UIFactory.CreateText("ZoneLabel", roomRt, "주인공의 방 (4:3)", 24, TextAnchor.MiddleCenter).rectTransform.Stretch();
+
+            AddRoomCharacter(ui, room.transform);
 
             // 표정 칸: 정사각형. 임시 얼굴(사각형 + 눈 두 개). Character 의 Image 에 스프라이트를 넣으면 된다.
             var face = UIFactory.CreatePanel("FaceView", panel, new Color(0.16f, 0.17f, 0.22f));
@@ -393,6 +395,24 @@ namespace DepressionDefense
 
             ui.phoneView = BuildPhone(panel);
             return panel;
+        }
+
+        /// <summary>
+        /// 방 안의 주인공을 만든다. RoomView/Characters(방 전체 크기)/Protagonist. 배경 레이어는 Characters 보다 위(먼저)에 두면 뒤에 그려진다.
+        /// room 을 비우면 씬의 RoomView 를 찾는다. 만든 오브젝트를 반환한다 (방이 없으면 null).
+        /// </summary>
+        public static GameObject AddRoomCharacter(GameUI ui, Transform room = null)
+        {
+            if (room == null) room = ui.transform.Find("CharacterPanel/RoomView");
+            if (room == null) return null;
+            var layer = UIFactory.CreateRect("Characters", room).Stretch();
+            var image = UIFactory.CreatePanel("Protagonist", layer, new Color(1f, 0.85f, 0.45f));
+            image.raycastTarget = false;
+            ui.roomCharacter = layer.gameObject.AddComponent<RoomCharacterView>();
+            ui.roomCharacter.image = image;
+            Vector2 canvas = RoomAnimation.Canvas;
+            image.rectTransform.Place(new Vector2(18 / canvas.x, 1 - 94 / canvas.y), new Vector2(40 / canvas.x, 1 - 62 / canvas.y)); // 침대에 앉은 자리
+            return layer.gameObject;
         }
 
         /// <summary>휴대폰 윗부분: 상태 표시줄(시각, 날짜) + 최신 알림 카드.</summary>

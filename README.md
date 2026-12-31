@@ -94,6 +94,11 @@
 - 이벤트 데이터: `events.json` → 실행 시 `GameEventData`(ScriptableObject)로 변환.
 - 엔딩: `EndingPanel`(평소 비활성).
 - 꿈 미니게임: 씬 `DreamScene`, 그림 `Assets/Art/Dream`(임시 도형), 프리팹 `Assets/Prefabs/Dream`(불안한 말, 탄환, 퍼지는 고리). 그림 파일을 같은 이름으로 바꾸면 그대로 반영된다. 말의 색과 한 칸씩 움직이는 간격은 `DreamWord` 프리팹, 보호막 색과 깜빡임은 `DreamGame` 인스펙터에서 바꾼다. 메뉴 `꿈 미니게임 씬 만들기`는 씬을 처음 모습으로 새로 만든다 (그림과 프리팹은 있는 것을 쓴다).
+- 방 안의 주인공 애니메이션 (기획서 7-5): 하는 행동에 따라 방(`RoomView`)의 주인공 모습이 바뀐다. 코드를 고치지 않고 `Assets/Resources/DepressionDefense/Room`의 에셋만 바꾸면 된다.
+  - 모습(`RoomAnimation`): `Bed_Sit`(침대), `Desk_Back`(책상 뒷모습), `Desk_HeadGrip`(머리 부여잡음), `Desk_Talk`(면접 말하기), `Outside`(외출, 안 보임). `Frames`에 스프라이트를 순서대로 넣으면 재생되고, 비어 있으면 정해진 자리에 사각형이 나온다. 속도는 `Frames Per Second`.
+  - 연결표(`RoomAnimationSet`): 행동마다 어떤 모습을 쓸지 정한다. 한 행동만 다르게 하려면 우클릭 `Create > DepressionDefense > 방 애니메이션`으로 새로 만들어 그 행동 줄에 넣는다.
+  - 행동을 새로 추가했으면 메뉴 `방 애니메이션 에셋 만들기·채우기`를 실행해 표에 줄을 추가한다. 표에 없는 행동은 침대에 앉은 모습이 나온다.
+  - Play 중 디버그 인스펙터의 `방 미리보기`에서 행동을 고르면 그 모습을 바로 볼 수 있다.
 - 방 레이어 (기획서 7-5-6): 메뉴 `Tools > 취준생 우울증 디펜스 > 방 레이어 > 방 레이어 만들기`. `Assets/Art/Room/Source`에 넣은 사물 크기 그림을 방 크기(168×126) 투명 캔버스의 정해진 위치에 붙여 `Assets/Art/Room/Layers`에 저장한다. 위치·크기는 `Assets/Art/Room/RoomLayers.json`(왼쪽 위가 0,0)에서 정한다. 배경색 마젠타(#FF00FF, 실제 색은 그림 네 모서리에서 찾음)는 투명이 되고 가장자리의 분홍빛 테두리도 정리된다(`removeFringe`). 레이어에 `"noKey": true`를 넣으면 그 레이어는 배경색을 지우지 않는다(창밖 하늘). 그림 이름은 대소문자·확장자(png/jpg)를 가리지 않고 찾고, 실행 결과는 창으로 보여 준다. 크기가 다르면 최근접 이웃으로 맞춘다. `Assets/Art/Room` 아래 그림은 처음 들어올 때 도트용 임포트 설정(Point, 압축 없음, 밉맵 끔)이 자동으로 적용된다.
 - 한글 폰트: 편집 화면과 실행 화면 모두 Noto Sans KR로 표시된다. GameUI의 `Korean Font`에 다른 TMP 폰트 에셋을 넣으면 실행 시 그 폰트를 쓴다.
 
@@ -110,6 +115,7 @@ Assets/Scripts
 ├─ UI/       GameUI(메인 화면), GameUILayoutBuilder(기본 레이아웃), UIFactory(도형 생성 헬퍼)
 │  └─ Views/ StatView, ActionButtonView, ActionCategoryTabView, ActionCategorySectionView,
 │            ScheduleTimelineView, ScheduleHourRowView, ScheduleBlockView, PhoneView, EndingPanelView
+│  └─ Room/  RoomCharacterView(방 안의 주인공 재생), RoomAnimation(모습 하나), RoomAnimationSet(행동 → 모습 표)
 └─ Editor/   ContentAssetGenerator(GameConfig 에셋 생성), SceneSetupMenu(씬 구성 메뉴), DreamSceneBuilder(꿈 씬 만들기), GameManagerDebugEditor(디버그 인스펙터)
 ```
 
