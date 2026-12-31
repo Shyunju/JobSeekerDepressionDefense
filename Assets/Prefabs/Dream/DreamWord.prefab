@@ -51,7 +51,7 @@ MonoBehaviour:
   worryColor: {r: 0, g: 0, b: 0, a: 1}
   worryBackdrop: {r: 1, g: 0.33, b: 0.3, a: 1}
   comfortColor: {r: 1, g: 1, b: 1, a: 1}
-  comfortBackdrop: {r: 0.93, g: 0.45, b: 0.08, a: 1}
+  comfortBackdrop: {r: 0.42, g: 0.7, b: 0.16, a: 1}
   comfortSpeed: 1.6
   worryStepSeconds: 0.6
   comfortStepSeconds: 0.2

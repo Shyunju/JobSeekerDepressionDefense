@@ -16,7 +16,7 @@ namespace DepressionDefense
         [SerializeField] internal Color worryColor = Color.black;
         [SerializeField] internal Color worryBackdrop = new Color(1f, 0.33f, 0.30f);
         [SerializeField] internal Color comfortColor = Color.white;
-        [SerializeField] internal Color comfortBackdrop = new Color(0.93f, 0.45f, 0.08f);
+        [SerializeField] internal Color comfortBackdrop = new Color(0.42f, 0.70f, 0.16f);
         [Tooltip("응원으로 바뀐 말이 내려앉는 속도")]
         [SerializeField] internal float comfortSpeed = 1.6f;
         [Tooltip("불안한 말이 한 칸 움직이는 간격(초). 길수록 더 뚝뚝 끊겨 보인다 (내려오는 데 걸리는 시간은 그대로)")]

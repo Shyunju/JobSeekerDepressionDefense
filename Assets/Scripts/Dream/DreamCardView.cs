@@ -9,12 +9,8 @@ namespace DepressionDefense
     {
         [SerializeField] internal Image background;
         [SerializeField] internal TMP_Text label;
-        [Tooltip("오늘 한 일 / 친구의 말 꼬리표")]
-        [SerializeField] internal TMP_Text tagLabel;
         [SerializeField] internal Color normalColor = new Color(0.13f, 0.32f, 0.80f, 1f);
         [SerializeField] internal Color matchColor = new Color(0.25f, 0.62f, 1f, 1f);
-        [SerializeField] internal Color praiseColor = new Color(0.62f, 0.90f, 0.62f);
-        [SerializeField] internal Color friendColor = new Color(0.62f, 0.83f, 1f);
 
         public DreamCard Card { get; private set; }
 
@@ -24,9 +20,6 @@ namespace DepressionDefense
             gameObject.SetActive(card != null);
             if (card == null) return;
             label.text = card.Text;
-            tagLabel.text = card.Kind == DreamCardKind.Praise ? GameText.Get("dream.tagPraise")
-                : card.Kind == DreamCardKind.Friend ? GameText.Get("dream.tagFriend") : "";
-            tagLabel.color = card.Kind == DreamCardKind.Friend ? friendColor : praiseColor;
             Highlight("");
         }
 

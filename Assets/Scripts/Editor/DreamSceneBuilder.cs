@@ -306,12 +306,10 @@ namespace DepressionDefense.EditorTools
                 var view = card.gameObject.AddComponent<DreamCardView>();
                 view.background = card;
                 view.label = UIFactory.CreateText("Label", card.transform, "응원 카드", 28, TextAnchor.MiddleCenter);
-                view.label.rectTransform.Place(Vector2.zero, new Vector2(1, 0.78f), 4);
+                view.label.rectTransform.Place(Vector2.zero, Vector2.one, 8);
                 view.label.enableAutoSizing = true;
                 view.label.fontSizeMin = 16;
                 view.label.fontSizeMax = 28;
-                view.tagLabel = UIFactory.CreateText("Tag", card.transform, "", 16, TextAnchor.MiddleCenter);
-                view.tagLabel.rectTransform.Place(new Vector2(0, 0.70f), Vector2.one, 2);
                 game.cards[i] = view;
             }
 

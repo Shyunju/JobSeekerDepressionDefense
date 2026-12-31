@@ -42,8 +42,10 @@ namespace DepressionDefense
         [SerializeField] internal Color shieldColor = new Color(0.45f, 0.80f, 1f);
         [Tooltip("불안한 말이 닿으면 이 색으로 깜빡인다")]
         [SerializeField] internal Color shieldHitColor = new Color(1f, 0.15f, 0.15f);
+        [Tooltip("응원으로 바뀐 말이 닿으면 이 색으로 깜빡인다")]
+        [SerializeField] internal Color shieldComfortColor = new Color(0.65f, 1f, 0.25f);
         [SerializeField] internal int shieldBlinks = 2;
-        [Tooltip("한 번 깜빡일 때 붉은 시간(초). 돌아온 시간도 같다")]
+        [Tooltip("한 번 깜빡일 때 색이 바뀌어 있는 시간(초). 돌아온 시간도 같다")]
         [SerializeField] internal float shieldBlinkSeconds = 0.12f;
         [SerializeField] internal float spawnY = 5.4f;
         [Tooltip("폭발형 탄환이 함께 바꾸는 범위")]
@@ -81,6 +83,7 @@ namespace DepressionDefense
         bool _playing;
         float _elapsed, _nextSpawn, _shake, _glow, _blink, _hintUntil, _lastSpawnX;
         int _shieldNow, _comforted;
+        Color _blinkColor;
         Vector3 _cameraHome, _sleeperHome;
 
         /// <summary>한 판이 진행 중인지 (안내가 끝난 뒤부터 결과가 정해질 때까지).</summary>
@@ -292,18 +295,26 @@ namespace DepressionDefense
                 if (word.IsComfort)
                 {
                     _glow = Mathf.Min(1f, _glow + 0.12f); // 내려앉은 응원만큼 보호막이 밝아진다
+                    // 맞아서 붉게 깜빡이는 중이면 그대로 둔다 (위험 신호가 먼저)
+                    if (_blink <= 0 || _blinkColor != shieldHitColor) Blink(shieldComfortColor);
                     Pop(word.transform.position, 1.2f, word.comfortBackdrop);
                 }
                 else if (_playing)
                 {
                     _shieldNow = Mathf.Max(0, _shieldNow - _request.Config.dreamHitDamage);
                     _shake = 1f;
-                    _blink = shieldBlinks * 2 * shieldBlinkSeconds;
+                    Blink(shieldHitColor);
                     Pop(word.transform.position, 1.6f, shieldHitColor);
                 }
                 _words.RemoveAt(i);
                 Destroy(word.gameObject);
             }
+        }
+
+        void Blink(Color color)
+        {
+            _blinkColor = color;
+            _blink = shieldBlinks * 2 * shieldBlinkSeconds;
         }
 
         void TickBullets(float dt)
@@ -391,11 +402,11 @@ namespace DepressionDefense
 
             float ratio = Mathf.Clamp01(_shieldNow / (float)_request.Shield);
             _blink = Mathf.Max(0, _blink - dt);
-            // 붉은색 → 하늘색을 부드럽게 섞지 않고 딱딱 바꾼다
-            bool red = _blink > 0 && Mathf.CeilToInt(_blink / Mathf.Max(0.01f, shieldBlinkSeconds)) % 2 == 0;
-            var color = red ? shieldHitColor : Color.Lerp(shieldColor, Color.white, _glow * 0.35f);
-            shieldFill.color = WithAlpha(color, red ? 0.55f : Mathf.Lerp(0.12f, 0.30f, ratio) + _glow * 0.12f);
-            shieldRing.color = WithAlpha(color, red ? 1f : Mathf.Lerp(0.45f, 1f, ratio));
+            // 깜빡임 색 → 하늘색을 부드럽게 섞지 않고 딱딱 바꾼다
+            bool lit = _blink > 0 && Mathf.CeilToInt(_blink / Mathf.Max(0.01f, shieldBlinkSeconds)) % 2 == 0;
+            var color = lit ? _blinkColor : Color.Lerp(shieldColor, Color.white, _glow * 0.35f);
+            shieldFill.color = WithAlpha(color, lit ? 0.55f : Mathf.Lerp(0.12f, 0.30f, ratio) + _glow * 0.12f);
+            shieldRing.color = WithAlpha(color, lit ? 1f : Mathf.Lerp(0.45f, 1f, ratio));
         }
 
         void Pop(Vector2 position, float size, Color color)

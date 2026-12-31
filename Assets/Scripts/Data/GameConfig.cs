@@ -131,7 +131,7 @@ namespace DepressionDefense
         [Tooltip("한 판 시간(초)")]
         public float dreamSeconds = 60f;
         [Tooltip("불안한 말 하나가 보호막에 닿았을 때 줄어드는 내구도 (보호막 내구도 = 잠들기 직전, 밤 회복 전의 체력)")]
-        public int dreamHitDamage = 15;
+        public int dreamHitDamage = 5;
         [Tooltip("성공했을 때 우울도 변화")]
         public int dreamSuccessDepression = -5;
         [Tooltip("실패했을 때 우울도 변화 (자존감 보정을 받는다)")]
