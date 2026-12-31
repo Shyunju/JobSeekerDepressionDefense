@@ -132,7 +132,7 @@ namespace DepressionDefense.EditorTools
             if (!EditorUtility.DisplayDialog("일정·주인공 패널 다시 만들기",
                     "SchedulePanel 과 CharacterPanel 을 지우고 새 구성으로 만들까요?\n" +
                     " - 일정: 09~24시 시간표 스크롤 뷰 (드래그로 배치, 블록 클릭 시 X 로 취소)\n" +
-                    " - 주인공: 아래 1/3 에 휴대폰 (현재 시각 + 최신 알림)\n" +
+                    " - 주인공: 방(4:3), 표정 칸, 휴대폰 (현재 시각 + 최신 알림)\n" +
                     "다른 UI(상단, 행동, 로그, 엔딩)는 그대로 둡니다.\n" +
                     "두 패널 안에 넣어둔 스프라이트나 위치 조정은 사라집니다. (Ctrl+Z 로 되돌릴 수 있어요)",
                     "다시 만들기", "취소"))

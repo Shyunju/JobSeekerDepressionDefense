@@ -13,7 +13,7 @@ namespace DepressionDefense
     ///  ├─ Background
     ///  ├─ TopBar ─ Left/(Day, Bank: 통장 잔고), Stats/(스탯 10개, 5열 2행)
     ///  ├─ ActionPanel ─ Header, Tabs, ScrollView/Viewport/Content/Section_*(카테고리별 행동 버튼)
-    ///  ├─ CharacterPanel ─ Name, CharacterHolder/Character, Mood, Phone(휴대폰: 시각 + 최신 알림)
+    ///  ├─ CharacterPanel ─ Name, RoomView(방 4:3), FaceView/Character(표정 칸), Mood, Phone(휴대폰: 시각 + 최신 알림)
     ///  ├─ SchedulePanel ─ Header, RemainingTime, Hint, ScrollView(시간표 08~24시), ClearButton, StartButton
     ///  ├─ LogPanel ─ Log
     ///  ├─ CalendarPanel (비활성, 상단 바의 날짜를 클릭하면 열림)
@@ -126,7 +126,8 @@ namespace DepressionDefense
         public static RectTransform BuildActionPanel(GameUI ui, Transform root, IList<ActionData> actions)
         {
             var panel = UIFactory.CreatePanel("ActionPanel", root, PanelColor).rectTransform;
-            panel.Place(new Vector2(0, 0.245f), new Vector2(0.5f, 0.88f), 8);
+            panel.Place(new Vector2(0, 0.245f), new Vector2(0.496f, 0.88f), 8);
+            panel.offsetMax = new Vector2(-113.9f, -8);
 
             var header = UIFactory.CreateText("Header", panel, "<b>행동 선택</b>  <size=18>(클릭하면 일정의 빈 칸에 추가)</size>", 26);
             header.rectTransform.Place(new Vector2(0, 0.91f), new Vector2(1, 1), 10);
@@ -345,27 +346,50 @@ namespace DepressionDefense
         }
 
         /// <summary>
-        /// 주인공 패널 (위에서부터): 이름 / 캐릭터(임시 도형) / 기분 / 아래 1/3 은 휴대폰 화면.
+        /// 주인공 패널 (위에서부터): 이름 / 주인공의 방(4:3) / 왼쪽 아래 휴대폰, 오른쪽 아래 표정 칸과 기분.
         /// </summary>
         public static RectTransform BuildCharacterPanel(GameUI ui, Transform root)
         {
             var panel = UIFactory.CreatePanel("CharacterPanel", root, PanelColor).rectTransform;
-            panel.Place(new Vector2(0.5f, 0.245f), new Vector2(0.72f, 0.88f), 8);
+            panel.Place(new Vector2(0.496f, 0.245f), new Vector2(0.72f, 0.88f), 8);
+            panel.offsetMin = new Vector2(-97.9f, 8); // 1920x1080 에서 폭 520
 
-            var nameText = UIFactory.CreateText("Name", panel, "<b>주인공</b>\n<size=17>게임 개발자 지망 취준생</size>", 24, TextAnchor.MiddleCenter);
-            nameText.rectTransform.Place(new Vector2(0, 0.9f), new Vector2(1, 1), 4);
+            var nameText = UIFactory.CreateText("Name", panel, "<b>주인공</b>  <size=15>게임 개발자 지망 취준생</size>", 24, TextAnchor.MiddleCenter);
+            SetTopLeft(nameText.rectTransform, 4, 2, 512, 32);
 
-            // 임시 캐릭터: 사각형 + 눈 두 개. Character 의 Image 에 스프라이트를 넣으면 된다.
-            var holder = UIFactory.CreateRect("CharacterHolder", panel).Place(new Vector2(0.15f, 0.6f), new Vector2(0.85f, 0.9f), 4);
-            ui.characterImage = UIFactory.CreatePanel("Character", holder, new Color(1f, 0.85f, 0.45f));
+            // 주인공의 방: 4:3. 폭에 맞춰 높이가 정해진다. (지금은 구역만 보이는 사각형)
+            var room = UIFactory.CreatePanel("RoomView", panel, new Color(0.30f, 0.36f, 0.50f));
+            room.raycastTarget = false;
+            var roomRt = room.rectTransform;
+            roomRt.anchorMin = new Vector2(0, 1);
+            roomRt.anchorMax = new Vector2(1, 1);
+            roomRt.pivot = new Vector2(0.5f, 1);
+            roomRt.offsetMin = new Vector2(6, -418);
+            roomRt.offsetMax = new Vector2(-6, -38);
+            var roomAspect = room.gameObject.AddComponent<AspectRatioFitter>();
+            roomAspect.aspectRatio = 4f / 3f;
+            roomAspect.aspectMode = AspectRatioFitter.AspectMode.WidthControlsHeight;
+            AddZoneBorder(room, new Color(0.75f, 0.82f, 1f));
+            UIFactory.CreateText("ZoneLabel", roomRt, "주인공의 방 (4:3)", 24, TextAnchor.MiddleCenter).rectTransform.Stretch();
+
+            // 표정 칸: 정사각형. 임시 얼굴(사각형 + 눈 두 개). Character 의 Image 에 스프라이트를 넣으면 된다.
+            var face = UIFactory.CreatePanel("FaceView", panel, new Color(0.16f, 0.17f, 0.22f));
+            face.raycastTarget = false;
+            SetTopRight(face.rectTransform, 6, 454, 144, 144);
+            AddZoneBorder(face, Color.white);
+            ui.characterImage = UIFactory.CreatePanel("Character", face.transform, new Color(1f, 0.85f, 0.45f));
             var aspect = ui.characterImage.gameObject.AddComponent<AspectRatioFitter>();
             aspect.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             aspect.aspectRatio = 1f;
             UIFactory.CreatePanel("EyeL", ui.characterImage.transform, Color.black).rectTransform.Place(new Vector2(0.25f, 0.55f), new Vector2(0.35f, 0.7f));
             UIFactory.CreatePanel("EyeR", ui.characterImage.transform, Color.black).rectTransform.Place(new Vector2(0.65f, 0.55f), new Vector2(0.75f, 0.7f));
+            UIFactory.CreateText("ZoneLabel", ui.characterImage.transform, "표정 (1:1)", 18, TextAnchor.LowerCenter, Color.black).rectTransform.Stretch(8);
 
             ui.moodText = UIFactory.CreateText("Mood", panel, "씩씩함", 24, TextAnchor.MiddleCenter);
-            ui.moodText.rectTransform.Place(new Vector2(0, 0.5f), new Vector2(1, 0.6f), 2);
+            ui.moodText.enableAutoSizing = true;
+            ui.moodText.fontSizeMin = 12;
+            ui.moodText.fontSizeMax = 22;
+            SetTopRight(ui.moodText.rectTransform, 6, 607, 148, 44);
 
             ui.phoneView = BuildPhone(panel);
             return panel;
@@ -375,8 +399,11 @@ namespace DepressionDefense
         static PhoneView BuildPhone(Transform panel)
         {
             var body = UIFactory.CreatePanel("Phone", panel, new Color(0.05f, 0.05f, 0.06f));
-            body.rectTransform.Place(new Vector2(0.06f, 0), new Vector2(0.94f, 1f / 3f));
-            body.rectTransform.offsetMax = new Vector2(body.rectTransform.offsetMax.x, -4);
+            // 왼쪽 아래. 오른쪽에는 표정 칸과 기분이 들어간다
+            body.rectTransform.anchorMin = Vector2.zero;
+            body.rectTransform.anchorMax = new Vector2(1, 0);
+            body.rectTransform.offsetMin = new Vector2(6, 0);
+            body.rectTransform.offsetMax = new Vector2(-160, 236);
             var view = body.gameObject.AddComponent<PhoneView>();
 
             var speaker = UIFactory.CreatePanel("Speaker", body.transform, new Color(0.2f, 0.2f, 0.22f));
@@ -397,35 +424,42 @@ namespace DepressionDefense
             status.anchorMax = new Vector2(1, 1);
             status.offsetMin = new Vector2(10, -32);
             status.offsetMax = new Vector2(-10, 0);
-            view.clockText = UIFactory.CreateText("Clock", status, "09:00", 20);
-            view.clockText.fontStyle = FontStyles.Bold;
-            view.clockText.rectTransform.Place(new Vector2(0, 0), new Vector2(0.3f, 1));
             view.dateText = UIFactory.CreateText("Date", status, "12월 1일 (화)", 15, TextAnchor.MiddleCenter, new Color(0.8f, 0.82f, 0.9f));
             view.dateText.rectTransform.Place(new Vector2(0.25f, 0), new Vector2(0.75f, 1));
-            view.statusIconsText = UIFactory.CreateText("StatusIcons", status, "LTE ▮▮▮ 87%", 14, TextAnchor.MiddleRight, new Color(0.8f, 0.82f, 0.9f));
-            view.statusIconsText.rectTransform.Place(new Vector2(0.7f, 0), new Vector2(1, 1));
+            // 날짜 바로 아래의 큰 시계
+            view.clockText = UIFactory.CreateText("Clock", view.dateText.transform, "09:00", 30, TextAnchor.MiddleCenter);
+            view.clockText.fontStyle = FontStyles.Bold;
+            var clock = view.clockText.rectTransform;
+            clock.anchorMin = new Vector2(0.5f, 0);
+            clock.anchorMax = new Vector2(0.5f, 1);
+            clock.offsetMin = new Vector2(-47.32f, -30);
+            clock.offsetMax = new Vector2(47.32f, -30);
+            view.statusIconsText = UIFactory.CreateText("StatusIcons", status, "5G ▮▮▮", 14, TextAnchor.MiddleLeft, new Color(0.8f, 0.82f, 0.9f));
+            view.statusIconsText.rectTransform.Place(new Vector2(0, 0), new Vector2(0.3f, 1));
+            UIFactory.CreateText("Battery", status, "87%", 14, TextAnchor.MiddleRight, new Color(0.8f, 0.82f, 0.9f))
+                .rectTransform.Place(new Vector2(0.7f, 0), new Vector2(1, 1));
 
             // 알림 카드
             var card = UIFactory.CreatePanel("NotificationCard", screen, new Color(0.95f, 0.95f, 0.97f)).rectTransform;
-            card.Stretch();
+            card.Place(Vector2.zero, new Vector2(0.961f, 0.675f));
             card.offsetMin = new Vector2(8, 8);
-            card.offsetMax = new Vector2(-8, -36);
+            card.offsetMax = new Vector2(5, 0);
             view.notificationCard = card;
 
             var dark = new Color(0.15f, 0.15f, 0.18f);
             var gray = new Color(0.45f, 0.45f, 0.5f);
 
             view.appIcon = UIFactory.CreatePanel("AppIcon", card, PhoneApps.MessageColor);
-            SetTopLeft(view.appIcon.rectTransform, 10, 8, 26, 26);
+            SetTopLeft(view.appIcon.rectTransform, 8, 37, 50, 50);
 
-            view.appNameText = UIFactory.CreateText("AppName", card, "메시지", 15, TextAnchor.MiddleLeft, gray);
-            SetTopRow(view.appNameText.rectTransform, 44, 10, 8, 26);
+            view.appNameText = UIFactory.CreateText("AppName", card, "메시지", 15, TextAnchor.LowerLeft, gray);
+            SetTopRow(view.appNameText.rectTransform, 44, 90, 8, 26);
 
             view.titleText = UIFactory.CreateText("Title", card, "<b>엄마</b>", 19, TextAnchor.UpperLeft, dark);
-            SetTopRow(view.titleText.rectTransform, 12, 10, 38, 26);
+            SetTopRow(view.titleText.rectTransform, 67.22f, 10, 38, 26);
             view.bodyText = UIFactory.CreateText("Body", card, "알림 내용", 17, TextAnchor.UpperLeft, dark);
             view.bodyText.rectTransform.Stretch();
-            view.bodyText.rectTransform.offsetMin = new Vector2(12, 6);
+            view.bodyText.rectTransform.offsetMin = new Vector2(67.22f, 6);
             view.bodyText.rectTransform.offsetMax = new Vector2(-10, -64);
 
             var empty = UIFactory.CreateText("EmptyState", screen, "새 알림이 없습니다", 17, TextAnchor.MiddleCenter, new Color(0.6f, 0.62f, 0.7f));
@@ -468,6 +502,22 @@ namespace DepressionDefense
             rt.pivot = new Vector2(0, 1);
             rt.anchoredPosition = new Vector2(x, -y);
             rt.sizeDelta = new Vector2(w, h);
+        }
+
+        /// <summary>부모의 오른쪽 위 기준으로 (오른쪽 여백, 위에서 y) 위치에 w×h 크기로 배치.</summary>
+        static void SetTopRight(RectTransform rt, float right, float y, float w, float h)
+        {
+            rt.anchorMin = rt.anchorMax = rt.pivot = Vector2.one;
+            rt.anchoredPosition = new Vector2(-right, -y);
+            rt.sizeDelta = new Vector2(w, h);
+        }
+
+        static void AddZoneBorder(Image zone, Color color)
+        {
+            var border = zone.gameObject.AddComponent<Outline>();
+            border.effectColor = color;
+            border.effectDistance = new Vector2(3, 3);
+            border.useGraphicAlpha = false;
         }
 
         /// <summary>부모 너비를 채우는 줄: 왼쪽/오른쪽 여백, 위에서 y, 높이 h.</summary>
