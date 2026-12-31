@@ -50,6 +50,8 @@ namespace DepressionDefense
         public readonly int Depression;
         /// <summary>보호막 내구도 (잠들기 직전의 체력).</summary>
         public readonly int Shield;
+        /// <summary>보호막의 최대 수치. 체력 스탯의 최대값과 같다.</summary>
+        public const int MaxShield = 100;
         public readonly bool HasFriendLines;
         public readonly DreamTrait Trait;
         /// <summary>오늘 한 행동에 대한 칭찬.</summary>

@@ -54,7 +54,7 @@ namespace DepressionDefense
         [Header("화면 글자")]
         [SerializeField] internal DreamInput input;
         [SerializeField] internal DreamCardView[] cards;
-        [SerializeField] internal Image timeFill;
+        [Tooltip("기상까지 남은 시간(초)")]
         [SerializeField] internal TMP_Text timeText;
         [SerializeField] internal Image shieldBar;
         [SerializeField] internal TMP_Text shieldText;
@@ -91,6 +91,8 @@ namespace DepressionDefense
         public int ShieldNow => _shieldNow;
         public int Comforted => _comforted;
         public float Elapsed => _elapsed;
+        /// <summary>최대치(100)에 대한 보호막의 비율. 체력 60으로 잠들면 0.6에서 시작한다.</summary>
+        float ShieldRatio => Mathf.Clamp01(_shieldNow / (float)DreamRequest.MaxShield);
         Vector2 ShieldCenter => shield.position;
 
         void Awake()
@@ -400,7 +402,7 @@ namespace DepressionDefense
             sleeper.localRotation = Quaternion.Euler(0, 0, Mathf.Sin(Time.time * 2.2f) * toss * 0.5f);
             sleeper.localPosition = _sleeperHome + Vector3.up * (Mathf.Sin(Time.time * 1.4f) * 0.04f);
 
-            float ratio = Mathf.Clamp01(_shieldNow / (float)_request.Shield);
+            float ratio = ShieldRatio;
             _blink = Mathf.Max(0, _blink - dt);
             // 깜빡임 색 → 하늘색을 부드럽게 섞지 않고 딱딱 바꾼다
             bool lit = _blink > 0 && Mathf.CeilToInt(_blink / Mathf.Max(0.01f, shieldBlinkSeconds)) % 2 == 0;
@@ -429,11 +431,9 @@ namespace DepressionDefense
 
         void RefreshStatus()
         {
-            float total = Mathf.Max(1f, _request.Config.dreamSeconds);
-            float left = Mathf.Max(0, total - _elapsed);
-            timeFill.rectTransform.anchorMax = new Vector2(left / total, 1);
-            timeText.text = Mathf.CeilToInt(left).ToString();
-            shieldBar.rectTransform.anchorMax = new Vector2(Mathf.Clamp01(_shieldNow / (float)_request.Shield), 1);
+            float left = Mathf.Max(0, _request.Config.dreamSeconds - _elapsed);
+            timeText.text = GameText.Get("dream.timeLeft", ("seconds", Mathf.CeilToInt(left)));
+            shieldBar.rectTransform.anchorMax = new Vector2(ShieldRatio, 1);
             shieldText.text = $"{GameText.Get("dream.shield")} {_shieldNow}";
         }
 

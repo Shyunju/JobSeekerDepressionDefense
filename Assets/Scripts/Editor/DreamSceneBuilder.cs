@@ -174,7 +174,7 @@ namespace DepressionDefense.EditorTools
             var word = go.AddComponent<DreamWord>();
             word.backdrop = AddSprite("Backdrop", go.transform, _pixelBox, word.worryBackdrop, Vector2.zero, Vector2.one, 20);
             word.backdrop.drawMode = SpriteDrawMode.Sliced;
-            word.label = AddText("Label", go.transform, "불안한 말", 2.8f, word.worryColor, Vector2.zero, 21, 3.4f);
+            word.label = AddText("Label", go.transform, "불안한 말", 2.24f, word.worryColor, Vector2.zero, 21, 2.72f);
             return go;
         }
 
@@ -184,7 +184,7 @@ namespace DepressionDefense.EditorTools
             var bullet = go.AddComponent<DreamBullet>();
             bullet.backdrop = AddSprite("Backdrop", go.transform, _pixelBox, new Color(0.13f, 0.36f, 0.92f), Vector2.zero, Vector2.one, 31);
             bullet.backdrop.drawMode = SpriteDrawMode.Sliced;
-            bullet.label = AddText("Label", go.transform, "응원", 2f, Color.white, Vector2.zero, 32, 6f);
+            bullet.label = AddText("Label", go.transform, "응원", 1.6f, Color.white, Vector2.zero, 32, 4.8f);
             return go;
         }
 
@@ -252,7 +252,7 @@ namespace DepressionDefense.EditorTools
 
             var shield = new GameObject("Shield").transform;
             shield.SetParent(world, false);
-            shield.localPosition = new Vector3(0, -2.45f, 0); // 반원 바닥의 가운데
+            shield.localPosition = new Vector3(0, -1.75f, 0); // 반원 바닥의 가운데
             game.shield = shield;
             var domeCenter = new Vector2(0, game.shieldRadius / 2f);
             game.shieldFill = AddSprite("Fill", shield, _dome, new Color(game.shieldColor.r, game.shieldColor.g, game.shieldColor.b, 0.3f), domeCenter, Vector2.one * game.shieldRadius, 0);
@@ -260,7 +260,7 @@ namespace DepressionDefense.EditorTools
 
             var bed = new GameObject("Bed").transform;
             bed.SetParent(world, false);
-            bed.localPosition = new Vector3(0, -1.75f, 0);
+            bed.localPosition = new Vector3(0, -1.05f, 0);
             AddBox("Frame", bed, new Color(0.32f, 0.24f, 0.36f), new Vector2(0, -0.25f), new Vector2(2.7f, 0.55f), 2);
             AddBox("Pillow", bed, new Color(0.85f, 0.86f, 0.95f), new Vector2(-0.85f, 0.12f), new Vector2(0.85f, 0.5f), 3);
             var sleeper = new GameObject("Sleeper").transform;
@@ -270,7 +270,7 @@ namespace DepressionDefense.EditorTools
             AddSprite("Hair", sleeper, _disc, new Color(0.16f, 0.13f, 0.18f), new Vector2(-0.86f, 0.13f), Vector2.one * 0.64f, 4);
             AddSprite("Face", sleeper, _disc, new Color(0.98f, 0.85f, 0.74f), new Vector2(-0.80f, 0.06f), Vector2.one * 0.52f, 5);
             AddBox("Blanket", sleeper, new Color(0.38f, 0.52f, 0.82f), new Vector2(0.38f, -0.05f), new Vector2(1.85f, 0.62f), 6);
-            game.sleepText = AddText("SleepText", world, "zZ", 4.5f, new Color(0.92f, 0.92f, 1f), new Vector2(0, -0.6f), 12, 4f);
+            game.sleepText = AddText("SleepText", world, "zZ", 4.5f, new Color(0.92f, 0.92f, 1f), new Vector2(0, 0.1f), 12, 4f);
 
             game.field = new GameObject("Field").transform;
             game.field.SetParent(world, false);
@@ -285,15 +285,16 @@ namespace DepressionDefense.EditorTools
             var root = canvas.transform;
             var dark = new Color(0.08f, 0.07f, 0.18f, 0.85f);
 
-            // 위: 남은 시간, 보호막, 탄환 특성
-            game.timeFill = Bar("TimeBar", root, new Vector2(0.36f, 0.955f), new Vector2(0.64f, 0.975f), new Color(0.75f, 0.78f, 1f), dark);
-            game.timeText = UIFactory.CreateText("TimeText", root, "60", 34, TextAnchor.UpperCenter);
-            game.timeText.rectTransform.Place(new Vector2(0.45f, 0.90f), new Vector2(0.55f, 0.95f));
-            game.shieldBar = Bar("ShieldBar", root, new Vector2(0.02f, 0.955f), new Vector2(0.22f, 0.975f), game.shieldColor, dark);
-            game.shieldText = UIFactory.CreateText("ShieldText", root, "보호막", 24, TextAnchor.UpperLeft);
-            game.shieldText.rectTransform.Place(new Vector2(0.02f, 0.905f), new Vector2(0.3f, 0.95f));
-            game.traitText = UIFactory.CreateText("TraitText", root, "오늘의 마음", 22, TextAnchor.UpperRight, new Color(1f, 0.88f, 0.6f));
-            game.traitText.rectTransform.Place(new Vector2(0.66f, 0.90f), new Vector2(0.98f, 0.975f));
+            // 왼쪽 위: 기상까지 남은 시간
+            game.timeText = UIFactory.CreateText("TimeText", root, "기상까지 : 60", 34, TextAnchor.UpperLeft);
+            game.timeText.rectTransform.Place(new Vector2(0.02f, 0.91f), new Vector2(0.3f, 0.975f));
+
+            // 주인공 바로 아래: 보호막, 그 밑에 탄환 특성
+            game.shieldBar = Bar("ShieldBar", root, new Vector2(0.382f, 0.292f), new Vector2(0.618f, 0.312f), game.shieldColor, dark);
+            game.shieldText = UIFactory.CreateText("ShieldText", root, "보호막", 24, TextAnchor.MiddleCenter);
+            game.shieldText.rectTransform.Place(new Vector2(0.382f, 0.253f), new Vector2(0.618f, 0.290f));
+            game.traitText = UIFactory.CreateText("TraitText", root, "오늘의 마음", 22, TextAnchor.MiddleCenter, new Color(1f, 0.88f, 0.6f));
+            game.traitText.rectTransform.Place(new Vector2(0.1f, 0.213f), new Vector2(0.9f, 0.251f));
 
             // 아래: 응원 카드와 입력창
             game.cards = new DreamCardView[4];

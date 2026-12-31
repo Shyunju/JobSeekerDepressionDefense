@@ -45,9 +45,9 @@ namespace DepressionDefense
             label.color = color;
             label.ForceMeshUpdate();
             Vector2 size = label.textBounds.size;
-            _half = size / 2f + new Vector2(0.12f, 0.08f);
+            _half = size / 2f + new Vector2(0.10f, 0.06f);
             backdrop.color = back;
-            backdrop.size = size + new Vector2(0.4f, 0.26f);
+            backdrop.size = size + new Vector2(0.32f, 0.21f);
         }
 
         /// <summary>글자 네모에서 point 와 가장 가까운 점까지의 거리.</summary>

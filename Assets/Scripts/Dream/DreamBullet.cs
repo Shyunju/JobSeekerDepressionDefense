@@ -22,7 +22,7 @@ namespace DepressionDefense
         {
             label.text = text;
             label.ForceMeshUpdate();
-            backdrop.size = (Vector2)label.textBounds.size + new Vector2(0.32f, 0.2f);
+            backdrop.size = (Vector2)label.textBounds.size + new Vector2(0.26f, 0.16f);
             transform.localScale = Vector3.one * scale;
             _direction = direction.normalized;
             Target = target;
