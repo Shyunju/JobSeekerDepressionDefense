@@ -51,6 +51,10 @@ namespace DepressionDefense
         [SerializeField] internal Image dragGhostImage;
         [SerializeField] internal TMP_Text dragGhostLabel;
 
+        [Header("설명 팝업")]
+        [Tooltip("행동 버튼에 마우스를 올리면 마우스 옆에 나타나는 작은 팝업 (프리팹: Assets/Prefabs/UI/ActionTooltip)")]
+        [SerializeField] internal ActionTooltipView actionTooltip;
+
         [Header("로그")]
         [SerializeField] internal TMP_Text logText;
         [SerializeField] internal int maxLogLines = 40;
@@ -189,6 +193,11 @@ namespace DepressionDefense
                 GameUILayoutBuilder.BuildDragGhost(this, root);
                 created?.Invoke(dragGhostImage.gameObject);
                 changes.Add("드래그 표시");
+            }
+            if (actionTooltip == null)
+            {
+                created?.Invoke(GameUILayoutBuilder.BuildActionTooltip(this, root).gameObject);
+                changes.Add("행동 설명 팝업");
             }
             if (calendar == null)
             {
@@ -346,7 +355,7 @@ namespace DepressionDefense
             foreach (var view in _actionButtons)
             {
                 var action = db.Actions.Find(a => a.id == view.actionId);
-                view.Bind(action, a => _gm.PlaceAtFirstFit(a), null, null, this);
+                view.Bind(action, a => _gm.PlaceAtFirstFit(a), ShowActionTooltip, HideTooltip, this);
             }
 
             // 카테고리 묶음 제목 (행동 개수)
@@ -390,6 +399,7 @@ namespace DepressionDefense
             if (calendarButton != null) calendarButton.onClick.AddListener(ToggleCalendar);
 
             if (dragGhostImage != null) dragGhostImage.gameObject.SetActive(false);
+            HideTooltip();
             if (phoneView != null) phoneView.ShowNotification(_gm.LatestNotification, false);
             if (phoneView != null) phoneView.StopIncomingCall();
             if (logText != null) logText.text = "";
@@ -446,12 +456,42 @@ namespace DepressionDefense
             else calendar.Open(_gm);
         }
 
+        // ───────────────────────── 설명 팝업 ─────────────────────────
+
+        void ShowActionTooltip(ActionButtonView view)
+        {
+            if (actionTooltip == null || _dragAction != null) return;
+            var a = view.Action;
+            string condition = "";
+            if (a.HasUnlockCondition)
+                condition = _gm.IsUnlocked(a)
+                    ? $"<color=#9BE59B>{a.UnlockConditionLabel}</color>"
+                    : $"<color=#FFD27A><b>잠김</b> · {a.UnlockConditionLabel}</color>";
+            actionTooltip.Show(view.transform,
+                $"<b>{a.displayName}</b>  <size=70%>{a.category.DisplayName()} · {a.DurationLabel}</size>",
+                a.description, a.BuildEffectSummary().Replace(" / 실패:", "\n실패:"), condition);
+        }
+
+        void ShowEventTooltip(ScheduleBlockView block)
+        {
+            var ev = block.Item.Event;
+            if (actionTooltip == null || ev == null) return;
+            actionTooltip.Show(block.transform, $"<b>[이벤트] {ev.title}</b>",
+                $"{ev.kind.DisplayName()} · {ev.TimeLabel} · 취소 불가", $"조건: {ev.BuildConditionLabel(_gm.State.Stats)}", "");
+        }
+
+        void HideTooltip()
+        {
+            if (actionTooltip != null) actionTooltip.Hide();
+        }
+
         void OnBlockClicked(ScheduleBlockView block)
         {
-            // 이벤트 블록은 고정이라 X 가 나오지 않는다
+            // 이벤트 블록은 고정: X 대신 설명을 보여준다
             if (block.Item != null && block.Item.IsFixed)
             {
                 DeselectBlock();
+                ShowEventTooltip(block);
                 return;
             }
             if (_gm.Phase != GamePhase.Planning) return;

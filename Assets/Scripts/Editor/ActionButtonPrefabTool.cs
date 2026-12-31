@@ -134,11 +134,11 @@ namespace DepressionDefense.EditorTools
             rt.anchorMin = rt.anchorMax = rt.pivot = new Vector2(0.5f, 0.5f);
             rt.anchoredPosition = Vector2.zero;
             rt.localScale = Vector3.one;
-            if (rt.sizeDelta.x < 10 || rt.sizeDelta.y < 10) rt.sizeDelta = new Vector2(284, 104);
+            if (rt.sizeDelta.x < 10 || rt.sizeDelta.y < 10) rt.sizeDelta = GameUILayoutBuilder.ActionButtonSize;
 
             var view = temp.GetComponent<ActionButtonView>();
             view.actionId = "";
-            if (view.label != null) view.label.text = "<b>행동 이름</b>  <size=17>1시간</size>\n<size=15>효과</size>";
+            if (view.label != null) view.label.text = "<b>행동 이름</b>  <size=70%>1시간</size>";
             if (view.lockMark == null && view.useLockMark) GameUILayoutBuilder.AddLockMark(view);
             if (view.lockMark != null) view.lockMark.SetActive(false);
             // 실행 중에 붙는 컴포넌트가 들어가지 않게

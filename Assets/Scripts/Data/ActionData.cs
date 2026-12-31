@@ -149,7 +149,7 @@ namespace DepressionDefense
                 if (richText)
                 {
                     bool good = t.HigherIsBad() ? v < 0 : v > 0;
-                    s = $"<color={(good ? "#9BE59B" : "#FF9C9C")}>{s}</color>";
+                    s = $"<nobr><color={(good ? "#9BE59B" : "#FF9C9C")}>{s}</color></nobr>"; // 이름과 숫자 사이에서 줄이 갈라지지 않게
                 }
                 parts.Add(s);
             }

@@ -43,6 +43,7 @@ namespace DepressionDefense
             BuildEventPopup(ui, root);
             BuildEndingPanel(ui, root);
             BuildDragGhost(ui, root);
+            BuildActionTooltip(ui, root);
         }
 
         static Transform SetParentAndReturn(this Transform child, Transform parent)
@@ -248,7 +249,7 @@ namespace DepressionDefense
             var gridLayout = grid.gameObject.AddComponent<GridLayoutGroup>();
             gridLayout.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
             gridLayout.constraintCount = 3;
-            gridLayout.cellSize = new Vector2(284, 104);
+            gridLayout.cellSize = ActionButtonSize;
             gridLayout.spacing = new Vector2(8, 8);
             gridLayout.childAlignment = TextAnchor.UpperLeft;
             view.buttonContainer = grid;
@@ -272,6 +273,9 @@ namespace DepressionDefense
             bar.targetGraphic = handle;
             return bar;
         }
+
+        /// <summary>행동 버튼 크기 (행동 묶음의 칸 크기).</summary>
+        public static readonly Vector2 ActionButtonSize = new Vector2(253, 70);
 
         /// <summary>
         /// 행동 버튼 하나를 만든다. prefab(GameUI.actionButtonPrefab)이 있으면 그 프리팹으로 만들고,
@@ -308,8 +312,18 @@ namespace DepressionDefense
             view.button = btn;
             view.background = btn.image;
             view.label = label;
+            FitActionLabel(label);
             AddLockMark(view);
             return view;
+        }
+
+        /// <summary>이름이 길면 줄을 바꾸지 않고 글자를 줄인다.</summary>
+        public static void FitActionLabel(TMP_Text label)
+        {
+            label.textWrappingMode = TextWrappingModes.NoWrap;
+            label.enableAutoSizing = true;
+            label.fontSizeMin = 14;
+            label.fontSizeMax = 24;
         }
 
         /// <summary>행동 버튼 오른쪽 위의 '잠김' 표시 (평소 비활성). Image 에 자물쇠 스프라이트를 넣어도 된다.</summary>
@@ -618,6 +632,50 @@ namespace DepressionDefense
             ui.dragGhostLabel = UIFactory.CreateText("Label", rt, "", 20, TextAnchor.MiddleCenter);
             ui.dragGhostLabel.rectTransform.Stretch(4);
             ghost.gameObject.SetActive(false);
+        }
+
+        /// <summary>
+        /// 마우스를 따라다니는 설명 팝업. 에디터에서는 프리팹(ActionTooltipView.PrefabPath)이 있으면 그것으로 만들고, 없으면 기본 모양으로 만든다.
+        /// </summary>
+        public static ActionTooltipView BuildActionTooltip(GameUI ui, Transform root)
+        {
+#if UNITY_EDITOR
+            var prefab = Application.isPlaying ? null : UnityEditor.AssetDatabase.LoadAssetAtPath<ActionTooltipView>(ActionTooltipView.PrefabPath);
+            if (prefab != null)
+            {
+                ui.actionTooltip = (ActionTooltipView)UnityEditor.PrefabUtility.InstantiatePrefab(prefab, root);
+                return ui.actionTooltip;
+            }
+#endif
+            var box = UIFactory.CreatePanel("ActionTooltip", root, new Color(0.09f, 0.10f, 0.15f, 0.97f));
+            box.raycastTarget = false;
+            var rt = box.rectTransform;
+            rt.anchorMin = rt.anchorMax = new Vector2(0.5f, 0.5f);
+            rt.pivot = new Vector2(0, 1);
+            rt.sizeDelta = new Vector2(320, 120);
+            var border = box.gameObject.AddComponent<Outline>();
+            border.effectColor = new Color(0.75f, 0.82f, 1f);
+            border.effectDistance = new Vector2(2, 2);
+            var group = box.gameObject.AddComponent<CanvasGroup>();
+            group.blocksRaycasts = false;
+            group.interactable = false;
+            var layout = box.gameObject.AddComponent<VerticalLayoutGroup>();
+            layout.padding = new RectOffset(14, 14, 12, 12);
+            layout.spacing = 6;
+            layout.childControlWidth = layout.childControlHeight = true;
+            layout.childForceExpandWidth = true;
+            layout.childForceExpandHeight = false;
+            box.gameObject.AddComponent<ContentSizeFitter>().verticalFit = ContentSizeFitter.FitMode.PreferredSize;
+
+            var view = box.gameObject.AddComponent<ActionTooltipView>();
+            view.titleText = UIFactory.CreateText("Title", rt, "<b>행동 이름</b>", 22, TextAnchor.UpperLeft);
+            view.bodyText = UIFactory.CreateText("Body", rt, "행동 설명", 17, TextAnchor.UpperLeft, new Color(0.85f, 0.85f, 0.9f));
+            view.effectText = UIFactory.CreateText("Effects", rt, "스탯 변화", 17, TextAnchor.UpperLeft);
+            view.conditionText = UIFactory.CreateText("Condition", rt, "해금 조건", 16, TextAnchor.UpperLeft);
+            foreach (var t in new[] { view.titleText, view.bodyText, view.effectText, view.conditionText }) t.raycastTarget = false;
+            box.gameObject.SetActive(false);
+            ui.actionTooltip = view;
+            return view;
         }
 
         /// <summary>상단 바의 날짜(D-day) 글자를 눌러 달력을 열 수 있게 버튼을 붙인다.</summary>

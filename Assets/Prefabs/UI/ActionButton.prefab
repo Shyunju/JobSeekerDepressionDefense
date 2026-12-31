@@ -39,7 +39,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 284, y: 104}
+  m_SizeDelta: {x: 253, y: 70}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!222 &1823228948827538858
 CanvasRenderer:
@@ -346,7 +346,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_text: "<b>\uD589\uB3D9 \uC774\uB984</b>  <size=17>1\uC2DC\uAC04</size>\n<size=15>\uD6A8\uACFC</size>"
+  m_text: "<b>\uD589\uB3D9 \uC774\uB984</b>  <size=70%>1\uC2DC\uAC04</size>"
   m_isRightToLeft: 0
   m_fontAsset: {fileID: 11400000, guid: 7b06f1837c9fe460ba7f7867d2d63ad4, type: 2}
   m_sharedMaterial: {fileID: -2335034725173621421, guid: 7b06f1837c9fe460ba7f7867d2d63ad4, type: 2}
@@ -376,9 +376,9 @@ MonoBehaviour:
   m_fontSize: 24
   m_fontSizeBase: 24
   m_fontWeight: 400
-  m_enableAutoSizing: 0
-  m_fontSizeMin: 18
-  m_fontSizeMax: 72
+  m_enableAutoSizing: 1
+  m_fontSizeMin: 14
+  m_fontSizeMax: 24
   m_fontStyle: 0
   m_HorizontalAlignment: 2
   m_VerticalAlignment: 512
@@ -390,7 +390,7 @@ MonoBehaviour:
   m_lineSpacingMax: 0
   m_paragraphSpacing: 0
   m_charWidthMaxAdj: 0
-  m_TextWrappingMode: 1
+  m_TextWrappingMode: 0
   m_wordWrappingRatios: 0.4
   m_overflowMode: 0
   m_linkedTextComponent: {fileID: 0}

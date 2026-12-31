@@ -18,7 +18,8 @@ namespace DepressionDefense
     /// - 옆으로 끌면 시간표에 놓을 수 있다 (드래그 앤 드롭).
     /// - 위아래로 끌면 행동 목록이 스크롤된다.
     /// - 클릭하면 들어갈 수 있는 가장 이른 빈 시간에 놓인다.
-    /// - 해금 조건(재력)을 만족하지 못하면 흐리게 보이고 잠김 표시와 조건이 나온다. 클릭·드래그는 안 된다.
+    /// - 해금 조건(재력)을 만족하지 못하면 흐리게 보이고 잠김 표시가 나온다. 클릭·드래그는 안 된다.
+    /// - 버튼에는 이름과 소요 시간만 쓴다. 설명, 효과, 해금 조건은 마우스를 올리면 팝업(ActionTooltipView)에 나온다.
     /// 프리팹으로 만들어 GameUI.actionButtonPrefab 에 넣으면 행동 데이터 수만큼 자동 생성할 수도 있다.
     /// </summary>
     public class ActionButtonView : MonoBehaviour,
@@ -30,13 +31,13 @@ namespace DepressionDefense
         public Button button;
         public Image background;
         public TMP_Text label;
-        [Tooltip("켜면 실행 시 라벨을 행동 이름과 효과로 자동 갱신한다.")]
+        [Tooltip("켜면 실행 시 라벨을 행동 이름과 소요 시간으로 자동 갱신한다.")]
         public bool autoLabel = true;
         [Tooltip("켜면 실행 시 배경색을 카테고리 색으로 바꾼다. 스프라이트를 넣었다면 끄는 것을 추천.")]
         public bool autoColor = true;
 
         [Header("잠김 표시 (해금 조건 미달)")]
-        [Tooltip("잠겼을 때 켜지는 표시 (예: 자물쇠 아이콘). 비워두면 흐림과 라벨의 조건 문구로만 표시한다.")]
+        [Tooltip("잠겼을 때 켜지는 표시 (예: 자물쇠 아이콘). 비워두면 흐림으로만 표시한다.")]
         public GameObject lockMark;
         [Tooltip("잠김 표시가 없을 때 씬 UI 자동 업데이트가 기본 잠김 표시를 만들어 줄지")]
         public bool useLockMark = true;
@@ -46,7 +47,7 @@ namespace DepressionDefense
         public ActionData Action { get; private set; }
         public bool Locked { get; private set; }
 
-        System.Action<ActionData> _onHoverEnter;
+        System.Action<ActionButtonView> _onHoverEnter;
         System.Action _onHoverExit;
         IActionDragReceiver _dragReceiver;
         ScrollRect _parentScroll;
@@ -57,7 +58,7 @@ namespace DepressionDefense
         bool _stateApplied;
 
         public void Bind(ActionData action, System.Action<ActionData> onClick,
-            System.Action<ActionData> onHoverEnter, System.Action onHoverExit, IActionDragReceiver dragReceiver)
+            System.Action<ActionButtonView> onHoverEnter, System.Action onHoverExit, IActionDragReceiver dragReceiver)
         {
             Action = action;
             _onHoverEnter = onHoverEnter;
@@ -101,16 +102,12 @@ namespace DepressionDefense
             return null;
         }
 
-        public static string BuildLabel(ActionData action, bool locked = false)
-        {
-            string text = $"<b>{action.displayName}</b>  <size=17>{action.DurationLabel}</size>\n<size=15>{action.BuildEffectSummary()}</size>";
-            if (locked) text += $"\n<size=15><color=#FFD27A>잠김 · {action.UnlockConditionLabel}</color></size>";
-            return text;
-        }
+        public static string BuildLabel(ActionData action) =>
+            $"<b>{action.displayName}</b>  <size=70%>{action.DurationLabel}</size>";
 
         /// <summary>
         /// 버튼 상태 갱신. interactable: 지금 행동을 고를 수 있는 단계인지 (계획 중),
-        /// unlocked: 해금 조건을 만족하는지. 잠기면 흐려지고 잠김 표시와 조건이 나온다.
+        /// unlocked: 해금 조건을 만족하는지. 잠기면 흐려지고 잠김 표시가 나온다.
         /// </summary>
         public void SetState(bool interactable, bool unlocked)
         {
@@ -121,7 +118,7 @@ namespace DepressionDefense
 
             Locked = locked;
             _stateApplied = true;
-            if (autoLabel && label != null) label.text = BuildLabel(Action, locked);
+            if (autoLabel && label != null) label.text = BuildLabel(Action);
             if (lockMark != null) lockMark.SetActive(locked);
             if (_canvasGroup == null) _canvasGroup = GetComponent<CanvasGroup>();
             if (_canvasGroup == null && locked) _canvasGroup = gameObject.AddComponent<CanvasGroup>();
@@ -136,7 +133,7 @@ namespace DepressionDefense
 
         public void OnPointerEnter(PointerEventData eventData)
         {
-            if (Action != null) _onHoverEnter?.Invoke(Action);
+            if (Action != null) _onHoverEnter?.Invoke(this);
         }
 
         public void OnPointerExit(PointerEventData eventData)
@@ -159,6 +156,7 @@ namespace DepressionDefense
         public void OnBeginDrag(PointerEventData eventData)
         {
             _suppressClick = true;
+            _onHoverExit?.Invoke(); // 끄는 동안에는 설명 팝업을 숨긴다
             bool mostlyVertical = Mathf.Abs(eventData.delta.y) > Mathf.Abs(eventData.delta.x);
             if (!CanDragItem || mostlyVertical)
             {
