@@ -1,0 +1,24 @@
+{
+  "canvasWidth": 168,
+  "canvasHeight": 126,
+  "keyColor": "#FF00FF",
+  "keyTolerance": 40,
+  "layers": [
+    { "name": "wall",          "source": "wall.png",          "x": 0,   "y": 0,  "width": 168, "height": 84 },
+    { "name": "floor",         "source": "floor.png",         "x": 0,   "y": 84, "width": 168, "height": 42 },
+    { "name": "sky_morning",   "source": "sky_morning.png",   "x": 116, "y": 12, "width": 48,  "height": 56 },
+    { "name": "sky_day",       "source": "sky_day.png",       "x": 116, "y": 12, "width": 48,  "height": 56 },
+    { "name": "sky_evening",   "source": "sky_evening.png",   "x": 116, "y": 12, "width": 48,  "height": 56 },
+    { "name": "sky_night",     "source": "sky_night.png",     "x": 116, "y": 12, "width": 48,  "height": 56 },
+    { "name": "window_frame",  "source": "window_frame.png",  "x": 112, "y": 8,  "width": 56,  "height": 64 },
+    { "name": "bed",           "source": "bed.png",           "x": 0,   "y": 86, "width": 56,  "height": 40 },
+    { "name": "desk",          "source": "desk.png",          "x": 58,  "y": 41, "width": 96,  "height": 79 },
+    { "name": "screen_off",    "source": "screen_off.png",    "x": 63,  "y": 44, "width": 58,  "height": 32 },
+    { "name": "screen_on",     "source": "screen_on.png",     "x": 63,  "y": 44, "width": 58,  "height": 32 },
+    { "name": "chair",         "source": "chair.png",         "x": 81,  "y": 88, "width": 22,  "height": 30 },
+    { "name": "char_bed",      "source": "char_bed.png",      "x": 18,  "y": 62, "width": 22,  "height": 32 },
+    { "name": "char_desk",     "source": "char_desk.png",     "x": 80,  "y": 62, "width": 24,  "height": 36 },
+    { "name": "char_head_grip","source": "char_head_grip.png","x": 78,  "y": 62, "width": 28,  "height": 36 },
+    { "name": "speech_bubble", "source": "speech_bubble.png", "x": 104, "y": 46, "width": 28,  "height": 18 }
+  ]
+}
