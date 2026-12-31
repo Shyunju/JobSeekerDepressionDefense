@@ -688,7 +688,7 @@ namespace DepressionDefense
             if (stats[StatType.Bond] <= cfg.isolationThreshold) tags.Add($"<color=#FF9C9C>{GameText.Get("ui.status.isolated")}</color>");
             if (stats[StatType.SelfEsteem] <= cfg.lowSelfEsteemThreshold) tags.Add($"<color=#FF9C9C>{GameText.Get("ui.status.lowSelfEsteem")}</color>");
             else if (stats[StatType.SelfEsteem] >= cfg.highSelfEsteemThreshold) tags.Add($"<color=#9BE59B>{GameText.Get("ui.status.confident")}</color>");
-            return tags.Count == 0 ? "" : $"\n<size=16>{string.Join(" · ", tags)}</size>";
+            return tags.Count == 0 ? "" : $"\n<size=70%>{string.Join(" · ", tags)}</size>";
         }
 
         static string MoodLabel(int depression)
