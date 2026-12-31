@@ -232,9 +232,14 @@ namespace DepressionDefense.EditorTools
                     if (ColorUtility.TryParseHtmlString(config.keyColor, out Color key))
                     {
                         int tol = Mathf.Clamp(config.keyTolerance, 0, 255);
-                        Color32 actual = DetectKeyColor(pixels, w, h, key);
-                        int keyed = KeyOut(pixels, actual, tol);
-                        int fringe = config.removeFringe ? CleanFringe(pixels, w, h, actual, tol) : 0;
+                        // 지정한 색(#FF00FF)과 그림 모서리에서 찾은 실제 배경색을 모두 지운다.
+                        // (AI 배경은 #F004EA 처럼 조금 다르고, 손으로 칠한 곳은 정확한 #FF00FF 일 수 있다)
+                        Color32 given = key;
+                        Color32 detected = DetectKeyColor(pixels, w, h, given);
+                        var keys = new[] { given, detected };
+                        bool vivid = IsMagentaLike(given);
+                        int keyed = KeyOut(pixels, keys, tol, vivid);
+                        int fringe = config.removeFringe ? CleanFringe(pixels, w, h, keys, tol, vivid) : 0;
                         if (keyed == 0)
                             notes.Add($"⚠ {layer.name}: 배경색({config.keyColor})과 맞는 픽셀이 없어 아무것도 지우지 않았어요. 배경이 마젠타인지, keyTolerance 가 너무 작지 않은지 확인하세요.");
                         else if (fringe > 0)
@@ -319,14 +324,27 @@ namespace DepressionDefense.EditorTools
         }
 
         /// <summary>배경색과 가까운 픽셀을 투명으로. 지운 픽셀 수를 돌려준다.</summary>
-        static int KeyOut(Color32[] pixels, Color32 key, int tolerance)
+        static bool NearAny(Color32 c, Color32[] keys, int tolerance)
+        {
+            foreach (var k in keys)
+                if (Near(c, k, tolerance)) return true;
+            return false;
+        }
+
+        /// <summary>배경색이 마젠타 계열인지 (빨강·파랑이 높고 초록이 낮음).</summary>
+        static bool IsMagentaLike(Color32 c) => c.r > 150 && c.b > 150 && c.g < 100;
+
+        /// <summary>그림에는 거의 쓰지 않는 아주 진한 마젠타. 손으로 칠한 곳의 색이 조금 달라도 지운다.</summary>
+        static bool IsVividMagenta(Color32 c) => c.r - c.g > 150 && c.b - c.g > 150;
+
+        static int KeyOut(Color32[] pixels, Color32[] keys, int tolerance, bool vivid)
         {
             int count = 0;
             for (int i = 0; i < pixels.Length; i++)
             {
                 var c = pixels[i];
                 if (c.a == 0) continue;
-                if (Near(c, key, tolerance))
+                if (NearAny(c, keys, tolerance) || (vivid && IsVividMagenta(c)))
                 {
                     pixels[i] = new Color32(0, 0, 0, 0);
                     count++;
@@ -341,7 +359,7 @@ namespace DepressionDefense.EditorTools
         ///  - 아니면 분홍빛만 빼서(빨강·파랑을 초록 수준으로) 외곽선 색으로 남긴다.
         /// 지운 곳과 닿지 않은 안쪽 색(예: 보라색 물건)은 건드리지 않는다.
         /// </summary>
-        static int CleanFringe(Color32[] pixels, int w, int h, Color32 key, int tolerance)
+        static int CleanFringe(Color32[] pixels, int w, int h, Color32[] keys, int tolerance, bool vivid)
         {
             int count = 0;
             int near = Mathf.Min(255, tolerance * 2);
@@ -358,7 +376,7 @@ namespace DepressionDefense.EditorTools
                                    || (y > 0 && pixels[i - w].a == 0) || (y < h - 1 && pixels[i + w].a == 0);
                     if (!touches) continue;
                     bool pinkish = c.r > c.g + 40 && c.b > c.g + 40;
-                    if (Near(c, key, near))
+                    if (NearAny(c, keys, near) || (vivid && IsVividMagenta(c)))
                         changes.Add(new KeyValuePair<int, Color32>(i, new Color32(0, 0, 0, 0)));
                     else if (pinkish)
                         changes.Add(new KeyValuePair<int, Color32>(i, new Color32(c.g, c.g, c.g, c.a)));
